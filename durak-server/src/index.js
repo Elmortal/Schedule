@@ -59,12 +59,12 @@ export default {
 
     const id = env.DURAK_ROOMS.idFromName(room);
 
-const headers = new Headers(request.headers);
-headers.set("x-room-name", room);
-headers.set("x-player-name", name);
+    const headers = new Headers(request.headers);
+    headers.set("x-room-name", room);
+    headers.set("x-player-name", name);
 
-return env.DURAK_ROOMS.get(id).fetch(request, {
-  headers
+    return env.DURAK_ROOMS.get(id).fetch(request, {
+    headers
     });
   }
 };
