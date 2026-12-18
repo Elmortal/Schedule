@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b16">
 <title>Расписание · ИС-2.1-25</title>
+<link rel="preconnect" href="https://fragrant-dust-01af.volshebnikeldar3.workers.dev" crossorigin>
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://www.cbr-xml-daily.ru" crossorigin>
 <style>
 :root{
   color-scheme:dark;
@@ -568,6 +571,7 @@ a{color:var(--accent)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* Teacher schedules */
+#teachersSection{content-visibility:auto;contain-intrinsic-size:1px 420px}
 .teacher-layout{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);gap:16px;align-items:start}
 .teacher-panel{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface2)}
 .teacher-list{display:flex;flex-direction:column;gap:6px;max-height:620px;overflow:auto;margin-top:12px}
@@ -823,6 +827,73 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
 .rate-conv{display:grid;grid-template-columns:1fr 92px;gap:6px;margin-top:8px}
 .rate-conv-out{margin-top:6px;padding:7px 10px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);font-size:12px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 
+
+/* Holidays & Semesters Countdown Widget */
+.cd-sem-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.cd-sem{padding:10px 12px;border-radius:13px;background:var(--surface2);border:1px solid var(--line);position:relative;overflow:hidden}
+.cd-sem.active-sem{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--surface2)),color-mix(in srgb,var(--mint) 10%,var(--surface2)));border-color:color-mix(in srgb,var(--accent) 42%,transparent)}
+.cd-sem-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;margin-bottom:4px}
+.cd-sem-head b{font-size:12px}
+.cd-sem-date{font-size:10px;color:var(--muted);font-weight:700}
+.cd-sem-timer{font-size:17px;font-weight:850;color:var(--mint);font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.2}
+.cd-sem-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.cd-sem-bar{height:4px;border-radius:99px;background:rgba(0,0,0,.25);overflow:hidden;margin-top:7px}
+.cd-sem-bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--mint));transition:width .4s ease}
+.cd-sem-edit{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.cd-sem-edit-row{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px}
+.cd-sem-edit-row input{padding:5px 8px;font-size:11px;width:136px}
+.cd-next-hol{padding:9px 11px;border-radius:12px;background:color-mix(in srgb,var(--gold) 11%,var(--surface2));border:1px solid color-mix(in srgb,var(--gold) 38%,transparent);margin-bottom:8px}
+.cd-next-hol-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;margin-bottom:2px}
+.cd-next-hol-timer{font-size:15px;font-weight:850;color:var(--gold);font-variant-numeric:tabular-nums}
+.cd-hol-list{display:flex;flex-direction:column;gap:5px}
+.cd-hol-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);font-size:12px}
+.cd-hol-left{display:flex;align-items:center;gap:6px;min-width:0}
+.cd-hol-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.cd-hol-right{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:11px;color:var(--muted)}
+.cd-hol-right b{color:var(--text);font-size:12px}
+
+
+/* Real-time Group Chat */
+.chat-shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start}
+.chat-sidebar{display:flex;flex-direction:column;gap:12px}
+.chat-side-box{padding:14px;border-radius:16px;background:var(--surface2);border:1px solid var(--line)}
+.chat-side-box h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.chat-channels{display:flex;flex-direction:column;gap:5px}
+.chat-ch-btn{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:9px 11px;text-align:left;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:.16s}
+.chat-ch-btn:hover{border-color:var(--line-strong);background:var(--surface3)}
+.chat-ch-btn.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--text)}
+.chat-users-list{display:flex;flex-wrap:wrap;gap:5px;max-height:160px;overflow-y:auto}
+.chat-user-pill{font-size:11px;font-weight:650;padding:3px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px}
+.chat-user-pill i{width:6px;height:6px;border-radius:50%;background:var(--mint);display:inline-block}
+.chat-main{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--surface2);overflow:hidden;min-height:480px;max-height:660px}
+.chat-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+.chat-topbar-left{display:flex;align-items:center;gap:9px}
+.chat-topbar-left b{font-size:14px}
+.chat-status{font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;color:var(--mint)}
+.chat-status.off{color:var(--muted)}
+.chat-status.err{color:var(--red)}
+.chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;scroll-behavior:smooth}
+.chat-msg{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;gap:3px}
+.chat-msg.mine{align-self:flex-end;align-items:flex-end}
+.chat-msg-head{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);padding:0 4px}
+.chat-msg-author{font-weight:800}
+.chat-bubble{padding:9px 13px;border-radius:15px 15px 15px 4px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;line-height:1.42;word-break:break-word;position:relative}
+.chat-msg.mine .chat-bubble{border-radius:15px 15px 4px 15px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,var(--surface)),color-mix(in srgb,var(--accent2) 18%,var(--surface)));border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.chat-quote{font-size:11px;color:var(--muted);padding:4px 8px;margin-bottom:6px;border-left:2px solid var(--accent);background:rgba(0,0,0,.18);border-radius:6px}
+.chat-quote b{color:var(--text);display:block;font-size:10px}
+.chat-msg-actions{display:flex;gap:6px;margin-top:2px;opacity:.75}
+.chat-reply-trigger{border:0;background:transparent;color:var(--muted);font-size:11px;padding:0 4px}
+.chat-reply-trigger:hover{color:var(--accent)}
+.chat-typing{min-height:18px;padding:2px 15px 4px;font-size:11px;color:var(--muted);font-style:italic}
+.chat-reply-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-top:1px solid var(--line);font-size:12px}
+.chat-reply-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.chat-emojis{display:flex;gap:4px;padding:6px 12px 0;flex-wrap:wrap;border-top:1px solid var(--line);background:var(--surface)}
+.chat-emo-btn{border:1px solid transparent;background:transparent;border-radius:8px;padding:3px 6px;font-size:15px;transition:.12s}
+.chat-emo-btn:hover{background:var(--surface2);border-color:var(--line);transform:scale(1.12)}
+.chat-composer{display:flex;gap:8px;padding:9px 12px 12px;background:var(--surface)}
+.chat-composer .input{flex:1}
+@media(max-width:860px){.chat-shell{grid-template-columns:1fr}.chat-main{min-height:420px;max-height:68vh}}
+
 </style>
 </head>
 <body>
@@ -859,7 +930,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       </div>
       <div class="chips" id="heroChips">
         <span class="chip live" id="heroLiveChip">● Проверка статуса…</span>
-        <span class="chip">Пары целиком</span>
+        <span class="chip">Мини-игры</span>
         <span class="chip" id="autoRefreshChip">Автообновление: 15 мин</span>
       </div>
     </div>
@@ -907,6 +978,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       <button class="tab" data-view="bells">🔔 Звонки</button>
       <button class="tab" data-view="favorites">★ Избранное <span class="badge hidden" id="favBadge">0</span></button>
       <button class="tab" data-view="games">🎮 Мини-игры</button>
+      <button class="tab" data-view="chat">💬 Чат <span class="badge hidden" id="chatBadge">0</span></button>
     </div>
   </div>
 
@@ -1019,16 +1091,13 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
           <div class="robux-card" id="robuxBox">
             <div class="robux-head">
               <b>💎 Robux (RBX)</b>
-              <span class="robux-badge" id="rbxRateBadge">1 ₽ = 1.5 RBX</span>
+              <span class="robux-badge">Самый выгодный</span>
             </div>
             <div class="robux-main">
-              <b id="rbxOnePrice">0.67 ₽ / 1 RBX</b>
-              <span id="rbxThousandPrice">1 000 RBX ≈ 667 ₽</span>
+              <b id="rbxOnePrice">— ₽ / 1 RBX</b>
+              <span id="rbxThousandPrice">1000 RBX ≈ — ₽</span>
             </div>
-            <div class="robux-sub" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px">
-              <span id="rbxNote">Курс rbxfail (RBX за 1 ₽):</span>
-              <input type="number" class="input" id="rbxCustomRate" value="1.5" min="0.1" step="0.05" style="width:68px;padding:3px 6px;font-size:11px;text-align:center">
-            </div>
+            <div class="robux-sub" id="rbxNote">Расчёт по лучшему официальному пакету Roblox (22 500 RBX / $199.99) от курса USD</div>
           </div>
 
           <div class="tiny-label" style="margin-top:8px">Быстрый конвертер</div>
@@ -1050,6 +1119,62 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
             <span id="ratesUpdated">Источник: ЦБ РФ</span>
             <span id="ratesStatus" style="color:var(--mint)">Онлайн</span>
           </div>
+        </section>
+
+        <section class="card side-card" id="countdownCard">
+          <h4>
+            <span>🎉 Праздники и семестры</span>
+            <button type="button" class="act-btn" id="cdEditSemBtn" title="Настроить даты семестров" style="width:26px;height:26px;font-size:12px">✏️</button>
+          </h4>
+
+          <div class="cd-sem-grid">
+            <div class="cd-sem active-sem">
+              <div class="cd-sem-head">
+                <b>🎓 Конец этого семестра</b>
+                <span class="cd-sem-date" id="cdSem1DateLabel">28 декабря</span>
+              </div>
+              <div class="cd-sem-timer" id="cdSem1Timer">—</div>
+              <div class="cd-sem-sub" id="cdSem1Sub">Последний учебный день</div>
+              <div class="cd-sem-bar"><i id="cdSem1Bar" style="width:0%"></i></div>
+            </div>
+
+            <div class="cd-sem">
+              <div class="cd-sem-head">
+                <b>📚 Следующий семестр</b>
+                <span class="cd-sem-date" id="cdSem2DateLabel">Не задана</span>
+              </div>
+              <div class="cd-sem-timer" id="cdSem2Timer" style="font-size:14px;color:var(--muted)">Дата пока неизвестна</div>
+              <div class="cd-sem-sub" id="cdSem2Sub">Нажми ✏️, когда станет известна дата конца</div>
+            </div>
+          </div>
+
+          <div class="cd-sem-edit hidden" id="cdSemEditBox">
+            <div class="cd-sem-edit-row">
+              <span>Этот семестр до:</span>
+              <input type="date" class="input" id="cdSem1Input">
+            </div>
+            <div class="cd-sem-edit-row">
+              <span>Следующий до:</span>
+              <input type="date" class="input" id="cdSem2Input">
+            </div>
+            <div style="display:flex;gap:6px;margin-top:2px">
+              <button type="button" class="btn sm primary" id="cdSemSaveBtn" style="flex:1">Сохранить</button>
+              <button type="button" class="btn sm" id="cdSemClear2Btn" title="Очистить дату следующего семестра">Сбросить 2-й</button>
+            </div>
+          </div>
+
+          <div class="tiny-label" style="margin:10px 0 6px">Ближайший праздник</div>
+          <div class="cd-next-hol" id="cdNextHol">
+            <div class="cd-next-hol-top">
+              <b id="cdNextHolName">—</b>
+              <span class="date-small" id="cdNextHolDate">—</span>
+            </div>
+            <div class="cd-next-hol-timer" id="cdNextHolTimer">—</div>
+          </div>
+
+          <div class="cd-hol-list" id="cdHolList"></div>
+
+          <button type="button" class="btn sm" id="cdToggleAllBtn" style="width:100%;margin-top:8px">Показать все праздники</button>
         </section>
 
         <section class="card side-card">
@@ -1296,7 +1421,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         <span class="count" id="durakStatus">Не подключён</span>
       </div>
       <div class="durak-lobby" id="durakLobby">
-        <div class="setting-row"><div><b>Твоё имя</b><small>Показывается участникам комнаты</small></div><input class="input" id="durakName" maxlength="18" placeholder="Например, Эльдар" style="max-width:220px"></div>
+        <div class="setting-row"><div><b>Твоё имя</b><small>Показывается участникам комнаты</small></div><input class="input" id="durakName" maxlength="18" placeholder="Например, TUZ или 2zz" style="max-width:220px"></div>
         <div class="setting-row"><div><b>Код комнаты</b><small>Оставь пустым, чтобы создать новую</small></div><input class="input" id="durakRoom" maxlength="8" placeholder="Например, A7K2Q" style="max-width:220px"></div>
         <div class="setting-row">
           <div><b>Размер колоды</b><small>Применяется при создании новой комнаты</small></div>
@@ -1498,8 +1623,86 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     </div>
   </section>
 
+  <!-- VIEW 8: GROUP CHAT -->
+  <section id="chatView" class="view-hidden">
+    <div class="card day-card">
+      <div class="day-head">
+        <div>
+          <h3>💬 Чат расписания</h3>
+          <p>Общайся с одногруппниками в реальном времени, обсуждай пары, ДЗ и мини-игры</p>
+        </div>
+        <span class="count" id="chatOnlineCount">0 онлайн</span>
+      </div>
+
+      <div class="chat-shell">
+        <aside class="chat-sidebar">
+          <div class="chat-side-box">
+            <h4>Твой ник</h4>
+            <div style="display:flex;gap:6px">
+              <input class="input" id="chatNameInput" maxlength="20" placeholder="Например, TUZ или 2zz" style="padding:7px 9px;font-size:12px">
+              <button type="button" class="btn sm primary" id="chatSaveNameBtn" title="Сохранить ник">✓</button>
+            </div>
+          </div>
+
+          <div class="chat-side-box">
+            <h4>Каналы</h4>
+            <div class="chat-channels" id="chatChannels">
+              <button type="button" class="chat-ch-btn active" data-ch="GENERAL"><span>💬 Общий</span></button>
+              <button type="button" class="chat-ch-btn" data-ch="HW"><span>📝 Помощь с ДЗ</span></button>
+              <button type="button" class="chat-ch-btn" data-ch="GAMES"><span>🎮 Игры и флуд</span></button>
+            </div>
+          </div>
+
+          <div class="chat-side-box">
+            <h4>В сети сейчас</h4>
+            <div class="chat-users-list" id="chatUsersList">
+              <span class="date-small">Подключение…</span>
+            </div>
+          </div>
+        </aside>
+
+        <div class="chat-main">
+          <div class="chat-topbar">
+            <div class="chat-topbar-left">
+              <b id="chatChannelTitle">💬 Общий</b>
+              <span class="chat-status off" id="chatConnStatus">● Отключён</span>
+            </div>
+            <button type="button" class="btn sm" id="chatReconnectBtn">↻ Переподключить</button>
+          </div>
+
+          <div class="chat-messages" id="chatMessages">
+            <div class="empty">Подключаемся к чату…</div>
+          </div>
+
+          <div class="chat-typing" id="chatTyping"></div>
+
+          <div class="chat-reply-bar hidden" id="chatReplyBar">
+            <span id="chatReplyPreview">Ответ…</span>
+            <button type="button" class="btn sm" id="chatCancelReply" style="padding:2px 7px">✕</button>
+          </div>
+
+          <div class="chat-emojis" id="chatEmojis">
+            <button type="button" class="chat-emo-btn" data-emo="😂">😂</button>
+            <button type="button" class="chat-emo-btn" data-emo="🔥">🔥</button>
+            <button type="button" class="chat-emo-btn" data-emo="👍">👍</button>
+            <button type="button" class="chat-emo-btn" data-emo="💀">💀</button>
+            <button type="button" class="chat-emo-btn" data-emo="❤️">❤️</button>
+            <button type="button" class="chat-emo-btn" data-emo="🎓">🎓</button>
+            <button type="button" class="chat-emo-btn" data-emo="🥔">🥔</button>
+            <button type="button" class="chat-emo-btn" data-emo="🃏">🃏</button>
+          </div>
+
+          <form class="chat-composer" id="chatForm">
+            <input class="input" id="chatInput" maxlength="500" placeholder="Напиши сообщение…" autocomplete="off">
+            <button type="submit" class="btn primary" id="chatSendBtn">Отправить</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer class="footer">
-    Расписание группы ИС-2.1-25 · Cloudflare Worker + Офлайн-кэш · Нажми <span class="kbd">Ctrl K</span> для быстрых команд
+    Расписание группы ИС-2.1-25 · Офлайн расписание · Нажми <span class="kbd">Ctrl K</span> для быстрых команд
   </footer>
 </div>
 
@@ -1511,6 +1714,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   <button class="m-nav-btn" data-view="analytics"><span>📊</span><span>Статы</span></button>
   <button class="m-nav-btn" data-view="bells"><span>🔔</span><span>Звонки</span></button>
   <button class="m-nav-btn" data-view="games"><span>🎮</span><span>Игры</span></button>
+  <button class="m-nav-btn" data-view="chat"><span>💬</span><span>Чат</span></button>
 </nav>
 
 <!-- MODAL: PAIR DETAIL (NOTE + ATTENDANCE + QUICK HW) -->
@@ -1979,19 +2183,31 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     $("teacherListStatus").textContent = teachers.length ? `Найдено: ${filtered.length} из ${teachers.length}` : "Список пока не загружен";
   }
 
-  async function loadTeachers() {
-    $("teacherListStatus").textContent = "Загружаем преподавателей…";
+  let teachersLoaded = false;
+  function loadTeachersFromCache() {
+    const cached = store.get("is2125-teachers-cache-v1", null);
+    if (Array.isArray(cached) && cached.length) {
+      teachers = cached;
+      renderTeacherList();
+      return true;
+    }
+    return false;
+  }
+
+  async function loadTeachers(silent = false) {
+    teachersLoaded = true;
+    if (!teachers.length) $("teacherListStatus").textContent = "Загружаем преподавателей…";
     try {
       const res = await fetch("https://schedule-teachers-test.volshebnikeldar3.workers.dev/teachers", {cache:"no-store"});
       if (!res.ok) throw new Error("Ошибка загрузки: " + res.status);
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.teachers) || !data.teachers.length) throw new Error("Источник не вернул список преподавателей");
       teachers = data.teachers;
+      store.set("is2125-teachers-cache-v1", teachers);
       renderTeacherList();
-      if (selectedTeacher && teachers.includes(selectedTeacher)) renderTeacherList();
     } catch (e) {
-      $("teacherListStatus").textContent = e.message;
-      toast("Не удалось загрузить список преподавателей");
+      if (!teachers.length) $("teacherListStatus").textContent = e.message;
+      if (!silent) toast("Не удалось загрузить список преподавателей");
     }
   }
 
@@ -2239,11 +2455,15 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     const secs = Math.floor((ms % 6e4) / 1e3);
     const timerStr = (hrs ? String(hrs).padStart(2,"0") + ":" : "") + String(mins).padStart(2,"0") + ":" + String(secs).padStart(2,"0");
 
-    $("nextBadge").textContent = isActive ? "ИДЁТ СЕЙЧАС" : fmtDate(next.d.date);
-    $("nextClass").innerHTML = `
-      <div class="date-small">${next.p.number} пара · ${esc(next.p.time)}</div>
-      <div class="next-title">${esc(next.p.subject)}</div>
-      <div class="next-meta">${[next.p.teacher, next.p.room ? "каб. " + next.p.room : ""].filter(Boolean).map(esc).join(" · ")}</div>`;
+    const _ncKey = `${dateKey(next.d.date)}|${next.p.number}|${isActive}`;
+    if ($("nextClass").dataset.ncKey !== _ncKey) {
+      $("nextClass").dataset.ncKey = _ncKey;
+      $("nextBadge").textContent = isActive ? "ИДЁТ СЕЙЧАС" : fmtDate(next.d.date);
+      $("nextClass").innerHTML = `
+        <div class="date-small">${next.p.number} пара · ${esc(next.p.time)}</div>
+        <div class="next-title">${esc(next.p.subject)}</div>
+        <div class="next-meta">${[next.p.teacher, next.p.room ? "каб. " + next.p.room : ""].filter(Boolean).map(esc).join(" · ")}</div>`;
+    }
     $("countdown").textContent = timerStr + (isActive ? " до конца" : " до начала");
 
     if (isActive) {
@@ -2509,6 +2729,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
       b.classList.toggle("active", b.dataset.game === game);
     });
+    window._ensureSodaLoop?.();
   }
   document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
     b.onclick = () => switchMiniGame(b.dataset.game);
@@ -2517,10 +2738,12 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
 
   function switchView(view) {
     activeView = view;
-    ["schedule","week","homework","analytics","bells","favorites","games"].forEach(v => {
+    ["schedule","week","homework","analytics","bells","favorites","games","chat"].forEach(v => {
       $(v + "View").classList.toggle("view-hidden", v !== view);
     });
     document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+    window._ensureSodaLoop?.();
+    if (view === "chat") window._onChatOpen?.();
   }
 
   /* Modals */
@@ -2968,6 +3191,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     { label:"🔔 Открыть: Расписание звонков", run:() => switchView("bells") },
     { label:"★ Открыть: Избранное", run:() => switchView("favorites") },
     { label:"🎮 Открыть: Мини-игры", run:() => switchView("games") },
+    { label:"💬 Открыть: Чат расписания", run:() => switchView("chat") },
     { label:"🥔 Мини-игра: Симулятор картошки", run:() => { switchView("games"); switchMiniGame("potato"); } },
     { label:"🃏 Мини-игра: Дурак онлайн", run:() => { switchView("games"); switchMiniGame("durak"); } },
     { label:"🐍 Мини-игра: Змейка", run:() => { switchView("games"); switchMiniGame("snake"); } },
@@ -3009,8 +3233,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     else if (e.key === "ArrowRight") shiftDay(1);
     else if (e.key.toLowerCase() === "t") $("todayBtn").click();
     else if (e.key.toLowerCase() === "r") loadSchedule(false);
-    else if (e.key >= "1" && e.key <= "7") {
-      switchView(["schedule","week","homework","analytics","bells","favorites","games"][Number(e.key) - 1]);
+    else if (e.key >= "1" && e.key <= "8") {
+      switchView(["schedule","week","homework","analytics","bells","favorites","games","chat"][Number(e.key) - 1]);
     }
   });
 
@@ -3021,7 +3245,19 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   renderHomework();
   loadFromCache();
   loadSchedule(false);
-  loadTeachers();
+  loadTeachersFromCache();
+  const _tSec = $("teachersSection");
+  if (_tSec && "IntersectionObserver" in window) {
+    const _tObs = new IntersectionObserver(entries => {
+      if (entries.some(en => en.isIntersecting)) {
+        _tObs.disconnect();
+        if (!teachersLoaded) loadTeachers(true);
+      }
+    }, { rootMargin: "240px" });
+    _tObs.observe(_tSec);
+  } else {
+    setTimeout(() => { if (!teachersLoaded) loadTeachers(true); }, 1200);
+  }
   updateLiveWidgets();
   setInterval(updateLiveWidgets, 1000);
   setInterval(checkReminders, 30000);
@@ -4460,10 +4696,24 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     window.addEventListener("pointerup", stopPour);
     window.addEventListener("pointercancel", stopPour);
 
-    // Animation loop
+    // Animation loop (runs only while Soda game is visible)
+    let sodaRafId = null;
+    function ensureSodaLoop() {
+      if (activeView === "games" && activeMiniGame === "soda") {
+        if (!sodaRafId) sodaRafId = requestAnimationFrame(drawSodaFrame);
+      } else if (sodaRafId) {
+        cancelAnimationFrame(sodaRafId);
+        sodaRafId = null;
+      }
+    }
+    window._ensureSodaLoop = ensureSodaLoop;
+
     function drawSodaFrame() {
-      requestAnimationFrame(drawSodaFrame);
-      if (activeView !== "games" || activeMiniGame !== "soda") return;
+      if (activeView !== "games" || activeMiniGame !== "soda") {
+        sodaRafId = null;
+        return;
+      }
+      sodaRafId = requestAnimationFrame(drawSodaFrame);
 
       const fl = FLAVORS[flavor] || FLAVORS.amber;
       const tiltDeg = Number($("sodaTilt").value) || 0;
@@ -4684,7 +4934,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     }
 
     resetBottle();
-    drawSodaFrame();
+    ensureSodaLoop();
   })();
 
 
@@ -4875,13 +5125,17 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       };
     });
 
-    // Boot weather: use saved manual city, or try geolocation -> Krasnodar fallback
-    if (currentLoc && currentLoc.manual) {
-      fetchWeather(currentLoc);
-    } else {
-      fetchWeather(currentLoc || DEFAULT_LOC);
-      detectGeolocation(false);
-    }
+    // Boot weather: defer slightly so main schedule loads first
+    const _runWeatherBoot = () => {
+      if (currentLoc && currentLoc.manual) {
+        fetchWeather(currentLoc);
+      } else {
+        fetchWeather(currentLoc || DEFAULT_LOC);
+        detectGeolocation(false);
+      }
+    };
+    if ("requestIdleCallback" in window) requestIdleCallback(_runWeatherBoot, { timeout: 600 });
+    else setTimeout(_runWeatherBoot, 200);
 
     setInterval(() => fetchWeather(currentLoc || DEFAULT_LOC, true), 15 * 60 * 1000);
   })();
@@ -4898,25 +5152,9 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       { code: "KZT", flag: "🇰🇿", name: "100 Тенге",  mult: 100 }
     ];
 
-    const RBX_RATE_KEY = "is2125-rbx-per-rub";
-    let rbxPerRub = Number(store.get(RBX_RATE_KEY, 1.5)) || 1.5;
-    if ($("rbxCustomRate")) $("rbxCustomRate").value = String(rbxPerRub);
-    let unitRates = { RBX: 1 / rbxPerRub }; // 1 unit of currency in RUB
-
-    function updateRobuxDisplay() {
-      const val = parseFloat($("rbxCustomRate")?.value);
-      if (Number.isFinite(val) && val > 0) {
-        rbxPerRub = val;
-        store.set(RBX_RATE_KEY, rbxPerRub);
-      }
-      const rbxRub = 1 / rbxPerRub;
-      unitRates.RBX = rbxRub;
-      const per1000 = Math.round(rbxRub * 1000);
-      $("rbxRateBadge").textContent = `1 ₽ = ${rbxPerRub} RBX`;
-      $("rbxOnePrice").textContent = `${rbxRub.toFixed(2)} ₽ / 1 RBX`;
-      $("rbxThousandPrice").textContent = `1 000 RBX ≈ ${per1000.toLocaleString("ru-RU")} ₽`;
-      updateConverter();
-    }
+    // Best official Roblox web bundle: 22,500 RBX for $199.99 -> $0.008888 per 1 RBX
+    const BEST_RBX_USD = 199.99 / 22500;
+    let unitRates = {}; // 1 unit of currency in RUB
 
     function updateConverter() {
       const amt = parseFloat($("rateConvAmt").value);
@@ -4952,7 +5190,17 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
           </div>`;
       }).join("");
 
-      updateRobuxDisplay();
+      if (unitRates.USD) {
+        const rbxRub = unitRates.USD * BEST_RBX_USD;
+        unitRates.RBX = rbxRub;
+        const per1000 = Math.round(rbxRub * 1000);
+        const stdPer1000 = Math.round(unitRates.USD * (4.99 / 400) * 1000);
+        const savePct = Math.round((1 - per1000 / stdPer1000) * 100);
+
+        $("rbxOnePrice").textContent = `${rbxRub.toFixed(2)} ₽ / 1 RBX`;
+        $("rbxThousandPrice").textContent = `1 000 RBX ≈ ${per1000.toLocaleString("ru-RU")} ₽`;
+        $("rbxNote").textContent = `Лучший официальный пакет (22 500 RBX / $199.99) — выгоднее базового на ~${savePct}%`;
+      }
 
       const t = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
       $("ratesUpdated").textContent = `${sourceLabel} · ${t}`;
@@ -5012,11 +5260,515 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     $("ratesRefreshBtn").onclick = loadRates;
     $("rateConvAmt").addEventListener("input", updateConverter);
     $("rateConvCur").addEventListener("change", updateConverter);
-    $("rbxCustomRate")?.addEventListener("input", updateRobuxDisplay);
 
-    updateRobuxDisplay();
-    loadRates();
+    if ("requestIdleCallback" in window) requestIdleCallback(loadRates, { timeout: 900 });
+    else setTimeout(loadRates, 350);
     setInterval(loadRates, 30 * 60 * 1000);
+  })();
+
+
+  /* Holidays & Semesters Live Countdown */
+  (() => {
+    const SEM_KEY = "is2125-semesters-v1";
+    const HOLIDAYS = [
+      { ico: "🎄", name: "Новый год",                  m: 0,  d: 1  },
+      { ico: "✨", name: "Рождество",                  m: 0,  d: 7  },
+      { ico: "🎓", name: "День студента",              m: 0,  d: 25 },
+      { ico: "🛡️", name: "День защитника Отечества",   m: 1,  d: 23 },
+      { ico: "💐", name: "8 Марта",                    m: 2,  d: 8  },
+      { ico: "🌸", name: "Праздник Весны и Труда",     m: 4,  d: 1  },
+      { ico: "🎖️", name: "День Победы",                m: 4,  d: 9  },
+      { ico: "☀️", name: "Начало лета",                m: 5,  d: 1  },
+      { ico: "🇷🇺", name: "День России",                m: 5,  d: 12 },
+      { ico: "📚", name: "День знаний",                m: 8,  d: 1  },
+      { ico: "🤝", name: "День народного единства",    m: 10, d: 4  }
+    ];
+
+    function defaultSem1Iso() {
+      const now = new Date();
+      return `${now.getFullYear()}-12-28`;
+    }
+
+    let semCfg = Object.assign({
+      sem1: defaultSem1Iso(),
+      sem2: ""
+    }, store.get(SEM_KEY, {}));
+
+    let showAllHolidays = false;
+
+    function pluralDays(n) {
+      const a = Math.abs(n) % 100, b = a % 10;
+      if (a > 10 && a < 20) return "дней";
+      if (b === 1) return "день";
+      if (b >= 2 && b <= 4) return "дня";
+      return "дней";
+    }
+
+    function fmtCountdown(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const days = Math.floor(totalSec / 86400);
+      const hrs = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const hms = `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      return days > 0 ? `${days} ${pluralDays(days)} · ${hms}` : hms;
+    }
+
+    function parseIsoEndOfDay(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d, 23, 59, 59, 999);
+    }
+
+    function parseIsoStartOfDay(iso) {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      const [y, m, d] = iso.split("-").map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+
+    function fmtShortDate(d) {
+      return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+    }
+
+    function nextHolidayOccurrence(h, now) {
+      const y = now.getFullYear();
+      let dt = new Date(y, h.m, h.d, 0, 0, 0, 0);
+      const endOfHoliday = new Date(y, h.m, h.d, 23, 59, 59, 999);
+      if (now > endOfHoliday) {
+        dt = new Date(y + 1, h.m, h.d, 0, 0, 0, 0);
+      }
+      return dt;
+    }
+
+    function renderCountdowns() {
+      const now = new Date();
+
+      // Semester 1 (default Dec 28)
+      const sem1End = parseIsoEndOfDay(semCfg.sem1);
+      const sem1StartDay = parseIsoStartOfDay(semCfg.sem1);
+      if (sem1End && sem1StartDay) {
+        $("cdSem1DateLabel").textContent = fmtShortDate(sem1StartDay);
+        const diff = sem1End - now;
+        const isToday = dateKey(now) === semCfg.sem1;
+
+        // Rough semester progress (from Sept 1 of same year to sem1End)
+        const fallStart = new Date(sem1StartDay.getFullYear(), 8, 1, 0, 0, 0, 0);
+        const pct = Math.min(100, Math.max(0, Math.round(((now - fallStart) / Math.max(1, sem1End - fallStart)) * 100)));
+        $("cdSem1Bar").style.width = `${pct}%`;
+
+        if (isToday) {
+          $("cdSem1Timer").textContent = "Сегодня финиш! 🎉";
+          $("cdSem1Sub").textContent = `До конца дня: ${fmtCountdown(diff)}`;
+        } else if (diff > 0) {
+          $("cdSem1Timer").textContent = fmtCountdown(diff);
+          $("cdSem1Sub").textContent = `Пройдено ~${pct}% семестра · последний день ${fmtShortDate(sem1StartDay)}`;
+        } else {
+          $("cdSem1Timer").textContent = "Семестр завершён! 🎓";
+          $("cdSem1Sub").textContent = `Закончился ${fmtShortDate(sem1StartDay)}`;
+        }
+      }
+
+      // Semester 2 (unknown by default)
+      const sem2End = parseIsoEndOfDay(semCfg.sem2);
+      const sem2StartDay = parseIsoStartOfDay(semCfg.sem2);
+      if (sem2End && sem2StartDay) {
+        $("cdSem2DateLabel").textContent = fmtShortDate(sem2StartDay);
+        const diff2 = sem2End - now;
+        const isToday2 = dateKey(now) === semCfg.sem2;
+        $("cdSem2Timer").style.fontSize = "17px";
+        $("cdSem2Timer").style.color = "var(--cyan)";
+        if (isToday2) {
+          $("cdSem2Timer").textContent = "Сегодня финиш! 🎉";
+          $("cdSem2Sub").textContent = `До конца дня: ${fmtCountdown(diff2)}`;
+        } else if (diff2 > 0) {
+          $("cdSem2Timer").textContent = fmtCountdown(diff2);
+          $("cdSem2Sub").textContent = `Последний день — ${fmtShortDate(sem2StartDay)}`;
+        } else {
+          $("cdSem2Timer").textContent = "Семестр завершён! 🎓";
+          $("cdSem2Sub").textContent = `Закончился ${fmtShortDate(sem2StartDay)}`;
+        }
+      } else {
+        $("cdSem2DateLabel").textContent = "Не задана";
+        $("cdSem2Timer").style.fontSize = "14px";
+        $("cdSem2Timer").style.color = "var(--muted)";
+        $("cdSem2Timer").textContent = "Дата пока неизвестна";
+        $("cdSem2Sub").textContent = "Нажми ✏️ сверху, чтобы указать дату, когда узнаешь";
+      }
+
+      // Holidays sorted by nearest upcoming
+      const upcoming = HOLIDAYS.map(h => {
+        const dt = nextHolidayOccurrence(h, now);
+        const isToday = dateKey(now) === dateKey(dt);
+        return { ...h, date: dt, isToday, ms: Math.max(0, dt - now) };
+      }).sort((a, b) => a.date - b.date);
+
+      const first = upcoming[0];
+      if (first) {
+        $("cdNextHolName").textContent = `${first.ico} ${first.name}`;
+        $("cdNextHolDate").textContent = fmtShortDate(first.date);
+        $("cdNextHolTimer").textContent = first.isToday
+          ? "🎉 Праздник сегодня!"
+          : fmtCountdown(first.ms);
+      }
+
+      const _holKey = `${dateKey(now)}|${showAllHolidays ? 1 : 0}`;
+      if ($("cdHolList").dataset.holKey !== _holKey) {
+        $("cdHolList").dataset.holKey = _holKey;
+        const rest = showAllHolidays ? upcoming.slice(1) : upcoming.slice(1, 5);
+        $("cdHolList").innerHTML = rest.map(h => {
+        const daysLeft = Math.ceil(h.ms / 86400000);
+        return `
+          <div class="cd-hol-row">
+            <div class="cd-hol-left">
+              <span>${h.ico}</span>
+              <span class="cd-hol-name" title="${esc(h.name)}">${esc(h.name)}</span>
+            </div>
+            <div class="cd-hol-right">
+              <b>${h.isToday ? "сегодня" : `${daysLeft} ${pluralDays(daysLeft)}`}</b> · ${h.date.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" })}
+            </div>
+          </div>`;
+      }).join("");
+
+      }
+      $("cdToggleAllBtn").textContent = showAllHolidays
+        ? "Свернуть список"
+        : `Показать все праздники (${upcoming.length})`;
+    }
+
+    $("cdEditSemBtn").onclick = () => {
+      const box = $("cdSemEditBox");
+      box.classList.toggle("hidden");
+      if (!box.classList.contains("hidden")) {
+        $("cdSem1Input").value = semCfg.sem1 || "";
+        $("cdSem2Input").value = semCfg.sem2 || "";
+      }
+    };
+
+    $("cdSemSaveBtn").onclick = () => {
+      const s1 = $("cdSem1Input").value;
+      const s2 = $("cdSem2Input").value;
+      if (s1) semCfg.sem1 = s1;
+      semCfg.sem2 = s2 || "";
+      store.set(SEM_KEY, semCfg);
+      $("cdSemEditBox").classList.add("hidden");
+      renderCountdowns();
+      toast("Даты семестров сохранены");
+    };
+
+    $("cdSemClear2Btn").onclick = () => {
+      semCfg.sem2 = "";
+      $("cdSem2Input").value = "";
+      store.set(SEM_KEY, semCfg);
+      renderCountdowns();
+      toast("Дата следующего семестра сброшена");
+    };
+
+    $("cdToggleAllBtn").onclick = () => {
+      showAllHolidays = !showAllHolidays;
+      renderCountdowns();
+    };
+
+    renderCountdowns();
+    setInterval(renderCountdowns, 1000);
+  })();
+
+
+  /* Real-time Group Chat (connects to /chat on the Cloudflare Worker Durable Object) */
+  (() => {
+    const CHAT_NAME_KEY = "is2125-chat-name-v1";
+    const CHAT_CH_KEY = "is2125-chat-channel-v1";
+    const CH_TITLES = {
+      GENERAL: "💬 Общий",
+      HW:      "📝 Помощь с ДЗ",
+      GAMES:   "🎮 Игры и флуд"
+    };
+
+    const wsBase = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws").replace(/\/ws(\?.*)?$/, "/chat");
+
+    let chatSocket = null;
+    let chatClientId = "";
+    let chatChannel = localStorage.getItem(CHAT_CH_KEY) || "GENERAL";
+    if (!CH_TITLES[chatChannel]) chatChannel = "GENERAL";
+    let chatName = localStorage.getItem(CHAT_NAME_KEY) || "";
+    let chatMessages = [];
+    let chatUsers = [];
+    let replyTo = null;
+    let unreadCount = 0;
+    let reconnectTimer = null;
+    let reconnectAttempt = 0;
+    let typingMap = new Map();
+    let lastTypingSent = 0;
+    let chatBooted = false;
+
+    $("chatNameInput").value = chatName;
+
+    function syncUnreadBadge() {
+      const b = $("chatBadge");
+      if (!b) return;
+      b.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+      b.classList.toggle("hidden", unreadCount <= 0);
+    }
+
+    function setChatConn(text, cls = "") {
+      const el = $("chatConnStatus");
+      el.textContent = "● " + text;
+      el.className = "chat-status" + (cls ? " " + cls : "");
+    }
+
+    function renderUsers() {
+      $("chatOnlineCount").textContent = `${chatUsers.length} онлайн`;
+      $("chatUsersList").innerHTML = chatUsers.length
+        ? chatUsers.map(u => `<span class="chat-user-pill"><i></i>${esc(u.name)}${u.id === chatClientId ? " (вы)" : ""}</span>`).join("")
+        : '<span class="date-small">Пока никого</span>';
+    }
+
+    function renderTyping() {
+      const now = Date.now();
+      const names = [];
+      for (const [id, info] of typingMap) {
+        if (now - info.ts < 3000) names.push(info.name);
+        else typingMap.delete(id);
+      }
+      $("chatTyping").textContent = names.length
+        ? `${names.slice(0, 3).join(", ")} ${names.length > 1 ? "печатают" : "печатает"}…`
+        : "";
+    }
+
+    function formatMsgTime(ts) {
+      try {
+        return new Date(ts).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      } catch { return ""; }
+    }
+
+    function buildMsgHtml(m) {
+      const isMine = m.clientId === chatClientId;
+      const color = subjectColor(m.name || "Студент");
+      const quoteHtml = m.replyTo
+        ? `<div class="chat-quote"><b>↩ ${esc(m.replyTo.name)}</b>${esc(m.replyTo.text)}</div>`
+        : "";
+      return `
+        <div class="chat-msg ${isMine ? "mine" : ""}" data-mid="${esc(m.id)}">
+          <div class="chat-msg-head">
+            <span class="chat-msg-author" style="color:${color}">${esc(m.name)}</span>
+            <span>${formatMsgTime(m.ts)}</span>
+          </div>
+          <div class="chat-bubble">
+            ${quoteHtml}
+            <div>${esc(m.text)}</div>
+          </div>
+          <div class="chat-msg-actions">
+            <button type="button" class="chat-reply-trigger" data-reply-id="${esc(m.id)}">↩ Ответить</button>
+          </div>
+        </div>`;
+    }
+
+    function renderMessages(scrollToBottom = true) {
+      const box = $("chatMessages");
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+      if (!chatMessages.length) {
+        box.innerHTML = `<div class="empty"><b>Сообщений пока нет</b>Напиши первым в канал «${esc(CH_TITLES[chatChannel])}»!</div>`;
+      } else {
+        box.innerHTML = chatMessages.map(buildMsgHtml).join("");
+      }
+      if (scrollToBottom || wasNearBottom) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function appendMessage(m) {
+      const box = $("chatMessages");
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+      if (chatMessages.length === 1) {
+        box.innerHTML = buildMsgHtml(m);
+      } else {
+        box.insertAdjacentHTML("beforeend", buildMsgHtml(m));
+      }
+      if (wasNearBottom || m.clientId === chatClientId) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function setReply(msg) {
+      replyTo = msg ? { id: msg.id, name: msg.name, text: msg.text.slice(0, 90) } : null;
+      const bar = $("chatReplyBar");
+      if (replyTo) {
+        $("chatReplyPreview").textContent = `↩ Ответ для ${replyTo.name}: ${replyTo.text}`;
+        bar.classList.remove("hidden");
+        $("chatInput").focus();
+      } else {
+        bar.classList.add("hidden");
+      }
+    }
+
+    function connectChat() {
+      clearTimeout(reconnectTimer);
+      if (chatSocket) {
+        try { chatSocket.onclose = null; chatSocket.close(); } catch {}
+        chatSocket = null;
+      }
+
+      chatBooted = true;
+      $("chatChannelTitle").textContent = CH_TITLES[chatChannel] || chatChannel;
+      document.querySelectorAll("#chatChannels [data-ch]").forEach(b => {
+        b.classList.toggle("active", b.dataset.ch === chatChannel);
+      });
+
+      const nick = ($("chatNameInput").value.trim() || chatName || "Студент").slice(0, 20);
+      setChatConn("Подключение…", "off");
+
+      try {
+        const url = new URL(wsBase);
+        url.searchParams.set("channel", chatChannel);
+        url.searchParams.set("name", nick);
+
+        chatSocket = new WebSocket(url);
+
+        chatSocket.onopen = () => {
+          reconnectAttempt = 0;
+          setChatConn("В сети");
+        };
+
+        chatSocket.onmessage = e => {
+          let m;
+          try { m = JSON.parse(e.data); } catch { return; }
+
+          if (m.type === "chat_init") {
+            chatClientId = m.clientId || "";
+            chatMessages = Array.isArray(m.messages) ? m.messages : [];
+            chatUsers = Array.isArray(m.users) ? m.users : [];
+            renderUsers();
+            renderMessages(true);
+          } else if (m.type === "chat_users") {
+            chatUsers = Array.isArray(m.users) ? m.users : [];
+            renderUsers();
+          } else if (m.type === "chat_msg" && m.message) {
+            chatMessages.push(m.message);
+            if (chatMessages.length > 100) chatMessages.shift();
+            typingMap.delete(m.message.clientId);
+            renderTyping();
+            appendMessage(m.message);
+
+            if (m.message.clientId !== chatClientId) {
+              if (activeView !== "chat") {
+                unreadCount++;
+                syncUnreadBadge();
+              }
+              beep(640, 0.08);
+            }
+          } else if (m.type === "chat_typing" && m.clientId !== chatClientId) {
+            typingMap.set(m.clientId, { name: m.name || "Кто-то", ts: Date.now() });
+            renderTyping();
+          } else if (m.type === "chat_error" && m.message) {
+            toast(m.message);
+          }
+        };
+
+        chatSocket.onerror = () => {
+          setChatConn("Ошибка сети", "err");
+        };
+
+        chatSocket.onclose = () => {
+          setChatConn("Переподключение…", "off");
+          if (chatMessages.length === 0) {
+            $("chatMessages").innerHTML = `<div class="empty"><b>Не удалось подключиться к чату</b>Убедись, что обновлённый файл <code>durak-server/src/index.js</code> задеплоен в Cloudflare Worker</div>`;
+          }
+          const delay = Math.min(15000, 1500 * Math.pow(1.6, reconnectAttempt++));
+          reconnectTimer = setTimeout(() => {
+            if (chatBooted) connectChat();
+          }, delay);
+        };
+      } catch {
+        setChatConn("Ошибка адреса", "err");
+      }
+    }
+
+    function sendChatMessage(text) {
+      if (!chatSocket || chatSocket.readyState !== WebSocket.OPEN) {
+        toast("Нет соединения с чатом");
+        return;
+      }
+      const cleanText = text.trim().slice(0, 500);
+      if (!cleanText) return;
+      chatSocket.send(JSON.stringify({ type: "chat_msg", text: cleanText, replyTo }));
+      setReply(null);
+    }
+
+    $("chatForm").onsubmit = e => {
+      e.preventDefault();
+      const inp = $("chatInput");
+      if (!inp.value.trim()) return;
+      sendChatMessage(inp.value);
+      inp.value = "";
+    };
+
+    $("chatInput").addEventListener("input", () => {
+      const now = Date.now();
+      if (chatSocket?.readyState === WebSocket.OPEN && now - lastTypingSent > 1800) {
+        lastTypingSent = now;
+        chatSocket.send(JSON.stringify({ type: "chat_typing" }));
+      }
+    });
+
+    $("chatEmojis").addEventListener("click", e => {
+      const btn = e.target.closest("[data-emo]");
+      if (!btn) return;
+      const inp = $("chatInput");
+      inp.value += btn.dataset.emo;
+      inp.focus();
+    });
+
+    $("chatMessages").addEventListener("click", e => {
+      const btn = e.target.closest("[data-reply-id]");
+      if (!btn) return;
+      const msg = chatMessages.find(m => m.id === btn.dataset.replyId);
+      if (msg) setReply(msg);
+    });
+
+    $("chatCancelReply").onclick = () => setReply(null);
+
+    $("chatSaveNameBtn").onclick = () => {
+      const next = $("chatNameInput").value.trim().slice(0, 20);
+      if (!next) { toast("Введи ник"); return; }
+      chatName = next;
+      localStorage.setItem(CHAT_NAME_KEY, chatName);
+      if (chatSocket?.readyState === WebSocket.OPEN) {
+        chatSocket.send(JSON.stringify({ type: "chat_rename", name: chatName }));
+      }
+      toast("Ник обновлён: " + chatName);
+    };
+
+    $("chatNameInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); $("chatSaveNameBtn").click(); }
+    });
+
+    $("chatChannels").addEventListener("click", e => {
+      const btn = e.target.closest("[data-ch]");
+      if (!btn) return;
+      const nextCh = btn.dataset.ch;
+      if (nextCh === chatChannel && chatSocket?.readyState === WebSocket.OPEN) return;
+      chatChannel = nextCh;
+      localStorage.setItem(CHAT_CH_KEY, chatChannel);
+      chatMessages = [];
+      setReply(null);
+      connectChat();
+    });
+
+    $("chatReconnectBtn").onclick = () => {
+      reconnectAttempt = 0;
+      connectChat();
+    };
+
+    window._onChatOpen = () => {
+      unreadCount = 0;
+      syncUnreadBadge();
+      if (!chatBooted) connectChat();
+      else {
+        const box = $("chatMessages");
+        box.scrollTop = box.scrollHeight;
+      }
+    };
+
+    setInterval(renderTyping, 1500);
   })();
 
 })();
