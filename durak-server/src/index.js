@@ -67,8 +67,22 @@ export default {
       return Response.json({ status: "online", service: "schedule-durak" });
     }
 
+    if (url.pathname === "/chat") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("WebSocket upgrade required", { status: 426 });
+      }
+      const channel = (url.searchParams.get("channel") || "GENERAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "GENERAL";
+      const name = (url.searchParams.get("name") || "Студент").trim().slice(0, 20) || "Студент";
+      const id = env.DURAK_ROOMS.idFromName("CHAT:" + channel);
+      const headers = new Headers(request.headers);
+      headers.set("x-chat-mode", "1");
+      headers.set("x-room-name", channel);
+      headers.set("x-player-name", name);
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers });
+    }
+
     if (url.pathname !== "/ws") {
-      return new Response("Durak server is running. Connect using /ws?room=CODE&name=NAME", {
+      return new Response("Durak & Chat server is running. Connect using /ws?room=CODE&name=NAME or /chat?channel=GENERAL&name=NAME", {
         headers: { "content-type": "text/plain; charset=utf-8" }
       });
     }
@@ -104,6 +118,8 @@ export class DurakRoom extends DurableObject {
     this.ctx = ctx;
     this.env = env;
     this.sockets = new Map();
+    this.chatClients = new Map();
+    this.chatMessages = null;
     this.state = null;
 
     this.ctx.blockConcurrencyWhile(async () => {
@@ -132,6 +148,10 @@ export class DurakRoom extends DurableObject {
   }
 
   async fetch(request) {
+    if (request.headers.get("x-chat-mode") === "1") {
+      return this.handleChatFetch(request);
+    }
+
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const room = request.headers.get("x-room-name") || "ROOM";
@@ -763,6 +783,140 @@ export class DurakRoom extends DurableObject {
         playerId: player.id,
         state: this.getClientState(player.id)
       });
+    }
+  }
+
+  async handleChatFetch(request) {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    const channel = request.headers.get("x-room-name") || "GENERAL";
+    const name = (request.headers.get("x-player-name") || "Студент").trim().slice(0, 20) || "Студент";
+
+    server.accept();
+
+    if (!Array.isArray(this.chatMessages)) {
+      this.chatMessages = (await this.ctx.storage.get("chat_messages")) || [];
+    }
+
+    const clientId = crypto.randomUUID();
+    const user = { id: clientId, name, socket: server, lastMsgAt: 0 };
+    this.chatClients.set(clientId, user);
+
+    server.addEventListener("message", event => {
+      this.onChatMessage(clientId, event.data).catch(() => {});
+    });
+
+    const onLeave = () => {
+      if (this.chatClients.delete(clientId)) {
+        this.broadcastChatUsers();
+      }
+    };
+    server.addEventListener("close", onLeave);
+    server.addEventListener("error", onLeave);
+
+    this.sendChatTo(clientId, {
+      type: "chat_init",
+      clientId,
+      channel,
+      messages: this.chatMessages,
+      users: this.getChatUsers()
+    });
+
+    this.broadcastChatUsers();
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  getChatUsers() {
+    return [...this.chatClients.values()].map(u => ({ id: u.id, name: u.name }));
+  }
+
+  sendChatTo(clientId, payload) {
+    const u = this.chatClients.get(clientId);
+    if (u && u.socket && u.socket.readyState === WebSocket.OPEN) {
+      u.socket.send(JSON.stringify(payload));
+    }
+  }
+
+  broadcastChat(payload, exceptId = null) {
+    const raw = JSON.stringify(payload);
+    for (const [id, u] of this.chatClients) {
+      if (id === exceptId) continue;
+      if (u.socket && u.socket.readyState === WebSocket.OPEN) {
+        u.socket.send(raw);
+      }
+    }
+  }
+
+  broadcastChatUsers() {
+    this.broadcastChat({ type: "chat_users", users: this.getChatUsers() });
+  }
+
+  async onChatMessage(clientId, raw) {
+    const user = this.chatClients.get(clientId);
+    if (!user) return;
+
+    let msg;
+    try {
+      msg = typeof raw === "string" ? JSON.parse(raw) : JSON.parse(new TextDecoder().decode(raw));
+    } catch {
+      return;
+    }
+
+    if (msg.type === "ping") {
+      return this.sendChatTo(clientId, { type: "pong" });
+    }
+
+    if (msg.type === "chat_rename") {
+      const nextName = String(msg.name || "").trim().slice(0, 20);
+      if (nextName) {
+        user.name = nextName;
+        this.broadcastChatUsers();
+      }
+      return;
+    }
+
+    if (msg.type === "chat_typing") {
+      this.broadcastChat({ type: "chat_typing", clientId, name: user.name }, clientId);
+      return;
+    }
+
+    if (msg.type === "chat_msg") {
+      const now = Date.now();
+      if (now - user.lastMsgAt < 350) {
+        return this.sendChatTo(clientId, { type: "chat_error", message: "Слишком часто — подожди секунду" });
+      }
+      const text = String(msg.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
+      if (!text) return;
+
+      user.lastMsgAt = now;
+
+      let replyTo = null;
+      if (msg.replyTo && typeof msg.replyTo === "object" && msg.replyTo.text) {
+        replyTo = {
+          id: String(msg.replyTo.id || "").slice(0, 40),
+          name: String(msg.replyTo.name || "").slice(0, 20),
+          text: String(msg.replyTo.text || "").slice(0, 90)
+        };
+      }
+
+      const item = {
+        id: crypto.randomUUID(),
+        clientId,
+        name: user.name,
+        text,
+        ts: now,
+        replyTo
+      };
+
+      if (!Array.isArray(this.chatMessages)) this.chatMessages = [];
+      this.chatMessages.push(item);
+      if (this.chatMessages.length > 100) {
+        this.chatMessages = this.chatMessages.slice(-100);
+      }
+
+      await this.ctx.storage.put("chat_messages", this.chatMessages);
+      this.broadcastChat({ type: "chat_msg", message: item });
     }
   }
 }
