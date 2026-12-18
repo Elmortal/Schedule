@@ -132,16 +132,25 @@ html{scroll-behavior:smooth}
 body{
   margin:0;
   min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  transition:background-color .3s ease,color .25s ease;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
   background:
     radial-gradient(900px 520px at 88% -8%,var(--bg-mesh1),transparent 65%),
     radial-gradient(700px 520px at -10% 32%,var(--bg-mesh2),transparent 62%),
     radial-gradient(620px 440px at 50% 105%,var(--bg-mesh3),transparent 60%),
     var(--bg);
-  background-attachment:fixed;
-  color:var(--text);
-  font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  -webkit-font-smoothing:antialiased;
-  transition:background .3s ease,color .25s ease;
+  transform:translateZ(0);
+  will-change:transform;
 }
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -636,8 +645,24 @@ a{color:var(--accent)}
 }
 
 /* Custom themes, wallpapers and online Durak */
-body.custom-wallpaper{background-image:linear-gradient(rgba(7,10,20,var(--wall-dim,.45)),rgba(7,10,20,var(--wall-dim,.45))),var(--wallpaper);background-size:cover;background-position:center;background-attachment:fixed}
-body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16px);background:rgba(20,25,42,var(--glass-alpha,.88))}
+body.custom-wallpaper::before{
+  background-color:var(--bg);
+  background-image:linear-gradient(rgba(7,10,20,var(--wall-dim,.45)),rgba(7,10,20,var(--wall-dim,.45))),var(--wallpaper);
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+}
+body.custom-wallpaper .card,body.custom-wallpaper .modal{
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  background:rgba(20,25,42,var(--glass-alpha,.88));
+}
+.card,.stat,.pair{contain:layout style}
+.side-card{content-visibility:auto;contain-intrinsic-size:1px 220px}
+@media(max-width:680px){
+  .btn,.iconbtn,.card,.stat,.tabs,body.custom-wallpaper .card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  body.custom-wallpaper .card{background:rgba(15,23,42,.92)}
+}
 .durak-lobby{max-width:760px}
 .durak-seg{display:inline-flex;gap:5px;padding:4px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);flex-wrap:wrap}
 .durak-seg-btn{border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:9px;font-size:12px;font-weight:700;transition:.16s}
@@ -894,6 +919,29 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
 .chat-composer .input{flex:1}
 @media(max-width:860px){.chat-shell{grid-template-columns:1fr}.chat-main{min-height:420px;max-height:68vh}}
 
+
+/* Chat Media, Voice & Stickers */
+.chat-media-img{max-width:260px;max-height:260px;border-radius:11px;display:block;cursor:zoom-in;border:1px solid var(--line);margin-bottom:4px;object-fit:cover}
+.chat-media-video{max-width:270px;max-height:260px;border-radius:11px;display:block;border:1px solid var(--line);margin-bottom:4px;background:#000}
+.chat-voice{display:flex;align-items:center;gap:8px;min-width:210px}
+.chat-voice audio{height:32px;max-width:220px}
+.chat-voice-dur{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chat-sticker-wrap{display:flex;flex-direction:column;align-items:center;padding:4px 8px;text-align:center}
+.chat-sticker-ico{font-size:54px;line-height:1.1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+.chat-sticker-lbl{font-size:11px;font-weight:800;color:var(--muted);margin-top:4px;letter-spacing:.02em}
+.chat-msg .chat-bubble.is-sticker{background:transparent!important;border-color:transparent!important;padding:2px 4px;box-shadow:none}
+.chat-sticker-tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface);max-height:190px;overflow-y:auto}
+.chat-st-pick{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:.14s}
+.chat-st-pick:hover{border-color:var(--accent);transform:translateY(-2px);background:var(--surface3)}
+.chat-st-pick span{font-size:28px;line-height:1.1}
+.chat-st-pick small{font-size:10px;color:var(--muted);font-weight:650}
+.chat-rec-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:color-mix(in srgb,var(--red) 14%,var(--surface));border-top:1px solid color-mix(in srgb,var(--red) 40%,transparent);font-size:12px;font-weight:700}
+.chat-rec-left{display:flex;align-items:center;gap:8px;color:var(--red)}
+.chat-rec-dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:recPulse 1s infinite}
+@keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.chat-tool-btn{width:38px;height:38px;padding:0;border-radius:11px;flex-shrink:0;font-size:16px}
+.chat-tool-btn.recording{background:color-mix(in srgb,var(--red) 22%,transparent);border-color:var(--red);color:var(--red)}
+
 </style>
 </head>
 <body>
@@ -1124,7 +1172,6 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         <section class="card side-card" id="countdownCard">
           <h4>
             <span>🎉 Праздники и семестры</span>
-            <button type="button" class="act-btn" id="cdEditSemBtn" title="Настроить даты семестров" style="width:26px;height:26px;font-size:12px">✏️</button>
           </h4>
 
           <div class="cd-sem-grid">
@@ -1144,22 +1191,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
                 <span class="cd-sem-date" id="cdSem2DateLabel">Не задана</span>
               </div>
               <div class="cd-sem-timer" id="cdSem2Timer" style="font-size:14px;color:var(--muted)">Дата пока неизвестна</div>
-              <div class="cd-sem-sub" id="cdSem2Sub">Нажми ✏️, когда станет известна дата конца</div>
-            </div>
-          </div>
-
-          <div class="cd-sem-edit hidden" id="cdSemEditBox">
-            <div class="cd-sem-edit-row">
-              <span>Этот семестр до:</span>
-              <input type="date" class="input" id="cdSem1Input">
-            </div>
-            <div class="cd-sem-edit-row">
-              <span>Следующий до:</span>
-              <input type="date" class="input" id="cdSem2Input">
-            </div>
-            <div style="display:flex;gap:6px;margin-top:2px">
-              <button type="button" class="btn sm primary" id="cdSemSaveBtn" style="flex:1">Сохранить</button>
-              <button type="button" class="btn sm" id="cdSemClear2Btn" title="Очистить дату следующего семестра">Сбросить 2-й</button>
+              <div class="cd-sem-sub" id="cdSem2Sub">Дата уточняется</div>
             </div>
           </div>
 
@@ -1681,6 +1713,29 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
             <button type="button" class="btn sm" id="chatCancelReply" style="padding:2px 7px">✕</button>
           </div>
 
+          <div class="chat-rec-bar hidden" id="chatRecBar">
+            <div class="chat-rec-left"><i class="chat-rec-dot"></i><span>Запись голосового…</span><span id="chatRecTimer">0:00</span></div>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn sm" id="chatRecCancel">Отмена</button>
+              <button type="button" class="btn sm primary" id="chatRecStop">Отправить 🎤</button>
+            </div>
+          </div>
+
+          <div class="chat-sticker-tray hidden" id="chatStickerTray">
+            <button type="button" class="chat-st-pick" data-st="🥔" data-sl="Картошка"><span>🥔</span><small>Картошка</small></button>
+            <button type="button" class="chat-st-pick" data-st="🃏" data-sl="Дурак!"><span>🃏</span><small>Дурак!</small></button>
+            <button type="button" class="chat-st-pick" data-st="🎓" data-sl="Автомат!"><span>🎓</span><small>Автомат!</small></button>
+            <button type="button" class="chat-st-pick" data-st="😴" data-sl="Сплю на паре"><span>😴</span><small>Сплю</small></button>
+            <button type="button" class="chat-st-pick" data-st="🔥" data-sl="Имба!"><span>🔥</span><small>Имба!</small></button>
+            <button type="button" class="chat-st-pick" data-st="💀" data-sl="Дедлайн"><span>💀</span><small>Дедлайн</small></button>
+            <button type="button" class="chat-st-pick" data-st="☕" data-sl="На кофе"><span>☕</span><small>На кофе</small></button>
+            <button type="button" class="chat-st-pick" data-st="📚" data-sl="Ботаю"><span>📚</span><small>Ботаю</small></button>
+            <button type="button" class="chat-st-pick" data-st="🍺" data-sl="Б/а эль"><span>🍺</span><small>Б/а эль</small></button>
+            <button type="button" class="chat-st-pick" data-st="🎉" data-sl="Выходной!"><span>🎉</span><small>Выходной</small></button>
+            <button type="button" class="chat-st-pick" data-st="👍" data-sl="Окей"><span>👍</span><small>Окей</small></button>
+            <button type="button" class="chat-st-pick" data-st="🤝" data-sl="Респект"><span>🤝</span><small>Респект</small></button>
+          </div>
+
           <div class="chat-emojis" id="chatEmojis">
             <button type="button" class="chat-emo-btn" data-emo="😂">😂</button>
             <button type="button" class="chat-emo-btn" data-emo="🔥">🔥</button>
@@ -1693,6 +1748,10 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
           </div>
 
           <form class="chat-composer" id="chatForm">
+            <input type="file" id="chatMediaInput" accept="image/*,video/*" hidden>
+            <button type="button" class="btn chat-tool-btn" id="chatAttachBtn" title="Отправить фото или видео">📎</button>
+            <button type="button" class="btn chat-tool-btn" id="chatStickerBtn" title="Стикеры">🎭</button>
+            <button type="button" class="btn chat-tool-btn" id="chatVoiceBtn" title="Записать голосовое сообщение">🎤</button>
             <input class="input" id="chatInput" maxlength="500" placeholder="Напиши сообщение…" autocomplete="off">
             <button type="submit" class="btn primary" id="chatSendBtn">Отправить</button>
           </form>
@@ -1798,7 +1857,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     </div>
 
     <div class="setting-row">
-      <div><b>Группа</b><small>Запрашивается у Worker</small></div>
+      <div><b>Группа</b><small>Название учебной группы для загрузки расписания</small></div>
       <input class="input" id="setGroup" style="width:140px">
     </div>
     <div class="setting-row">
@@ -1831,11 +1890,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       </select>
     </div>
 
-    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px">
-      <button class="btn sm" id="exportBackupBtn">⇩ Бэкап JSON</button>
-      <label class="btn sm" style="cursor:pointer">⇧ Восстановить JSON<input type="file" id="importBackupInput" accept=".json" hidden></label>
-      <button class="btn sm" id="loadDemoBtn">✨ Демо-режим</button>
-      <button class="btn sm primary" id="saveSettingsBtn" style="margin-left:auto">Применить</button>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn sm primary" id="saveSettingsBtn">Применить</button>
     </div>
   </div>
 </div>
@@ -2161,11 +2217,9 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
             ${esc(e.message)}<br>
             <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
               <button class="btn primary" id="retryBtn">Повторить</button>
-              <button class="btn" id="emptyDemoBtn">✨ Загрузить демо</button>
             </div>
           </div>`;
         $("retryBtn").onclick = () => loadSchedule(false);
-        $("emptyDemoBtn").onclick = loadDemoData;
       }
       if (!silent) toast(e.message);
     } finally {
@@ -2990,10 +3044,15 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         "END:VEVENT"
       );
     }));
+    if (!events.length) { toast("Нет пар для экспорта"); return; }
     const blob = new Blob(["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//IS-2.1-25//Ultimate//RU","CALSCALE:GREGORIAN",...events,"END:VCALENDAR"].join("\r\n"), { type:"text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = url; a.download = `${settings.group}-расписание.ics`; a.click();
-    URL.revokeObjectURL(url);
+    a.href = url;
+    a.download = `${settings.group}-schedule.ics`;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 5000);
     toast("Файл .ics скачан");
   }
 
@@ -3105,41 +3164,6 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     else renderAll();
     toast("Настройки применены");
   };
-
-  $("exportBackupBtn").onclick = () => {
-    const payload = { settings, favorites, pairNotes, attendance, homeworks, exportedAt: new Date().toISOString() };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = url; a.download = `schedule-backup-${settings.group}.json`; a.click();
-    URL.revokeObjectURL(url);
-    toast("Бэкап сохранён");
-  };
-
-  $("importBackupInput").onchange = e => {
-    const file = e.target.files?.[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const d = JSON.parse(reader.result);
-        if (d.settings) settings = Object.assign(settings, d.settings);
-        if (Array.isArray(d.favorites)) favorites = d.favorites;
-        if (d.pairNotes) pairNotes = d.pairNotes;
-        if (d.attendance) attendance = d.attendance;
-        if (Array.isArray(d.homeworks)) homeworks = d.homeworks;
-        store.set("is2125-settings", settings);
-        store.set("is2125-favs", favorites);
-        store.set("is2125-notes", pairNotes);
-        store.set("is2125-att", attendance);
-        store.set("is2125-hw", homeworks);
-        applySettingsUI(); renderAll(); closeModal("settingsModal");
-        toast("Данные восстановлены");
-      } catch { toast("Ошибка чтения файла бэкапа"); }
-    };
-    reader.readAsText(file);
-    e.target.value = "";
-  };
-
-  $("loadDemoBtn").onclick = loadDemoData;
   $("refreshBtn").onclick = () => loadSchedule(false);
 
   /* Pomodoro Timer */
@@ -3203,7 +3227,6 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     { label:"▣ Копировать текущий день", run:copyDay },
     { label:"📋 Копировать всю неделю", run:copyWeek },
     { label:"⚙ Открыть настройки", run:() => openModal("settingsModal") },
-    { label:"✨ Загрузить демо-расписание", run:loadDemoData },
     ...THEMES.map(t => ({ label: `🎨 Тема: ${t}`, run: () => { applyTheme(t); toast("Тема: " + t); } }))
   ];
 
@@ -3286,18 +3309,55 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     const t = {accent:$("customAccent").value,bg:$("customBg").value,glass:$("customGlass").value,dim:$("wallDim").value};
     localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t)); applyUserTheme(); toast("Настройки темы сохранены");
   };
-  $("wallpaperInput").onchange = e => {
-    const file=e.target.files?.[0]; if(!file) return;
-    if(!file.type.startsWith("image/")) { toast("Выбери изображение"); return; }
-    if(file.size > 5*1024*1024) { toast("Изображение должно быть меньше 5 МБ"); e.target.value=""; return; }
-    const reader=new FileReader();
-    reader.onload=()=>{try{
-      const t=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}");
-      t.wallpaper=reader.result; t.dim=$("wallDim").value;
-      localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(t)); applyUserTheme();
-      $("customThemeHint").textContent="Обои установлены"; toast("Обои применены");
-    }catch{toast("Не удалось сохранить обои — возможно, закончилось место браузера");}};
-    reader.readAsDataURL(file); e.target.value="";
+  function compressWallpaper(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Ошибка чтения файла"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Не удалось открыть изображение"));
+        img.onload = () => {
+          const maxSide = window.innerWidth <= 768 ? 1440 : 1920;
+          let w = img.width, h = img.height;
+          if (w > maxSide || h > maxSide) {
+            const ratio = Math.min(maxSide / w, maxSide / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          let out = c.toDataURL("image/webp", 0.76);
+          if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.78);
+          if (out.length > 900000) out = c.toDataURL("image/jpeg", 0.6);
+          resolve(out);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  $("wallpaperInput").onchange = async e => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast("Выбери изображение"); return; }
+    if (file.size > 15 * 1024 * 1024) { toast("Изображение должно быть меньше 15 МБ"); return; }
+    try {
+      toast("Оптимизируем обои…");
+      const optimized = await compressWallpaper(file);
+      const kb = Math.round((optimized.length * 0.75) / 1024);
+      const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
+      t.wallpaper = optimized;
+      t.dim = $("wallDim").value;
+      localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t));
+      applyUserTheme();
+      $("customThemeHint").textContent = `Обои установлены (сжаты до ~${kb} КБ)`;
+      toast(`Обои оптимизированы (~${kb} КБ) и применены`);
+    } catch {
+      toast("Не удалось сохранить обои — возможно, закончилось место браузера");
+    }
   };
   $("removeWallpaper").onclick=()=>{
     const t=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}"); delete t.wallpaper;
@@ -5392,7 +5452,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         $("cdSem2Timer").style.fontSize = "14px";
         $("cdSem2Timer").style.color = "var(--muted)";
         $("cdSem2Timer").textContent = "Дата пока неизвестна";
-        $("cdSem2Sub").textContent = "Нажми ✏️ сверху, чтобы указать дату, когда узнаешь";
+        $("cdSem2Sub").textContent = "Дата уточняется";
       }
 
       // Holidays sorted by nearest upcoming
@@ -5435,34 +5495,6 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         : `Показать все праздники (${upcoming.length})`;
     }
 
-    $("cdEditSemBtn").onclick = () => {
-      const box = $("cdSemEditBox");
-      box.classList.toggle("hidden");
-      if (!box.classList.contains("hidden")) {
-        $("cdSem1Input").value = semCfg.sem1 || "";
-        $("cdSem2Input").value = semCfg.sem2 || "";
-      }
-    };
-
-    $("cdSemSaveBtn").onclick = () => {
-      const s1 = $("cdSem1Input").value;
-      const s2 = $("cdSem2Input").value;
-      if (s1) semCfg.sem1 = s1;
-      semCfg.sem2 = s2 || "";
-      store.set(SEM_KEY, semCfg);
-      $("cdSemEditBox").classList.add("hidden");
-      renderCountdowns();
-      toast("Даты семестров сохранены");
-    };
-
-    $("cdSemClear2Btn").onclick = () => {
-      semCfg.sem2 = "";
-      $("cdSem2Input").value = "";
-      store.set(SEM_KEY, semCfg);
-      renderCountdowns();
-      toast("Дата следующего семестра сброшена");
-    };
-
     $("cdToggleAllBtn").onclick = () => {
       showAllHolidays = !showAllHolidays;
       renderCountdowns();
@@ -5484,6 +5516,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     };
 
     const wsBase = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws").replace(/\/ws(\?.*)?$/, "/chat");
+    const mediaHttpBase = wsBase.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/chat$/, "/chat-media");
 
     let chatSocket = null;
     let chatClientId = "";
@@ -5540,9 +5573,46 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       } catch { return ""; }
     }
 
+    function mediaPreviewLabel(media) {
+      if (!media) return "";
+      if (media.kind === "sticker") return `${media.sticker || "🎭"} ${media.label || "Стикер"}`;
+      if (media.kind === "image") return "📷 Фото";
+      if (media.kind === "video") return "🎬 Видео";
+      if (media.kind === "audio") return "🎤 Голосовое";
+      return "📎 Медиа";
+    }
+
+    function getMediaSrc(media) {
+      if (!media) return "";
+      if (media.mediaId) {
+        return `${mediaHttpBase}?channel=${encodeURIComponent(chatChannel)}&id=${encodeURIComponent(media.mediaId)}`;
+      }
+      return media.data || "";
+    }
+
+    function buildMediaHtml(media) {
+      if (!media) return "";
+      if (media.kind === "sticker") {
+        return `<div class="chat-sticker-wrap"><div class="chat-sticker-ico">${esc(media.sticker)}</div>${media.label ? `<div class="chat-sticker-lbl">${esc(media.label)}</div>` : ""}</div>`;
+      }
+      const src = getMediaSrc(media);
+      if (media.kind === "image" && src) {
+        return `<img class="chat-media-img" src="${esc(src)}" alt="Фото" loading="lazy" decoding="async" data-zoom-img="1">`;
+      }
+      if (media.kind === "video" && src) {
+        return `<video class="chat-media-video" src="${esc(src)}" controls playsinline preload="none"></video>`;
+      }
+      if (media.kind === "audio" && src) {
+        const dur = media.duration ? `${Math.floor(media.duration / 60)}:${String(Math.round(media.duration % 60)).padStart(2, "0")}` : "";
+        return `<div class="chat-voice"><span>🎤</span><audio src="${esc(src)}" controls preload="none"></audio>${dur ? `<span class="chat-voice-dur">${dur}</span>` : ""}</div>`;
+      }
+      return `<div class="date-small">[Медиа недоступно]</div>`;
+    }
+
     function buildMsgHtml(m) {
       const isMine = m.clientId === chatClientId;
       const color = subjectColor(m.name || "Студент");
+      const isStickerOnly = m.media?.kind === "sticker" && !m.text && !m.replyTo;
       const quoteHtml = m.replyTo
         ? `<div class="chat-quote"><b>↩ ${esc(m.replyTo.name)}</b>${esc(m.replyTo.text)}</div>`
         : "";
@@ -5552,9 +5622,10 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
             <span class="chat-msg-author" style="color:${color}">${esc(m.name)}</span>
             <span>${formatMsgTime(m.ts)}</span>
           </div>
-          <div class="chat-bubble">
+          <div class="chat-bubble ${isStickerOnly ? "is-sticker" : ""}">
             ${quoteHtml}
-            <div>${esc(m.text)}</div>
+            ${buildMediaHtml(m.media)}
+            ${m.text ? `<div>${esc(m.text)}</div>` : ""}
           </div>
           <div class="chat-msg-actions">
             <button type="button" class="chat-reply-trigger" data-reply-id="${esc(m.id)}">↩ Ответить</button>
@@ -5589,7 +5660,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     }
 
     function setReply(msg) {
-      replyTo = msg ? { id: msg.id, name: msg.name, text: msg.text.slice(0, 90) } : null;
+      const preview = msg ? ((msg.text || "").trim() || mediaPreviewLabel(msg.media) || "Сообщение").slice(0, 90) : "";
+      replyTo = msg ? { id: msg.id, name: msg.name, text: preview } : null;
       const bar = $("chatReplyBar");
       if (replyTo) {
         $("chatReplyPreview").textContent = `↩ Ответ для ${replyTo.name}: ${replyTo.text}`;
@@ -5643,7 +5715,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
             renderUsers();
           } else if (m.type === "chat_msg" && m.message) {
             chatMessages.push(m.message);
-            if (chatMessages.length > 100) chatMessages.shift();
+            if (chatMessages.length > 60) chatMessages.shift();
             typingMap.delete(m.message.clientId);
             renderTyping();
             appendMessage(m.message);
@@ -5670,7 +5742,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         chatSocket.onclose = () => {
           setChatConn("Переподключение…", "off");
           if (chatMessages.length === 0) {
-            $("chatMessages").innerHTML = `<div class="empty"><b>Не удалось подключиться к чату</b>Убедись, что обновлённый файл <code>durak-server/src/index.js</code> задеплоен в Cloudflare Worker</div>`;
+            $("chatMessages").innerHTML = `<div class="empty"><b>Не удалось подключиться к чату</b>Проверь подключение к интернету и попробуй переподключиться чуть позже</div>`;
           }
           const delay = Math.min(15000, 1500 * Math.pow(1.6, reconnectAttempt++));
           reconnectTimer = setTimeout(() => {
@@ -5682,16 +5754,173 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       }
     }
 
-    function sendChatMessage(text) {
+    function sendChatMessage(text, media = null) {
       if (!chatSocket || chatSocket.readyState !== WebSocket.OPEN) {
         toast("Нет соединения с чатом");
         return;
       }
-      const cleanText = text.trim().slice(0, 500);
-      if (!cleanText) return;
-      chatSocket.send(JSON.stringify({ type: "chat_msg", text: cleanText, replyTo }));
+      const cleanText = String(text || "").trim().slice(0, 500);
+      if (!cleanText && !media) return;
+      chatSocket.send(JSON.stringify({ type: "chat_msg", text: cleanText, media, replyTo }));
       setReply(null);
     }
+
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Ошибка чтения фото"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Не удалось открыть фото"));
+          img.onload = () => {
+            const maxSide = 800;
+            let w = img.width, h = img.height;
+            if (w > maxSide || h > maxSide) {
+              const ratio = Math.min(maxSide / w, maxSide / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            let out = c.toDataURL("image/webp", 0.72);
+            if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.74);
+            if (out.length > 650000) out = c.toDataURL("image/jpeg", 0.52);
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Attach Photo / Video
+    $("chatAttachBtn").onclick = () => $("chatMediaInput").click();
+    $("chatMediaInput").onchange = async e => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      const caption = $("chatInput").value.trim();
+
+      if (file.type.startsWith("image/")) {
+        try {
+          toast("Сжимаем фото…");
+          const data = await compressImageToDataUrl(file);
+          sendChatMessage(caption, { kind: "image", data, name: file.name });
+          $("chatInput").value = "";
+        } catch (err) {
+          toast(err.message || "Не удалось отправить фото");
+        }
+      } else if (file.type.startsWith("video/")) {
+        if (file.size > 600 * 1024) {
+          toast("Видео слишком большое (макс. 600 КБ для быстрого чата)");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          sendChatMessage(caption, { kind: "video", data: reader.result, name: file.name });
+          $("chatInput").value = "";
+        };
+        reader.readAsDataURL(file);
+      } else {
+        toast("Выбери фото или короткое видео");
+      }
+    };
+
+    // Stickers
+    $("chatStickerBtn").onclick = () => {
+      $("chatStickerTray").classList.toggle("hidden");
+    };
+    $("chatStickerTray").addEventListener("click", e => {
+      const btn = e.target.closest("[data-st]");
+      if (!btn) return;
+      sendChatMessage("", { kind: "sticker", sticker: btn.dataset.st, label: btn.dataset.sl || "" });
+      $("chatStickerTray").classList.add("hidden");
+    });
+
+    // Voice Recording (MediaRecorder)
+    let mediaRec = null, recStream = null, recChunks = [], recStart = 0, recTimerId = null, recCancelled = false;
+
+    function stopVoiceCleanup() {
+      clearInterval(recTimerId);
+      recTimerId = null;
+      $("chatRecBar").classList.add("hidden");
+      $("chatVoiceBtn").classList.remove("recording");
+      if (recStream) {
+        recStream.getTracks().forEach(t => t.stop());
+        recStream = null;
+      }
+      mediaRec = null;
+    }
+
+    async function startVoiceRec() {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        toast("Браузер не поддерживает запись голосовых");
+        return;
+      }
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+        mediaRec = mime ? new MediaRecorder(recStream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(recStream);
+        recChunks = [];
+        recCancelled = false;
+        recStart = Date.now();
+
+        mediaRec.ondataavailable = ev => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+        mediaRec.onstop = () => {
+          const dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+          const blob = new Blob(recChunks, { type: mediaRec?.mimeType || "audio/webm" });
+          stopVoiceCleanup();
+          if (recCancelled || blob.size < 200) return;
+          if (blob.size > 600 * 1024) {
+            toast("Голосовое получилось слишком большим");
+            return;
+          }
+          const r = new FileReader();
+          r.onload = () => sendChatMessage("", { kind: "audio", data: r.result, duration: dur });
+          r.readAsDataURL(blob);
+        };
+
+        mediaRec.start();
+        $("chatRecBar").classList.remove("hidden");
+        $("chatVoiceBtn").classList.add("recording");
+        $("chatRecTimer").textContent = "0:00";
+        recTimerId = setInterval(() => {
+          const sec = Math.floor((Date.now() - recStart) / 1000);
+          $("chatRecTimer").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+          if (sec >= 30 && mediaRec && mediaRec.state === "recording") {
+            mediaRec.stop();
+            toast("Достигнут лимит 30 сек — отправляем!");
+          }
+        }, 250);
+      } catch {
+        stopVoiceCleanup();
+        toast("Нет доступа к микрофону");
+      }
+    }
+
+    $("chatVoiceBtn").onclick = () => {
+      if (mediaRec && mediaRec.state === "recording") {
+        recCancelled = false;
+        mediaRec.stop();
+      } else {
+        startVoiceRec();
+      }
+    };
+    $("chatRecStop").onclick = () => {
+      if (mediaRec && mediaRec.state === "recording") {
+        recCancelled = false;
+        mediaRec.stop();
+      }
+    };
+    $("chatRecCancel").onclick = () => {
+      recCancelled = true;
+      if (mediaRec && mediaRec.state === "recording") mediaRec.stop();
+      else stopVoiceCleanup();
+      toast("Запись отменена");
+    };
 
     $("chatForm").onsubmit = e => {
       e.preventDefault();
@@ -5718,6 +5947,14 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     });
 
     $("chatMessages").addEventListener("click", e => {
+      const img = e.target.closest("[data-zoom-img]");
+      if (img) {
+        const w = window.open();
+        if (w) {
+          w.document.write(`<body style="margin:0;background:#070b16;display:grid;place-items:center;min-height:100vh"><img src="${img.src}" style="max-width:100%;max-height:100vh;object-fit:contain"></body>`);
+        }
+        return;
+      }
       const btn = e.target.closest("[data-reply-id]");
       if (!btn) return;
       const msg = chatMessages.find(m => m.id === btn.dataset.replyId);
