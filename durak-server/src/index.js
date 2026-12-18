@@ -225,6 +225,9 @@ export class DurakRoom extends DurableObject {
       case "play":
         return this.playCards(playerId, msg.cards);
 
+      case "take":
+        return this.takeCards(playerId);
+
       case "pass":
         return this.passRound(playerId);
 
@@ -290,6 +293,17 @@ export class DurakRoom extends DurableObject {
     this.sendState();
   }
 
+  nextActiveIndex(fromIndex) {
+    const count = this.state.players.length;
+    for (let step = 1; step <= count; step++) {
+      const idx = (fromIndex + step) % count;
+      if (this.state.players[idx].hand.length > 0 || this.state.deck.length > 0) {
+        return idx;
+      }
+    }
+    return (fromIndex + 1) % count;
+  }
+
   async playCards(playerId, cardIds) {
     if (this.state.phase !== "playing") return;
 
@@ -304,8 +318,16 @@ export class DurakRoom extends DurableObject {
     if (pIndex < 0) return;
 
     const player = this.state.players[pIndex];
-    const isDefense = pIndex === this.state.defenderIndex;
-    const isAttack = pIndex !== this.state.defenderIndex;
+    const isAttacker = pIndex === this.state.attackerIndex;
+    const isDefender = pIndex === this.state.defenderIndex;
+    const defender = this.state.players[this.state.defenderIndex];
+
+    if (!isAttacker && !isDefender) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Сейчас не ваш ход"
+      });
+    }
 
     const cards = cardIds.map(id => player.hand.find(c => c.id === id));
 
@@ -317,17 +339,25 @@ export class DurakRoom extends DurableObject {
     }
 
     if (this.state.table.length === 0) {
-      if (!isAttack || pIndex !== this.state.attackerIndex) {
+      if (!isAttacker) {
         return this.sendTo(playerId, {
           type: "error",
           message: "Сейчас ход атакующего"
         });
       }
 
-      if (cards.length > this.state.attackLimit) {
+      if (cards.length > this.state.attackLimit || cards.length > defender.hand.length) {
         return this.sendTo(playerId, {
           type: "error",
           message: "Слишком много карт для атаки"
+        });
+      }
+
+      const firstRank = cards[0].rank;
+      if (cards.some(c => c.rank !== firstRank)) {
+        return this.sendTo(playerId, {
+          type: "error",
+          message: "В первую атаку можно класть карты только одного достоинства"
         });
       }
 
@@ -336,7 +366,7 @@ export class DurakRoom extends DurableObject {
         defense: null,
         by: playerId
       }));
-    } else if (isDefense) {
+    } else if (isDefender) {
       if (cards.length !== 1) {
         return this.sendTo(playerId, {
           type: "error",
@@ -362,6 +392,13 @@ export class DurakRoom extends DurableObject {
 
       open.defense = cards[0];
     } else {
+      if (!isAttacker) {
+        return this.sendTo(playerId, {
+          type: "error",
+          message: "Сейчас не ваш ход — подкидывать нельзя"
+        });
+      }
+
       const ranksOnTable = new Set();
 
       for (const item of this.state.table) {
@@ -369,7 +406,13 @@ export class DurakRoom extends DurableObject {
         if (item.defense) ranksOnTable.add(item.defense.rank);
       }
 
-      if (cards.length > this.state.attackLimit - this.state.table.length) {
+      const openCount = this.state.table.filter(item => !item.defense).length;
+      const maxCanAdd = Math.min(
+        this.state.attackLimit - this.state.table.length,
+        defender.hand.length - openCount
+      );
+
+      if (cards.length > maxCanAdd) {
         return this.sendTo(playerId, {
           type: "error",
           message: "Нельзя подкинуть столько карт"
@@ -397,27 +440,18 @@ export class DurakRoom extends DurableObject {
     this.sendState();
   }
 
-  async passRound(playerId) {
+  async takeCards(playerId) {
     if (this.state.phase !== "playing" || this.state.table.length === 0) return;
 
     const pIndex = this.state.players.findIndex(p => p.id === playerId);
-
-    if (pIndex < 0 || pIndex === this.state.defenderIndex) {
+    if (pIndex !== this.state.defenderIndex) {
       return this.sendTo(playerId, {
         type: "error",
-        message: "Защищающийся не может завершить раунд пасом"
-      });
-    }
-
-    if (this.state.table.some(item => !item.defense)) {
-      return this.sendTo(playerId, {
-        type: "error",
-        message: "Сначала нужно отбить все карты или взять их"
+        message: "Взять карты может только защищающийся"
       });
     }
 
     const defender = this.state.players[this.state.defenderIndex];
-
     const pile = this.state.table.flatMap(item =>
       item.defense ? [item.attack, item.defense] : [item.attack]
     );
@@ -427,8 +461,47 @@ export class DurakRoom extends DurableObject {
 
     await this.drawCards();
 
-    this.state.attackerIndex = this.state.players.findIndex(p => p.id === playerId);
-    this.state.defenderIndex = (this.state.attackerIndex + 1) % this.state.players.length;
+    const nextAttacker = this.nextActiveIndex(this.state.defenderIndex);
+    this.state.attackerIndex = nextAttacker;
+    this.state.defenderIndex = this.nextActiveIndex(nextAttacker);
+
+    this.finishIfNeeded();
+
+    await this.persist();
+    this.sendState();
+  }
+
+  async passRound(playerId) {
+    if (this.state.phase !== "playing" || this.state.table.length === 0) return;
+
+    const pIndex = this.state.players.findIndex(p => p.id === playerId);
+
+    if (pIndex !== this.state.attackerIndex) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Завершить раунд «Бито» может только атакующий"
+      });
+    }
+
+    if (this.state.table.some(item => !item.defense)) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Сначала защищающийся должен отбить все карты или взять их"
+      });
+    }
+
+    this.state.table = [];
+
+    await this.drawCards();
+
+    const defPlayer = this.state.players[this.state.defenderIndex];
+    const nextAttacker =
+      defPlayer.hand.length > 0 || this.state.deck.length > 0
+        ? this.state.defenderIndex
+        : this.nextActiveIndex(this.state.defenderIndex);
+
+    this.state.attackerIndex = nextAttacker;
+    this.state.defenderIndex = this.nextActiveIndex(nextAttacker);
 
     this.finishIfNeeded();
 
