@@ -887,7 +887,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
 
 
 /* Real-time Group Chat */
-.chat-shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;align-items:start}
+.chat-shell{display:grid;grid-template-columns:236px minmax(0,1fr);gap:14px;align-items:start}
 .chat-sidebar{display:flex;flex-direction:column;gap:12px}
 .chat-side-box{padding:14px;border-radius:16px;background:var(--surface2);border:1px solid var(--line)}
 .chat-side-box h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -898,61 +898,43 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
 .chat-users-list{display:flex;flex-wrap:wrap;gap:5px;max-height:160px;overflow-y:auto}
 .chat-user-pill{font-size:11px;font-weight:650;padding:3px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);display:inline-flex;align-items:center;gap:5px}
 .chat-user-pill i{width:6px;height:6px;border-radius:50%;background:var(--mint);display:inline-block}
-.chat-main{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--surface2);overflow:hidden;min-height:480px;max-height:660px}
-.chat-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
+.chat-main{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:var(--surface2);overflow:hidden;min-height:580px;max-height:76dvh}
+.chat-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 15px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}
 .chat-topbar-left{display:flex;align-items:center;gap:9px}
 .chat-topbar-left b{font-size:14px}
 .chat-status{font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;color:var(--mint)}
 .chat-status.off{color:var(--muted)}
 .chat-status.err{color:var(--red)}
-.chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;scroll-behavior:smooth}
-.chat-msg{max-width:82%;align-self:flex-start;display:flex;flex-direction:column;gap:3px}
+.chat-messages{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:5px;scroll-behavior:smooth}
+.chat-msg{max-width:76%;align-self:flex-start;display:flex;flex-direction:column;gap:2px}
 .chat-msg.mine{align-self:flex-end;align-items:flex-end}
-.chat-msg-head{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);padding:0 4px}
+.chat-msg.grouped{margin-top:-2px}
+.chat-msg-head{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);padding:0 4px;line-height:1.15}
 .chat-msg-author{font-weight:800}
-.chat-bubble{padding:9px 13px;border-radius:15px 15px 15px 4px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;line-height:1.42;word-break:break-word;position:relative}
-.chat-msg.mine .chat-bubble{border-radius:15px 15px 4px 15px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,var(--surface)),color-mix(in srgb,var(--accent2) 18%,var(--surface)));border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-.chat-quote{font-size:11px;color:var(--muted);padding:4px 8px;margin-bottom:6px;border-left:2px solid var(--accent);background:rgba(0,0,0,.18);border-radius:6px}
+.chat-bubble{padding:6px 11px;border-radius:14px 14px 14px 4px;background:var(--surface);border:1px solid var(--line);font-size:13.5px;line-height:1.34;word-break:break-word;position:relative;display:inline-flex;align-items:baseline;gap:8px;width:fit-content;max-width:100%}
+.chat-msg.mine .chat-bubble{border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 26%,var(--surface)),color-mix(in srgb,var(--accent2) 18%,var(--surface)));border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.chat-bubble-body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.chat-bubble-time{font-size:10px;color:var(--muted2);font-variant-numeric:tabular-nums;flex-shrink:0;line-height:1}
+.chat-quote{font-size:11px;color:var(--muted);padding:3px 7px;margin-bottom:2px;border-left:2px solid var(--accent);background:rgba(0,0,0,.18);border-radius:5px}
 .chat-quote b{color:var(--text);display:block;font-size:10px}
-.chat-msg-actions{display:flex;gap:6px;margin-top:2px;opacity:.75}
-.chat-reply-trigger{border:0;background:transparent;color:var(--muted);font-size:11px;padding:0 4px}
+.chat-msg-actions{display:flex;gap:6px;margin-top:0;opacity:.72;line-height:1.1}
+.chat-reply-trigger{border:0;background:transparent;color:var(--muted);font-size:10.5px;padding:0 3px}
 .chat-reply-trigger:hover{color:var(--accent)}
-.chat-typing{min-height:18px;padding:2px 15px 4px;font-size:11px;color:var(--muted);font-style:italic}
+.chat-typing{min-height:16px;padding:2px 15px 3px;font-size:11px;color:var(--muted);font-style:italic}
 .chat-reply-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-top:1px solid var(--line);font-size:12px}
 .chat-reply-bar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.chat-onephrase-bar{display:flex;align-items:center;gap:8px;padding:6px 12px 0;background:var(--surface);flex-wrap:wrap}
+.chat-onephrase-btn{border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 14%,var(--surface2));color:var(--text);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:750;white-space:pre;transition:.14s}
+.chat-onephrase-btn:hover{background:color-mix(in srgb,var(--accent) 24%,var(--surface2));border-color:var(--accent)}
 .chat-emojis{display:flex;align-items:center;gap:6px;padding:7px 12px 0;flex-wrap:wrap;border-top:1px solid var(--line);background:var(--surface)}
 .chat-media-tools{display:inline-flex;align-items:center;gap:5px;padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
 .chat-emo-list{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
 .chat-emo-btn{border:1px solid transparent;background:transparent;border-radius:8px;padding:3px 6px;font-size:15px;transition:.12s}
 .chat-emo-btn:hover{background:var(--surface2);border-color:var(--line);transform:scale(1.12)}
-.chat-composer{display:flex;align-items:center;gap:8px;padding:9px 12px 12px;background:var(--surface)}
+.chat-composer{display:flex;align-items:center;gap:8px;padding:8px 12px 12px;background:var(--surface)}
 .chat-composer .input{flex:1;min-width:0;min-height:44px;padding:10px 14px;font-size:14px}
 .chat-composer #chatSendBtn{min-height:44px;padding:0 16px;flex-shrink:0}
-@media(max-width:860px){.chat-shell{grid-template-columns:1fr}.chat-main{min-height:420px;max-height:68vh}}
-
-
-/* Chat Media, Voice & Stickers */
-.chat-media-img{max-width:260px;max-height:260px;border-radius:11px;display:block;cursor:zoom-in;border:1px solid var(--line);margin-bottom:4px;object-fit:cover}
-.chat-media-video{max-width:270px;max-height:260px;border-radius:11px;display:block;border:1px solid var(--line);margin-bottom:4px;background:#000}
-.chat-voice{display:flex;align-items:center;gap:8px;min-width:210px}
-.chat-voice audio{height:32px;max-width:220px}
-.chat-voice-dur{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.chat-sticker-wrap{display:flex;flex-direction:column;align-items:center;padding:4px 8px;text-align:center}
-.chat-sticker-ico{font-size:54px;line-height:1.1;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
-.chat-sticker-lbl{font-size:11px;font-weight:800;color:var(--muted);margin-top:4px;letter-spacing:.02em}
-.chat-msg .chat-bubble.is-sticker{background:transparent!important;border-color:transparent!important;padding:2px 4px;box-shadow:none}
-.chat-sticker-tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface);max-height:190px;overflow-y:auto}
-.chat-st-pick{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:7px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:.14s}
-.chat-st-pick:hover{border-color:var(--accent);transform:translateY(-2px);background:var(--surface3)}
-.chat-st-pick span{font-size:28px;line-height:1.1}
-.chat-st-pick small{font-size:10px;color:var(--muted);font-weight:650}
-.chat-rec-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:color-mix(in srgb,var(--red) 14%,var(--surface));border-top:1px solid color-mix(in srgb,var(--red) 40%,transparent);font-size:12px;font-weight:700}
-.chat-rec-left{display:flex;align-items:center;gap:8px;color:var(--red)}
-.chat-rec-dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:recPulse 1s infinite}
-@keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
-.chat-tool-btn{width:34px;height:32px;padding:0;border-radius:9px;flex-shrink:0;font-size:15px}
-.chat-tool-btn.recording{background:color-mix(in srgb,var(--red) 22%,transparent);border-color:var(--red);color:var(--red)}
-
+@media(max-width:860px){.chat-shell{grid-template-columns:1fr}.chat-main{min-height:480px;max-height:74dvh}.chat-msg{max-width:88%}}
 
 /* Private Admin Mode */
 .chat-del-trigger{display:none;border:0;background:transparent;color:var(--red);font-size:11px;padding:0 4px;font-weight:700}
@@ -1616,7 +1598,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
 /* Custom space-only chat channel support */
 .chat-ch-btn span,#chatChannelTitle{white-space:pre;min-height:1.25em;display:inline-block}
-.chat-bubble{white-space:pre-wrap;min-width:34px;min-height:36px}
+.chat-bubble{white-space:pre-wrap}
 
 </style>
 </head>
@@ -2464,6 +2446,10 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
               <button type="button" class="chat-emo-btn" data-emo="🥔">🥔</button>
               <button type="button" class="chat-emo-btn" data-emo="🃏">🃏</button>
             </div>
+          </div>
+
+          <div class="chat-onephrase-bar hidden" id="chatOnePhraseBar">
+            <button type="button" class="chat-onephrase-btn" id="chatOnePhraseBtn"> </button>
           </div>
 
           <form class="chat-composer" id="chatForm">
@@ -6518,10 +6504,19 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         const hideMedia = !customChatCfg.allowMedia;
         $("chatEmojis").classList.toggle("hidden", hideMedia);
         if (hideMedia) $("chatStickerTray").classList.add("hidden");
+        const showPhraseBtn = Boolean(customChatCfg.onlyExactText);
+        $("chatOnePhraseBar").classList.toggle("hidden", !showPhraseBtn);
+        if (showPhraseBtn) {
+          const phrase = typeof customChatCfg.allowedText === "string" && customChatCfg.allowedText.length > 0
+            ? customChatCfg.allowedText
+            : " ";
+          $("chatOnePhraseBtn").textContent = phrase;
+        }
         $("chatInput").placeholder = customChatCfg.onlyExactText
           ? `Можно отправить только: "${customChatCfg.allowedText}"`
           : "Напиши сообщение…";
       } else {
+        $("chatOnePhraseBar").classList.add("hidden");
         $("chatEmojis").classList.remove("hidden");
         $("chatInput").placeholder = "Напиши сообщение…";
       }
@@ -6650,23 +6645,33 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       return `<div class="date-small">[Медиа недоступно]</div>`;
     }
 
-    function buildMsgHtml(m) {
+    function isGroupedWithPrev(m, prev) {
+      if (!prev) return false;
+      return prev.clientId === m.clientId && prev.name === m.name && Math.abs((m.ts || 0) - (prev.ts || 0)) < 120000;
+    }
+
+    function buildMsgHtml(m, prev = null) {
       const isMine = m.clientId === chatClientId;
+      const grouped = isGroupedWithPrev(m, prev);
       const color = subjectColor(m.name || "Студент");
       const isStickerOnly = m.media?.kind === "sticker" && !m.text && !m.replyTo;
       const quoteHtml = m.replyTo
         ? `<div class="chat-quote"><b>↩ ${esc(m.replyTo.name)}</b>${esc(m.replyTo.text)}</div>`
         : "";
-      return `
-        <div class="chat-msg ${isMine ? "mine" : ""}" data-mid="${esc(m.id)}">
+      const headHtml = grouped ? "" : `
           <div class="chat-msg-head">
             <span class="chat-msg-author" style="color:${color}">${esc(m.name)}</span>
-            <span>${formatMsgTime(m.ts)}</span>
-          </div>
+          </div>`;
+      return `
+        <div class="chat-msg ${isMine ? "mine" : ""} ${grouped ? "grouped" : ""}" data-mid="${esc(m.id)}">
+          ${headHtml}
           <div class="chat-bubble ${isStickerOnly ? "is-sticker" : ""}">
-            ${quoteHtml}
-            ${buildMediaHtml(m.media)}
-            ${m.text ? `<div>${esc(m.text)}</div>` : ""}
+            <div class="chat-bubble-body">
+              ${quoteHtml}
+              ${buildMediaHtml(m.media)}
+              ${m.text !== undefined && m.text !== null && String(m.text).length > 0 ? `<div>${esc(m.text)}</div>` : ""}
+            </div>
+            <span class="chat-bubble-time">${formatMsgTime(m.ts)}</span>
           </div>
           <div class="chat-msg-actions">
             <button type="button" class="chat-reply-trigger" data-reply-id="${esc(m.id)}">↩ Ответить</button>
@@ -6677,11 +6682,11 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
     function renderMessages(scrollToBottom = true) {
       const box = $("chatMessages");
-      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 110;
       if (!chatMessages.length) {
         box.innerHTML = `<div class="empty"><b>Сообщений пока нет</b>Напиши первым в канал «${esc(CH_TITLES[chatChannel])}»!</div>`;
       } else {
-        box.innerHTML = chatMessages.map(buildMsgHtml).join("");
+        box.innerHTML = chatMessages.map((m, i) => buildMsgHtml(m, i > 0 ? chatMessages[i - 1] : null)).join("");
       }
       if (scrollToBottom || wasNearBottom) {
         box.scrollTop = box.scrollHeight;
@@ -6690,11 +6695,12 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
     function appendMessage(m) {
       const box = $("chatMessages");
-      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 110;
+      const prev = chatMessages.length >= 2 ? chatMessages[chatMessages.length - 2] : null;
       if (chatMessages.length === 1) {
-        box.innerHTML = buildMsgHtml(m);
+        box.innerHTML = buildMsgHtml(m, null);
       } else {
-        box.insertAdjacentHTML("beforeend", buildMsgHtml(m));
+        box.insertAdjacentHTML("beforeend", buildMsgHtml(m, prev));
       }
       if (wasNearBottom || m.clientId === chatClientId) {
         box.scrollTop = box.scrollHeight;
@@ -6768,6 +6774,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
             chatUsers = Array.isArray(m.users) ? m.users : [];
             renderUsers();
           } else if (m.type === "chat_msg" && m.message) {
+            if (chatMessages.some(x => x.id === m.message.id)) return;
             chatMessages.push(m.message);
             if (chatMessages.length > 60) chatMessages.shift();
             typingMap.delete(m.message.clientId);
@@ -7013,6 +7020,13 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       }
       if (!inp.value.trim()) return;
       if (sendChatMessage(inp.value)) inp.value = "";
+    };
+
+    $("chatOnePhraseBtn").onclick = () => {
+      const phrase = typeof customChatCfg.allowedText === "string" && customChatCfg.allowedText.length > 0
+        ? customChatCfg.allowedText
+        : " ";
+      sendChatMessage(phrase);
     };
 
     $("chatInput").addEventListener("input", () => {
