@@ -29,6 +29,7 @@ function safePlayer(player, viewerId) {
   return {
     id: player.id,
     name: player.name,
+    count: player.hand.length,
     handCount: player.hand.length,
     hand: player.id === viewerId ? player.hand : undefined,
     connected: player.connected
