@@ -8,6 +8,12 @@ const RANKS_36 = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"];
 const RANKS_52 = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
 const VALID_DECK_SIZES = [24, 36, 54];
 const VALID_MODES = ["throwin", "transfer"];
+const DEFAULT_CUSTOM_CHAT_CONFIG = {
+  title: " ",
+  onlyExactText: true,
+  allowedText: " ",
+  allowMedia: false
+};
 
 function normalizeDeckSize(v) {
   const n = Number(v);
@@ -85,6 +91,53 @@ export default {
       return Response.json({ ok: true }, { status: 200, headers: cors });
     }
 
+    if (url.pathname === "/chat-config") {
+      const cors = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      if (request.method === "POST") {
+        const adminKey = String(env.ADMIN_KEY || "").trim();
+        if (!adminKey) {
+          return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере" }, { status: 503, headers: cors });
+        }
+        const provided = String(request.headers.get("x-admin-key") || "").trim();
+        if (!provided || provided !== adminKey) {
+          return Response.json({ ok: false, error: "Неверный админ-ключ" }, { status: 403, headers: cors });
+        }
+      }
+      const id = env.DURAK_ROOMS.idFromName("CHAT:CUSTOM");
+      const headers = new Headers(request.headers);
+      headers.set("x-chat-config", "1");
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers });
+    }
+
+    if (url.pathname === "/default-wallpaper") {
+      const cors = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      if (request.method === "POST" || request.method === "DELETE") {
+        const adminKey = String(env.ADMIN_KEY || "").trim();
+        if (!adminKey) {
+          return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере" }, { status: 503, headers: cors });
+        }
+        const provided = String(request.headers.get("x-admin-key") || "").trim();
+        if (!provided || provided !== adminKey) {
+          return Response.json({ ok: false, error: "Неверный админ-ключ" }, { status: 403, headers: cors });
+        }
+      }
+      const id = env.DURAK_ROOMS.idFromName("GLOBAL:WALLPAPER");
+      const headers = new Headers(request.headers);
+      headers.set("x-default-wallpaper", "1");
+      if (url.searchParams.get("raw") === "1") headers.set("x-default-wallpaper-raw", "1");
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers });
+    }
+
     if (url.pathname === "/chat-media") {
       const channel = (url.searchParams.get("channel") || "GENERAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "GENERAL";
       const mediaId = (url.searchParams.get("id") || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
@@ -148,6 +201,8 @@ export class DurakRoom extends DurableObject {
     this.sockets = new Map();
     this.chatClients = new Map();
     this.chatMessages = null;
+    this.chatConfig = null;
+    this.chatChannel = "";
     this.state = null;
 
     this.ctx.blockConcurrencyWhile(async () => {
@@ -176,6 +231,14 @@ export class DurakRoom extends DurableObject {
   }
 
   async fetch(request) {
+    if (request.headers.get("x-default-wallpaper") === "1") {
+      return this.handleDefaultWallpaperFetch(request);
+    }
+
+    if (request.headers.get("x-chat-config") === "1") {
+      return this.handleChatConfigFetch(request);
+    }
+
     if (request.headers.get("x-chat-media-id")) {
       return this.handleChatMediaFetch(request);
     }
@@ -883,15 +946,102 @@ export class DurakRoom extends DurableObject {
     await this.ctx.storage.put("chat_messages", this.chatMessages || []);
   }
 
+  async loadChatConfig() {
+    if (this.chatConfig) return this.chatConfig;
+    const saved = await this.ctx.storage.get("chat_config");
+    this.chatConfig = {
+      title: typeof saved?.title === "string" && saved.title.length > 0 ? saved.title.slice(0, 40) : DEFAULT_CUSTOM_CHAT_CONFIG.title,
+      onlyExactText: typeof saved?.onlyExactText === "boolean" ? saved.onlyExactText : DEFAULT_CUSTOM_CHAT_CONFIG.onlyExactText,
+      allowedText: typeof saved?.allowedText === "string" ? saved.allowedText.slice(0, 200) : DEFAULT_CUSTOM_CHAT_CONFIG.allowedText,
+      allowMedia: typeof saved?.allowMedia === "boolean" ? saved.allowMedia : DEFAULT_CUSTOM_CHAT_CONFIG.allowMedia
+    };
+    return this.chatConfig;
+  }
+
+  async handleDefaultWallpaperFetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+    };
+
+    if (request.method === "DELETE") {
+      await this.deleteChatMedia("global_wp");
+      await this.ctx.storage.delete("global_wp_meta");
+      return Response.json({ ok: true, hasWallpaper: false, dim: 45, updatedAt: 0 }, { status: 200, headers: cors });
+    }
+
+    if (request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const data = String(body.wallpaper || "");
+      const dim = Math.min(85, Math.max(0, Number(body.dim ?? 45) || 45));
+      if (!data.startsWith("data:image/")) {
+        return Response.json({ ok: false, error: "Нужно изображение (data:image/...)" }, { status: 400, headers: cors });
+      }
+      if (data.length > 1400000) {
+        return Response.json({ ok: false, error: "Изображение слишком большое после сжатия" }, { status: 413, headers: cors });
+      }
+      await this.deleteChatMedia("global_wp");
+      await this.saveChatMedia("global_wp", data);
+      const meta = { hasWallpaper: true, dim, updatedAt: Date.now() };
+      await this.ctx.storage.put("global_wp_meta", meta);
+      return Response.json({ ok: true, ...meta }, { status: 200, headers: cors });
+    }
+
+    const meta = (await this.ctx.storage.get("global_wp_meta")) || { hasWallpaper: false, dim: 45, updatedAt: 0 };
+    if (request.headers.get("x-default-wallpaper-raw") === "1") {
+      if (!meta.hasWallpaper) {
+        return new Response("Not found", { status: 404, headers: cors });
+      }
+      const headers = new Headers(request.headers);
+      headers.set("x-chat-media-id", "global_wp");
+      return this.handleChatMediaFetch(new Request(request.url, { headers }));
+    }
+
+    return Response.json({ ok: true, ...meta }, { status: 200, headers: cors });
+  }
+
+  async handleChatConfigFetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+    };
+    await this.loadChatConfig();
+    if (request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const next = {
+        title: typeof body.title === "string" && body.title.length > 0 ? body.title.slice(0, 40) : " ",
+        onlyExactText: Boolean(body.onlyExactText),
+        allowedText: typeof body.allowedText === "string" ? body.allowedText.slice(0, 200) : " ",
+        allowMedia: Boolean(body.allowMedia)
+      };
+      if (next.onlyExactText && next.allowedText.length === 0) {
+        next.allowedText = " ";
+      }
+      this.chatConfig = next;
+      await this.ctx.storage.put("chat_config", this.chatConfig);
+      this.broadcastChat({ type: "chat_config", config: this.chatConfig });
+      return Response.json({ ok: true, config: this.chatConfig }, { status: 200, headers: cors });
+    }
+    return Response.json({ ok: true, config: this.chatConfig }, { status: 200, headers: cors });
+  }
+
   async handleChatFetch(request) {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const channel = request.headers.get("x-room-name") || "GENERAL";
     const name = (request.headers.get("x-player-name") || "Студент").trim().slice(0, 20) || "Студент";
+    this.chatChannel = channel;
 
     server.accept();
 
     await this.loadChatHistory();
+    if (channel === "CUSTOM") {
+      await this.loadChatConfig();
+    }
 
     const clientId = crypto.randomUUID();
     const user = { id: clientId, name, socket: server, lastMsgAt: 0, isAdmin: false };
@@ -914,7 +1064,8 @@ export class DurakRoom extends DurableObject {
       clientId,
       channel,
       messages: this.chatMessages,
-      users: this.getChatUsers()
+      users: this.getChatUsers(),
+      config: channel === "CUSTOM" ? this.chatConfig : null
     });
 
     this.broadcastChatUsers();
@@ -1028,7 +1179,24 @@ export class DurakRoom extends DurableObject {
       if (now - user.lastMsgAt < 350) {
         return this.sendChatTo(clientId, { type: "chat_error", message: "Слишком часто — подожди секунду" });
       }
-      const text = String(msg.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
+      let text = String(msg.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
+      let isCustom = this.chatChannel === "CUSTOM";
+      if (isCustom) {
+        await this.loadChatConfig();
+        if (!this.chatConfig.allowMedia && msg.media) {
+          return this.sendChatTo(clientId, { type: "chat_error", message: "В этом чате медиа, стикеры и голосовые отключены" });
+        }
+        if (this.chatConfig.onlyExactText) {
+          const rawText = String(msg.text ?? "").slice(0, 500);
+          if (rawText !== this.chatConfig.allowedText) {
+            return this.sendChatTo(clientId, {
+              type: "chat_error",
+              message: `В этом чате можно отправлять только "${this.chatConfig.allowedText}"`
+            });
+          }
+          text = rawText;
+        }
+      }
 
       let media = null;
       if (msg.media && typeof msg.media === "object") {
