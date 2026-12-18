@@ -909,7 +909,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         <div class="durak-table" id="durakTable"><div class="date-small">Ожидаем начало игры</div></div>
         <div class="durak-hand" id="durakHand"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          <button class="btn primary" id="durakAction">Взять карты</button>
+          <button class="btn primary" id="durakAction">Начать игру</button>
+          <button class="btn danger" id="durakTake" hidden>Взять карты</button>
           <button class="btn" id="durakPass">Бито / закончить ход</button>
         </div>
       </div>
@@ -2405,87 +2406,117 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   const durakSend=(type,data={})=>{if(durakSocket?.readyState===WebSocket.OPEN)durakSocket.send(JSON.stringify({type,...data}));};
   
   function durakRender(s) {
-  if (!s) return;
+    if (!s) return;
 
-  // Поддержка обоих форматов состояния
-  s.status = s.status || s.phase || "waiting";
-  s.turn = s.turn || s.attackerId;
+    s.status = s.status || s.phase || "waiting";
+    s.turn = s.turn || s.attackerId;
 
-  s.players = (s.players || []).map(p => ({
-    ...p,
-    count: p.count ?? p.handCount ?? 0
-  }));
+    s.players = (s.players || []).map(p => ({
+      ...p,
+      count: p.count ?? p.handCount ?? 0
+    }));
 
-  // Сервер передаёт руку текущего игрока отдельным полем state.hand.
-  // Не заменяем даже пустой массив данными другого игрока.
-  const me = s.players.find(p => p.id === durakToken);
-  s.hand = Array.isArray(s.hand) ? s.hand : (Array.isArray(me?.hand) ? me.hand : []);
+    const me = s.players.find(p => p.id === durakToken);
+    s.hand = Array.isArray(s.hand) ? s.hand : (Array.isArray(me?.hand) ? me.hand : []);
 
-  durakState = s;
+    durakState = s;
 
-  $("durakStatus").textContent =
-    s.status === "playing" ? "Игра идёт" :
-    s.status === "waiting" ? "Ожидание" :
-    s.status === "finished" ? "Игра завершена" : "Подключён";
+    const isPlaying = s.status === "playing";
+    const isAttacker = Boolean(durakToken && durakToken === s.attackerId);
+    const isDefender = Boolean(durakToken && durakToken === s.defenderId);
+    const hasTable = (s.table || []).length > 0;
+    const hasOpen = (s.table || []).some(p => p.attack && !p.defense);
 
-  $("durakRoomCode").textContent = s.room || "—";
+    const canPlayNow = isPlaying && (isAttacker || (isDefender && hasOpen));
+    if (!canPlayNow) durakSelected.clear();
 
-  $("durakPlayers").textContent = s.players.map(p =>
-    `${p.name}${p.id === s.turn ? " · ход" : ""} (${p.count})`
-  ).join(" · ");
+    $("durakStatus").textContent =
+      s.status === "playing" ? "Игра идёт" :
+      s.status === "waiting" ? "Ожидание" :
+      s.status === "finished" ? "Игра завершена" : "Подключён";
 
-  $("durakTrump").textContent = "Козырь: " + (s.trump || "—");
+    $("durakRoomCode").textContent = s.room || "—";
 
-  $("durakTable").innerHTML = (s.table || []).map(pair => `
-    <div class="durak-pair">
-      <span class="durak-card ${"♥♦".includes(pair.attack?.suit) ? "red" : ""}">
-        ${pair.attack?.rank || ""}${pair.attack?.suit || ""}
-      </span>
-      ${pair.defense ? `
-        <span class="durak-card ${"♥♦".includes(pair.defense.suit) ? "red" : ""}">
-          ${pair.defense.rank}${pair.defense.suit}
+    $("durakPlayers").textContent = s.players.map(p => {
+      const role = p.id === s.attackerId ? " · атака" : p.id === s.defenderId ? " · защита" : "";
+      return `${p.name}${role} (${p.count})`;
+    }).join(" · ");
+
+    $("durakTrump").textContent = "Козырь: " + (s.trump || "—");
+
+    $("durakTable").innerHTML = (s.table || []).map(pair => `
+      <div class="durak-pair">
+        <span class="durak-card ${"♥♦".includes(pair.attack?.suit) ? "red" : ""}">
+          ${pair.attack?.rank || ""}${pair.attack?.suit || ""}
         </span>
-      ` : ""}
-    </div>
-  `).join("") || '<div class="date-small">Стол пуст — можно атаковать</div>';
+        ${pair.defense ? `
+          <span class="durak-card ${"♥♦".includes(pair.defense.suit) ? "red" : ""}">
+            ${pair.defense.rank}${pair.defense.suit}
+          </span>
+        ` : ""}
+      </div>
+    `).join("") || '<div class="date-small">Стол пуст — ждём атаку</div>';
 
-  const hand = s.hand || [];
+    const hand = s.hand || [];
 
-  $("durakHand").innerHTML = hand.map(c => `
-    <button
-      class="durak-card ${"♥♦".includes(c.suit) ? "red" : ""}
-      ${durakSelected.has(c.id) ? "selected" : ""}"
-      data-card="${c.id}">
-      ${c.rank}${c.suit}
-    </button>
-  `).join("");
+    $("durakHand").innerHTML = hand.map(c => `
+      <button
+        class="durak-card ${"♥♦".includes(c.suit) ? "red" : ""} ${durakSelected.has(c.id) ? "selected" : ""}"
+        data-card="${c.id}"
+        ${canPlayNow ? "" : "disabled"}>
+        ${c.rank}${c.suit}
+      </button>
+    `).join("");
 
-  $("durakHand").querySelectorAll("[data-card]").forEach(b => {
-    b.onclick = () => {
-      const id = b.dataset.card;
+    $("durakHand").querySelectorAll("[data-card]").forEach(b => {
+      b.onclick = () => {
+        if (!canPlayNow) return;
+        const id = b.dataset.card;
 
-      if (durakSelected.has(id)) {
-        durakSelected.delete(id);
-      } else {
-        durakSelected.add(id);
-      }
+        if (isDefender) {
+          if (durakSelected.has(id)) {
+            durakSelected.delete(id);
+          } else {
+            durakSelected.clear();
+            durakSelected.add(id);
+          }
+        } else {
+          if (durakSelected.has(id)) {
+            durakSelected.delete(id);
+          } else {
+            durakSelected.add(id);
+          }
+        }
 
-      durakRender(s);
-    };
-  });
+        durakRender(s);
+      };
+    });
 
-  $("durakAction").textContent =
-    s.status === "waiting" ? "Начать игру" :
-    s.status === "finished" ? "Игра завершена" :
-    s.table?.some(p => p.attack && !p.defense)
-      ? "Защититься"
-      : "Атаковать";
-
-  $("durakGame").hidden = false;
-  $("durakLobby").style.display = "none";
-  $("durakCopyRoom").disabled = false;
-  $("durakLeave").disabled = false;
+    if (s.status === "waiting") {
+      $("durakAction").textContent = "Начать игру";
+      $("durakAction").disabled = false;
+    } else if (s.status === "finished") {
+      $("durakAction").textContent = "Игра завершена";
+      $("durakAction").disabled = true;
+    } else if (isDefender) {
+      $("durakAction").textContent = "Защититься";
+      $("durakAction").disabled = !hasOpen;
+    } else if (isAttacker) {
+      $("durakAction").textContent = hasTable ? "Подкинуть" : "Атаковать";
+      $("durakAction").disabled = false;
+    } else {
+      $("durakAction").textContent = "Чужой ход";
+      $("durakAction").disabled = true;
     }
+
+    $("durakTake").hidden = !(isPlaying && isDefender && hasTable);
+    $("durakPass").disabled = !(isPlaying && isAttacker && hasTable && !hasOpen);
+
+    $("durakGame").hidden = false;
+    $("durakLobby").style.display = "none";
+    $("durakCopyRoom").disabled = false;
+    $("durakLeave").disabled = false;
+  }
   $("durakJoin").onclick=()=>{
     const name=$("durakName").value.trim().slice(0,18)||"Игрок";
     const room=$("durakRoom").value.trim().toUpperCase() || Math.random().toString(36).slice(2,7).toUpperCase();
@@ -2525,6 +2556,11 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     if(!ids.length){toast("Сначала выбери карту");return;}
     durakSend("play",{cards:ids});
     durakSelected.clear();
+  };
+  $("durakTake").onclick=()=>{
+    if(!durakState)return;
+    durakSelected.clear();
+    durakSend("take");
   };
   $("durakPass").onclick=()=>durakSend("pass");
 
