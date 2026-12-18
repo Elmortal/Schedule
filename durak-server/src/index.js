@@ -3,15 +3,37 @@ import { DurableObject } from "cloudflare:workers";
 const MAX_PLAYERS = 6;
 const HAND_SIZE = 6;
 const SUITS = ["♠", "♥", "♦", "♣"];
-const RANKS = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+const RANKS_24 = ["9", "10", "J", "Q", "K", "A"];
+const RANKS_36 = ["6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+const RANKS_52 = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+const VALID_DECK_SIZES = [24, 36, 54];
+const VALID_MODES = ["throwin", "transfer"];
 
-function makeDeck() {
+function normalizeDeckSize(v) {
+  const n = Number(v);
+  return VALID_DECK_SIZES.includes(n) ? n : 36;
+}
+
+function normalizeMode(v) {
+  return VALID_MODES.includes(v) ? v : "throwin";
+}
+
+function makeDeck(deckSize = 36) {
+  const size = normalizeDeckSize(deckSize);
+  const ranks = size === 24 ? RANKS_24 : size === 54 ? RANKS_52 : RANKS_36;
   const deck = [];
+
   for (const suit of SUITS) {
-    for (let i = 0; i < RANKS.length; i++) {
-      deck.push({ id: `${suit}-${RANKS[i]}`, suit, rank: RANKS[i], value: i });
+    for (let i = 0; i < ranks.length; i++) {
+      deck.push({ id: `${suit}-${ranks[i]}`, suit, rank: ranks[i], value: i });
     }
   }
+
+  if (size === 54) {
+    deck.push({ id: "JOKER-R", suit: "★", rank: "JOKER", value: 99, joker: true, color: "red" });
+    deck.push({ id: "JOKER-B", suit: "☆", rank: "JOKER", value: 99, joker: true, color: "black" });
+  }
+
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -20,6 +42,8 @@ function makeDeck() {
 }
 
 function beats(attack, defense, trump) {
+  if (defense.joker) return !attack.joker;
+  if (attack.joker) return false;
   if (attack.suit === defense.suit) return defense.value > attack.value;
   return defense.suit === trump && attack.suit !== trump;
 }
@@ -55,6 +79,8 @@ export default {
 
     const room = (url.searchParams.get("room") || "").trim().toUpperCase();
     const name = (url.searchParams.get("name") || "Игрок").trim().slice(0, 20) || "Игрок";
+    const deckSize = url.searchParams.get("deckSize") || "";
+    const mode = url.searchParams.get("mode") || "";
 
     if (!ROOM_RE.test(room)) return new Response("Invalid room code", { status: 400 });
 
@@ -63,6 +89,8 @@ export default {
     const headers = new Headers(request.headers);
     headers.set("x-room-name", room);
     headers.set("x-player-name", name);
+    if (deckSize) headers.set("x-deck-size", deckSize);
+    if (mode) headers.set("x-game-mode", mode);
 
     return env.DURAK_ROOMS.get(id).fetch(request, { headers });
   }
@@ -80,6 +108,8 @@ export class DurakRoom extends DurableObject {
 
     this.ctx.blockConcurrencyWhile(async () => {
       this.state = await this.ctx.storage.get("game") || this.emptyState();
+      this.state.deckSize = normalizeDeckSize(this.state.deckSize);
+      this.state.mode = normalizeMode(this.state.mode);
     });
   }
 
@@ -88,12 +118,15 @@ export class DurakRoom extends DurableObject {
       room: "",
       players: [],
       deck: [],
+      deckSize: 36,
+      mode: "throwin",
       trump: null,
       table: [],
       attackerIndex: 0,
       defenderIndex: 1,
       phase: "waiting",
       attackLimit: 6,
+      winner: null,
       createdAt: Date.now()
     };
   }
@@ -103,8 +136,16 @@ export class DurakRoom extends DurableObject {
     const [client, server] = Object.values(pair);
     const room = request.headers.get("x-room-name") || "ROOM";
     const name = request.headers.get("x-player-name") || "Игрок";
+    const reqDeckSize = request.headers.get("x-deck-size");
+    const reqMode = request.headers.get("x-game-mode");
 
     server.accept();
+
+    const wasEmpty = this.state.players.filter(p => p.connected).length === 0;
+    if (wasEmpty && this.state.phase === "waiting") {
+      if (reqDeckSize) this.state.deckSize = normalizeDeckSize(reqDeckSize);
+      if (reqMode) this.state.mode = normalizeMode(reqMode);
+    }
 
     const playerId = crypto.randomUUID();
     const existing = this.state.players.find(
@@ -157,14 +198,14 @@ export class DurakRoom extends DurableObject {
       player: { id: player.id, name: player.name }
     });
 
-    this.sendState();
-
     this.sendTo(player.id, {
       type: "welcome",
       playerId: player.id,
       room,
       state: this.getClientState(player.id)
     });
+
+    this.sendState();
 
     return new Response(null, {
       status: 101,
@@ -183,6 +224,7 @@ export class DurakRoom extends DurableObject {
       this.state.deck = [];
       this.state.trump = null;
       this.state.table = [];
+      this.state.winner = null;
       this.state.players.forEach(p => { p.hand = []; });
       this.state.players = this.state.players.filter(p => p.connected);
 
@@ -219,11 +261,17 @@ export class DurakRoom extends DurableObject {
       case "ping":
         return this.sendTo(playerId, { type: "pong" });
 
+      case "settings":
+        return this.updateSettings(playerId, msg);
+
       case "start":
-        return this.startGame(playerId);
+        return this.startGame(playerId, msg);
 
       case "play":
         return this.playCards(playerId, msg.cards);
+
+      case "transfer":
+        return this.transferCards(playerId, msg.cards);
 
       case "take":
         return this.takeCards(playerId);
@@ -239,12 +287,38 @@ export class DurakRoom extends DurableObject {
     }
   }
 
-  async startGame(playerId) {
-    if (this.state.phase !== "waiting") {
+  async updateSettings(playerId, msg) {
+    if (this.state.phase === "playing") {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Нельзя менять правила во время партии"
+      });
+    }
+
+    if (msg.deckSize !== undefined) {
+      this.state.deckSize = normalizeDeckSize(msg.deckSize);
+    }
+    if (msg.mode !== undefined) {
+      this.state.mode = normalizeMode(msg.mode);
+    }
+
+    await this.persist();
+    this.sendState();
+  }
+
+  async startGame(playerId, msg = {}) {
+    if (this.state.phase === "playing") {
       return this.sendTo(playerId, {
         type: "error",
         message: "Партия уже началась"
       });
+    }
+
+    if (msg.deckSize !== undefined) {
+      this.state.deckSize = normalizeDeckSize(msg.deckSize);
+    }
+    if (msg.mode !== undefined) {
+      this.state.mode = normalizeMode(msg.mode);
     }
 
     const players = this.state.players.filter(p => p.connected);
@@ -257,20 +331,34 @@ export class DurakRoom extends DurableObject {
     }
 
     this.state.players = players;
-    this.state.deck = makeDeck();
+    this.state.deck = makeDeck(this.state.deckSize);
     this.state.table = [];
+    this.state.winner = null;
     this.state.players.forEach(p => { p.hand = []; });
 
-    for (let n = 0; n < HAND_SIZE; n++) {
+    const initialHandSize = Math.min(HAND_SIZE, Math.floor(this.state.deck.length / this.state.players.length));
+
+    for (let n = 0; n < initialHandSize; n++) {
       for (const p of this.state.players) {
-        p.hand.push(this.state.deck.pop());
+        if (this.state.deck.length) {
+          p.hand.push(this.state.deck.pop());
+        }
       }
     }
 
-    this.state.trump = this.state.deck.length
-      ? this.state.deck[this.state.deck.length - 1].suit
-      : null;
+    // Choose trump from remaining deck (skip jokers if possible)
+    let trumpSuit = null;
+    if (this.state.deck.length) {
+      const nonJokerIdx = this.state.deck.findIndex(c => !c.joker);
+      if (nonJokerIdx >= 0) {
+        trumpSuit = this.state.deck[nonJokerIdx].suit;
+      }
+    }
+    if (!trumpSuit) {
+      trumpSuit = SUITS[Math.floor(Math.random() * SUITS.length)];
+    }
 
+    this.state.trump = trumpSuit;
     this.state.attackLimit = HAND_SIZE;
     this.state.phase = "playing";
 
@@ -279,7 +367,7 @@ export class DurakRoom extends DurableObject {
 
     this.state.players.forEach((p, index) => {
       for (const card of p.hand) {
-        if (card.suit === this.state.trump && card.value < lowest) {
+        if (!card.joker && card.suit === this.state.trump && card.value < lowest) {
           lowest = card.value;
           first = index;
         }
@@ -302,6 +390,83 @@ export class DurakRoom extends DurableObject {
       }
     }
     return (fromIndex + 1) % count;
+  }
+
+  async transferCards(playerId, cardIds) {
+    if (this.state.phase !== "playing" || this.state.table.length === 0) return;
+
+    if (this.state.mode !== "transfer") {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Перевод доступен только в режиме «Переводной»"
+      });
+    }
+
+    if (!Array.isArray(cardIds) || cardIds.length < 1 || cardIds.length > 4) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Выберите карты для перевода"
+      });
+    }
+
+    const pIndex = this.state.players.findIndex(p => p.id === playerId);
+    if (pIndex !== this.state.defenderIndex) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Переводить может только защищающийся"
+      });
+    }
+
+    if (this.state.table.some(item => item.defense)) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Нельзя перевести после того, как вы уже начали отбиваться"
+      });
+    }
+
+    const player = this.state.players[pIndex];
+    const cards = cardIds.map(id => player.hand.find(c => c.id === id));
+
+    if (cards.some(c => !c) || new Set(cardIds).size !== cardIds.length) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Одна или несколько карт не найдены в руке"
+      });
+    }
+
+    const targetRank = this.state.table[0].attack.rank;
+    if (cards.some(c => c.joker || c.rank !== targetRank)) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "Для перевода нужны карты того же достоинства, что на столе"
+      });
+    }
+
+    const nextDefender = this.nextActiveIndex(this.state.defenderIndex);
+    const nextDefenderPlayer = this.state.players[nextDefender];
+    const totalAttacks = this.state.table.length + cards.length;
+
+    if (totalAttacks > this.state.attackLimit || totalAttacks > nextDefenderPlayer.hand.length) {
+      return this.sendTo(playerId, {
+        type: "error",
+        message: "У следующего игрока недостаточно карт для перевода"
+      });
+    }
+
+    this.state.table.push(...cards.map(card => ({
+      attack: card,
+      defense: null,
+      by: playerId
+    })));
+
+    const ids = new Set(cards.map(c => c.id));
+    player.hand = player.hand.filter(c => !ids.has(c.id));
+
+    this.state.attackerIndex = this.state.defenderIndex;
+    this.state.defenderIndex = nextDefender;
+
+    await this.persist();
+    this.sendState();
   }
 
   async playCards(playerId, cardIds) {
@@ -367,14 +532,26 @@ export class DurakRoom extends DurableObject {
         by: playerId
       }));
     } else if (isDefender) {
+      const open = this.state.table.find(item => !item.defense);
+      const noBeatenYet = this.state.table.every(item => !item.defense);
+
+      // In transfer mode, if defender plays card(s) of matching rank that can't beat (or multiple matching cards), auto-transfer
+      if (
+        this.state.mode === "transfer" &&
+        noBeatenYet &&
+        !cards.some(c => c.joker) &&
+        cards.every(c => c.rank === this.state.table[0].attack.rank) &&
+        (cards.length > 1 || (open && !beats(open.attack, cards[0], this.state.trump)))
+      ) {
+        return this.transferCards(playerId, cardIds);
+      }
+
       if (cards.length !== 1) {
         return this.sendTo(playerId, {
           type: "error",
           message: "Защищаться можно одной картой"
         });
       }
-
-      const open = this.state.table.find(item => !item.defense);
 
       if (!open) {
         return this.sendTo(playerId, {
@@ -402,8 +579,8 @@ export class DurakRoom extends DurableObject {
       const ranksOnTable = new Set();
 
       for (const item of this.state.table) {
-        ranksOnTable.add(item.attack.rank);
-        if (item.defense) ranksOnTable.add(item.defense.rank);
+        if (!item.attack.joker) ranksOnTable.add(item.attack.rank);
+        if (item.defense && !item.defense.joker) ranksOnTable.add(item.defense.rank);
       }
 
       const openCount = this.state.table.filter(item => !item.defense).length;
@@ -419,7 +596,7 @@ export class DurakRoom extends DurableObject {
         });
       }
 
-      if (cards.some(card => !ranksOnTable.has(card.rank))) {
+      if (cards.some(card => !card.joker && !ranksOnTable.has(card.rank))) {
         return this.sendTo(playerId, {
           type: "error",
           message: "Подкидывать можно только карты совпадающего достоинства"
@@ -563,6 +740,8 @@ export class DurakRoom extends DurableObject {
       room: this.state.room,
       phase: this.state.phase,
       status: this.state.phase,
+      deckSize: this.state.deckSize || 36,
+      mode: this.state.mode || "throwin",
       players: this.state.players.map(p => safePlayer(p, playerId)),
       hand: this.state.players.find(p => p.id === playerId)?.hand || [],
       trump: this.state.trump,
@@ -581,6 +760,7 @@ export class DurakRoom extends DurableObject {
     for (const player of this.state.players) {
       this.sendTo(player.id, {
         type: "state",
+        playerId: player.id,
         state: this.getClientState(player.id)
       });
     }
