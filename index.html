@@ -175,6 +175,7 @@ a{color:var(--accent)}
   display:grid;place-items:center;color:#06101f;font-weight:900;font-size:17px;letter-spacing:-.06em;
   box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 42%,transparent);
   position:relative;flex-shrink:0;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;
 }
 .overline{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:750}
 .identity h1{font-size:20px;line-height:1.15;margin:2px 0 0;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
@@ -6186,18 +6187,20 @@ body.is-admin .chat-del-trigger{display:inline-block}
       if (!isVerifiedAdmin) setTimeout(() => $("adminKeyInput").focus(), 40);
     }
 
-    // Secret trigger 1 (Mobile & PC): Hold "ИС" logo for 2s -> tap clock 3 times within 5s
+    // Secret trigger 1 (Mobile & PC): Hold "ИС" logo for 1.5s -> tap clock card 3 times within 8s
     let holdTimer = null, armedUntil = 0, clockTaps = 0;
     const markEl = document.querySelector(".mark");
-    const clockEl = $("clock");
+    const clockEl = document.querySelector(".clock-card") || $("clock");
     if (markEl && clockEl) {
-      const startHold = () => {
+      const startHold = e => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        e.preventDefault();
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
-          armedUntil = Date.now() + 5000;
+          armedUntil = Date.now() + 8000;
           clockTaps = 0;
-          if (navigator.vibrate) navigator.vibrate(25);
-        }, 2000);
+          if (navigator.vibrate) navigator.vibrate(30);
+        }, 1500);
       };
       const cancelHold = () => { clearTimeout(holdTimer); holdTimer = null; };
       markEl.addEventListener("pointerdown", startHold);
