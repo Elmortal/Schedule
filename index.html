@@ -2416,8 +2416,10 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     count: p.count ?? p.handCount ?? 0
   }));
 
+  // Сервер передаёт руку текущего игрока отдельным полем state.hand.
+  // Не заменяем даже пустой массив данными другого игрока.
   const me = s.players.find(p => p.id === durakToken);
-  s.hand = s.hand || me?.hand || [];
+  s.hand = Array.isArray(s.hand) ? s.hand : (Array.isArray(me?.hand) ? me.hand : []);
 
   durakState = s;
 
@@ -2496,8 +2498,14 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       durakSocket=new WebSocket(url);
       $("durakHint").textContent="Подключаемся…";
       durakSocket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
-        if(m.type==="welcome"){durakToken=m.token||""; $("durakRoom").value=m.state.room;durakRender(m.state);}
-        if(m.type==="state")durakRender(m.state);
+        if(m.type==="welcome"){
+          durakToken=m.playerId||m.token||"";
+          if(m.state){
+            $("durakRoom").value=m.room||m.state.room||$("durakRoom").value;
+            durakRender(m.state);
+          }
+        }
+        if(m.type==="state"){if(m.playerId)durakToken=m.playerId;durakRender(m.state);}
         if(m.type==="error"){$("durakHint").textContent=m.message;toast(m.message);}
       };
       durakSocket.onopen=()=>{$("durakHint").textContent="Соединение установлено";};
