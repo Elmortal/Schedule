@@ -1518,6 +1518,106 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   }
 }
 
+
+/* Vpnus sponsor banner */
+.vpnus-ad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 17px 19px;
+  margin: 0 0 16px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, #38bdf8 38%, var(--line));
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, #2563eb 17%, var(--surface)),
+    color-mix(in srgb, #7c3aed 13%, var(--surface))
+  );
+}
+
+.vpnus-ad:before {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  right: 15%;
+  top: -125px;
+  border-radius: 50%;
+  background: rgba(56, 189, 248, .18);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.vpnus-copy,
+.vpnus-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.vpnus-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+}
+
+.vpnus-title {
+  font-size: 19px;
+  font-weight: 850;
+  letter-spacing: -.03em;
+  margin: 3px 0;
+}
+
+.vpnus-desc {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 620px;
+}
+
+.vpnus-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.vpnus-actions a {
+  text-decoration: none;
+}
+
+.vpnus-actions .btn {
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .vpnus-ad {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 15px;
+  }
+
+  .vpnus-actions {
+    width: 100%;
+  }
+
+  .vpnus-actions a {
+    flex: 1;
+  }
+
+  .vpnus-actions .btn {
+    width: 100%;
+  }
+}
+
+
+/* Custom space-only chat channel support */
+.chat-ch-btn span,#chatChannelTitle{white-space:pre;min-height:1.25em;display:inline-block}
+.chat-bubble{white-space:pre-wrap;min-width:34px;min-height:36px}
+
 </style>
 </head>
 <body>
@@ -1541,6 +1641,37 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       <button class="iconbtn" id="settingsBtn" title="Настройки">⚙</button>
     </div>
   </header>
+
+  <!-- VPNUS AD -->
+  <section class="card vpnus-ad" aria-label="Реклама Vpnus">
+    <div class="vpnus-copy">
+      <div class="vpnus-kicker">Реклама · Vpnus</div>
+      <div class="vpnus-title">Vpnus — попробуй сервис</div>
+      <div class="vpnus-desc">
+        Перейди по реферальной ссылке, чтобы открыть Vpnus в браузере или Telegram
+      </div>
+    </div>
+
+    <div class="vpnus-actions">
+      <a
+        class="btn primary"
+        href="https://content-cdn-europe.online/mini-app/?invite=155600"
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+      >
+        Открыть в браузере ↗
+      </a>
+
+      <a
+        class="btn mint"
+        href="https://t.me/vpnusvpn_bot?start=invite_155600"
+        target="_blank"
+        rel="noopener noreferrer sponsored"
+      >
+        Открыть в Telegram ↗
+      </a>
+    </div>
+  </section>
 
   <!-- HERO -->
   <section class="hero">
@@ -2261,6 +2392,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
               <button type="button" class="chat-ch-btn active" data-ch="GENERAL"><span>💬 Общий</span></button>
               <button type="button" class="chat-ch-btn" data-ch="HW"><span>📝 Помощь с ДЗ</span></button>
               <button type="button" class="chat-ch-btn" data-ch="GAMES"><span>🎮 Игры и флуд</span></button>
+              <button type="button" class="chat-ch-btn" data-ch="CUSTOM"><span id="chatCustomBtnLabel"> </span></button>
             </div>
           </div>
 
@@ -2544,6 +2676,43 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn sm danger" id="admClearChatBtn">🗑 Очистить текущий канал</button>
           <button type="button" class="btn sm" id="admOpenChatBtn">💬 Перейти в чат</button>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <h4>✨ Спец-чат (канал 4)</h4>
+        <div class="setting-row" style="padding:7px 0">
+          <span>Название чата:</span>
+          <input type="text" class="input" id="admCustomTitle" maxlength="40" placeholder="Пробел &quot; &quot;" style="width:175px;padding:6px 8px">
+        </div>
+        <div class="setting-row" style="padding:7px 0">
+          <span>Только один текст:</span>
+          <input type="checkbox" id="admCustomOnlyExact" checked>
+        </div>
+        <div class="setting-row" style="padding:7px 0">
+          <span>Разрешённый текст:</span>
+          <input type="text" class="input" id="admCustomAllowed" maxlength="200" placeholder="Пробел &quot; &quot;" style="width:175px;padding:6px 8px">
+        </div>
+        <div class="setting-row" style="padding:7px 0">
+          <span>Медиа / стикеры:</span>
+          <input type="checkbox" id="admCustomAllowMedia">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" class="btn sm primary" id="admSaveCustomChatBtn" style="flex:1">Сохранить спец-чат</button>
+          <button type="button" class="btn sm" id="admResetCustomChatBtn" title="Сбросить на пробел &quot; &quot;">↺ " "</button>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <h4>🖼 Обои по умолчанию для всех</h4>
+        <div class="date-small" id="admWallStatus" style="margin-bottom:8px">Проверка…</div>
+        <div class="setting-row" style="padding:7px 0">
+          <span>Затемнение обоев:</span>
+          <input type="range" id="admWallDim" min="0" max="85" value="45" style="max-width:140px">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <label class="btn sm primary" style="cursor:pointer;flex:1">🖼 Загрузить для всех<input type="file" id="admWallInput" accept="image/*" hidden></label>
+          <button type="button" class="btn sm danger" id="admWallRemoveBtn">Убрать у всех</button>
         </div>
       </div>
 
@@ -4019,8 +4188,16 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   setInterval(updateLiveWidgets, 1000);
   setInterval(checkReminders, 30000);
 
-  /* User themes and wallpapers */
+  /* User themes and wallpapers (+ Global default wallpaper from server) */
   const CUSTOM_THEME_KEY = "is2125-custom-theme";
+  const DEFAULT_WP_CACHE_KEY = "is2125-default-wp-meta";
+  const defaultWpBaseUrl = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+    .replace(/^wss:/i, "https:")
+    .replace(/^ws:/i, "http:")
+    .replace(/\/ws(\?.*)?$/, "/default-wallpaper");
+
+  let globalDefaultWp = store.get(DEFAULT_WP_CACHE_KEY, { hasWallpaper: false, dim: 45, updatedAt: 0 });
+
   function applyUserTheme() {
     try {
       const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
@@ -4031,10 +4208,67 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         document.body.classList.add("custom-wallpaper");
         document.body.style.setProperty("--wallpaper", `url("${t.wallpaper}")`);
         document.body.style.setProperty("--wall-dim", (Number(t.dim ?? 45)/100).toFixed(2));
-      } else document.body.classList.remove("custom-wallpaper");
+      } else if (!t.disableDefaultWall && globalDefaultWp?.hasWallpaper) {
+        const wpUrl = `${defaultWpBaseUrl}?raw=1&v=${encodeURIComponent(globalDefaultWp.updatedAt || 1)}`;
+        document.body.classList.add("custom-wallpaper");
+        document.body.style.setProperty("--wallpaper", `url("${wpUrl}")`);
+        document.body.style.setProperty("--wall-dim", (Number(globalDefaultWp.dim ?? 45)/100).toFixed(2));
+      } else {
+        document.body.classList.remove("custom-wallpaper");
+      }
     } catch {}
   }
+
+  async function fetchDefaultWallpaper() {
+    try {
+      const res = await fetch(defaultWpBaseUrl, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        globalDefaultWp = {
+          hasWallpaper: Boolean(data.hasWallpaper),
+          dim: Number(data.dim ?? 45),
+          updatedAt: Number(data.updatedAt || 0)
+        };
+        store.set(DEFAULT_WP_CACHE_KEY, globalDefaultWp);
+        applyUserTheme();
+        window._syncAdminWpStatus?.();
+      }
+    } catch {}
+  }
+
+  window._getGlobalWpMeta = () => ({ ...globalDefaultWp });
+  window._uploadGlobalWp = async (file, dim, adminKey) => {
+    const optimized = await compressWallpaper(file);
+    const res = await fetch(defaultWpBaseUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-key": adminKey || ""
+      },
+      body: JSON.stringify({ wallpaper: optimized, dim })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "Не удалось загрузить обои");
+    globalDefaultWp = { hasWallpaper: true, dim: Number(data.dim ?? dim), updatedAt: Number(data.updatedAt || Date.now()) };
+    store.set(DEFAULT_WP_CACHE_KEY, globalDefaultWp);
+    applyUserTheme();
+    return globalDefaultWp;
+  };
+  window._removeGlobalWp = async (adminKey) => {
+    const res = await fetch(defaultWpBaseUrl, {
+      method: "DELETE",
+      headers: { "x-admin-key": adminKey || "" }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "Не удалось убрать обои");
+    globalDefaultWp = { hasWallpaper: false, dim: 45, updatedAt: 0 };
+    store.set(DEFAULT_WP_CACHE_KEY, globalDefaultWp);
+    applyUserTheme();
+    return globalDefaultWp;
+  };
+
   applyUserTheme();
+  fetchDefaultWallpaper();
   $("applyCustomTheme").onclick = () => {
     const t = {accent:$("customAccent").value,bg:$("customBg").value,glass:$("customGlass").value,dim:$("wallDim").value};
     localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t)); applyUserTheme(); toast("Своя тема применена");
@@ -4084,6 +4318,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       const kb = Math.round((optimized.length * 0.75) / 1024);
       const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
       t.wallpaper = optimized;
+      delete t.disableDefaultWall;
       t.dim = $("wallDim").value;
       localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t));
       applyUserTheme();
@@ -4094,7 +4329,13 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     }
   };
   $("removeWallpaper").onclick=()=>{
-    const t=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}"); delete t.wallpaper;
+    const t=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}");
+    if (t.wallpaper) {
+      delete t.wallpaper;
+      delete t.disableDefaultWall;
+    } else if (globalDefaultWp?.hasWallpaper) {
+      t.disableDefaultWall = true;
+    }
     localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(t)); applyUserTheme(); toast("Обои убраны");
   };
   $("wallDim").oninput=()=>{document.body.style.setProperty("--wall-dim",(Number($("wallDim").value)/100).toFixed(2));};
@@ -6253,11 +6494,70 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     const CH_TITLES = {
       GENERAL: "💬 Общий",
       HW:      "📝 Помощь с ДЗ",
-      GAMES:   "🎮 Игры и флуд"
+      GAMES:   "🎮 Игры и флуд",
+      CUSTOM:  " "
     };
 
     const wsBase = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws").replace(/\/ws(\?.*)?$/, "/chat");
     const mediaHttpBase = wsBase.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/chat$/, "/chat-media");
+    const configHttpUrl = wsBase.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/chat$/, "/chat-config");
+
+    let customChatCfg = Object.assign({
+      title: " ",
+      onlyExactText: true,
+      allowedText: " ",
+      allowMedia: false
+    }, store.get("is2125-custom-chat-cfg", {}));
+
+    function applyCustomChatUI() {
+      CH_TITLES.CUSTOM = typeof customChatCfg.title === "string" && customChatCfg.title.length > 0 ? customChatCfg.title : " ";
+      const lbl = $("chatCustomBtnLabel");
+      if (lbl) lbl.textContent = CH_TITLES.CUSTOM;
+      if (chatChannel === "CUSTOM") {
+        $("chatChannelTitle").textContent = CH_TITLES.CUSTOM;
+        const hideMedia = !customChatCfg.allowMedia;
+        $("chatEmojis").classList.toggle("hidden", hideMedia);
+        if (hideMedia) $("chatStickerTray").classList.add("hidden");
+        $("chatInput").placeholder = customChatCfg.onlyExactText
+          ? `Можно отправить только: "${customChatCfg.allowedText}"`
+          : "Напиши сообщение…";
+      } else {
+        $("chatEmojis").classList.remove("hidden");
+        $("chatInput").placeholder = "Напиши сообщение…";
+      }
+    }
+
+    async function fetchCustomChatConfig() {
+      try {
+        const res = await fetch(configHttpUrl, { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.config) {
+          customChatCfg = data.config;
+          store.set("is2125-custom-chat-cfg", customChatCfg);
+          applyCustomChatUI();
+        }
+      } catch {}
+    }
+
+    window._getCustomChatCfg = () => ({ ...customChatCfg });
+    window._saveCustomChatCfg = async (nextCfg, adminKey) => {
+      const res = await fetch(configHttpUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-key": adminKey || ""
+        },
+        body: JSON.stringify(nextCfg)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Не удалось сохранить настройки спец-чата");
+      }
+      customChatCfg = data.config;
+      store.set("is2125-custom-chat-cfg", customChatCfg);
+      applyCustomChatUI();
+      return customChatCfg;
+    };
 
     let chatSocket = null;
     let chatClientId = "";
@@ -6423,6 +6723,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
       chatBooted = true;
       $("chatChannelTitle").textContent = CH_TITLES[chatChannel] || chatChannel;
+      applyCustomChatUI();
       document.querySelectorAll("#chatChannels [data-ch]").forEach(b => {
         b.classList.toggle("active", b.dataset.ch === chatChannel);
       });
@@ -6452,8 +6753,17 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
             chatClientId = m.clientId || "";
             chatMessages = Array.isArray(m.messages) ? m.messages : [];
             chatUsers = Array.isArray(m.users) ? m.users : [];
+            if (m.config) {
+              customChatCfg = m.config;
+              store.set("is2125-custom-chat-cfg", customChatCfg);
+              applyCustomChatUI();
+            }
             renderUsers();
             renderMessages(true);
+          } else if (m.type === "chat_config" && m.config) {
+            customChatCfg = m.config;
+            store.set("is2125-custom-chat-cfg", customChatCfg);
+            applyCustomChatUI();
           } else if (m.type === "chat_users") {
             chatUsers = Array.isArray(m.users) ? m.users : [];
             renderUsers();
@@ -6512,12 +6822,29 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     function sendChatMessage(text, media = null) {
       if (!chatSocket || chatSocket.readyState !== WebSocket.OPEN) {
         toast("Нет соединения с чатом");
-        return;
+        return false;
+      }
+      if (chatChannel === "CUSTOM") {
+        if (!customChatCfg.allowMedia && media) {
+          toast("В этом чате медиа, стикеры и голосовые отключены");
+          return false;
+        }
+        if (customChatCfg.onlyExactText) {
+          const rawText = String(text ?? "").slice(0, 500);
+          if (rawText !== customChatCfg.allowedText) {
+            toast(`В этом чате можно отправлять только "${customChatCfg.allowedText}"`);
+            return false;
+          }
+          chatSocket.send(JSON.stringify({ type: "chat_msg", text: rawText, media, replyTo }));
+          setReply(null);
+          return true;
+        }
       }
       const cleanText = String(text || "").trim().slice(0, 500);
-      if (!cleanText && !media) return;
+      if (!cleanText && !media) return false;
       chatSocket.send(JSON.stringify({ type: "chat_msg", text: cleanText, media, replyTo }));
       setReply(null);
+      return true;
     }
 
     function compressImageToDataUrl(file) {
@@ -6680,9 +7007,12 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("chatForm").onsubmit = e => {
       e.preventDefault();
       const inp = $("chatInput");
+      if (chatChannel === "CUSTOM" && customChatCfg.onlyExactText) {
+        if (sendChatMessage(inp.value)) inp.value = "";
+        return;
+      }
       if (!inp.value.trim()) return;
-      sendChatMessage(inp.value);
-      inp.value = "";
+      if (sendChatMessage(inp.value)) inp.value = "";
     };
 
     $("chatInput").addEventListener("input", () => {
@@ -6759,12 +7089,15 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     window._onChatOpen = () => {
       unreadCount = 0;
       syncUnreadBadge();
+      fetchCustomChatConfig();
       if (!chatBooted) connectChat();
       else {
         const box = $("chatMessages");
         box.scrollTop = box.scrollHeight;
       }
     };
+    applyCustomChatUI();
+    fetchCustomChatConfig();
 
     window._chatAdminAuth = key => {
       if (chatSocket?.readyState === WebSocket.OPEN && key) {
@@ -6804,6 +7137,12 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         const cfg = window._getSemCfg?.() || {};
         $("admSem1").value = cfg.sem1 || "";
         $("admSem2").value = cfg.sem2 || "";
+        const cCfg = window._getCustomChatCfg?.() || { title: " ", onlyExactText: true, allowedText: " ", allowMedia: false };
+        $("admCustomTitle").value = cCfg.title ?? " ";
+        $("admCustomOnlyExact").checked = cCfg.onlyExactText !== false;
+        $("admCustomAllowed").value = cCfg.allowedText ?? " ";
+        $("admCustomAllowMedia").checked = Boolean(cCfg.allowMedia);
+        syncAdminWpStatus();
       }
     }
 
@@ -6914,6 +7253,74 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("admOpenChatBtn").onclick = () => {
       closeModal("adminModal");
       switchView("chat");
+    };
+
+    $("admSaveCustomChatBtn").onclick = async () => {
+      const nextCfg = {
+        title: $("admCustomTitle").value.length > 0 ? $("admCustomTitle").value : " ",
+        onlyExactText: $("admCustomOnlyExact").checked,
+        allowedText: $("admCustomAllowed").value,
+        allowMedia: $("admCustomAllowMedia").checked
+      };
+      if (nextCfg.onlyExactText && nextCfg.allowedText.length === 0) {
+        nextCfg.allowedText = " ";
+        $("admCustomAllowed").value = " ";
+      }
+      try {
+        await window._saveCustomChatCfg?.(nextCfg, activeAdminKey);
+        toast("Настройки спец-чата сохранены для всех");
+      } catch (err) {
+        toast(err.message || "Ошибка сохранения");
+      }
+    };
+
+    $("admResetCustomChatBtn").onclick = async () => {
+      $("admCustomTitle").value = " ";
+      $("admCustomOnlyExact").checked = true;
+      $("admCustomAllowed").value = " ";
+      $("admCustomAllowMedia").checked = false;
+      $("admSaveCustomChatBtn").click();
+    };
+
+    function syncAdminWpStatus() {
+      const m = window._getGlobalWpMeta?.() || {};
+      const stEl = $("admWallStatus");
+      if (stEl) {
+        stEl.textContent = m.hasWallpaper
+          ? `Установлены общие обои (затемнение ${m.dim ?? 45}%)`
+          : "Общие обои по умолчанию не заданы";
+      }
+      if ($("admWallDim") && typeof m.dim === "number") {
+        $("admWallDim").value = String(m.dim);
+      }
+    }
+    window._syncAdminWpStatus = syncAdminWpStatus;
+
+    $("admWallInput").onchange = async e => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/")) { toast("Выбери изображение"); return; }
+      if (file.size > 15 * 1024 * 1024) { toast("Изображение должно быть меньше 15 МБ"); return; }
+      try {
+        toast("Сжимаем и загружаем обои для всех…");
+        await window._uploadGlobalWp?.(file, Number($("admWallDim").value) || 45, activeAdminKey);
+        syncAdminWpStatus();
+        toast("Обои по умолчанию установлены для всех!");
+      } catch (err) {
+        toast(err.message || "Ошибка загрузки обоев");
+      }
+    };
+
+    $("admWallRemoveBtn").onclick = async () => {
+      if (!confirm("Убрать обои по умолчанию у всех пользователей?")) return;
+      try {
+        await window._removeGlobalWp?.(activeAdminKey);
+        syncAdminWpStatus();
+        toast("Общие обои убраны");
+      } catch (err) {
+        toast(err.message || "Ошибка удаления");
+      }
     };
 
     // Semester dates editor
