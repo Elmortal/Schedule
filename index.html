@@ -2403,17 +2403,65 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   const DURAK_WS_ENDPOINT = localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws";
   let durakSocket=null, durakState=null, durakSelected=new Set(), durakToken="";
   const durakSend=(type,data={})=>{if(durakSocket?.readyState===WebSocket.OPEN)durakSocket.send(JSON.stringify({type,...data}));};
-  function durakRender(s){
-    durakState=s; $("durakStatus").textContent=s.status==="playing"?"Игра идёт":s.status==="waiting"?"Ожидание":"Подключён";
-    $("durakRoomCode").textContent=s.room; $("durakPlayers").textContent=(s.players||[]).map(p=>`${p.name}${p.id===s.turn?" · ход":""} (${p.count})`).join(" · ");
-    $("durakTrump").textContent="Козырь: "+(s.trump||"—");
-    $("durakTable").innerHTML=(s.table||[]).map(pair=>`<div class="durak-pair"><span class="durak-card ${"♥♦".includes(pair.attack?.suit)?"red":""}">${pair.attack?.rank||""}${pair.attack?.suit||""}</span>${pair.defense?`<span class="durak-card ${"♥♦".includes(pair.defense.suit)?"red":""}">${pair.defense.rank}${pair.defense.suit}</span>`:""}</div>`).join("")||'<div class="date-small">Стол пуст — можно атаковать</div>';
-    const me=s.hand||[];
-    $("durakHand").innerHTML=me.map((c,i)=>`<button class="durak-card ${"♥♦".includes(c.suit)?"red":""} ${durakSelected.has(c.id)?"selected":""}" data-card="${c.id}">${c.rank}${c.suit}</button>`).join("");
-    $("durakHand").querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>{const id=b.dataset.card;durakSelected.has(id)?durakSelected.delete(id):durakSelected.add(id);durakRender(s);});
-    $("durakAction").textContent=s.status==="waiting"?"Начать игру":(s.table?.some(p=>p.attack&&!p.defense)?"Защититься":"Атаковать");
-    $("durakGame").hidden=false; $("durakLobby").style.display="none"; $("durakCopyRoom").disabled=false; $("durakLeave").disabled=false;
-  }
+  
+function durakRender(s){
+  s = {
+    ...s,
+    status: s.status || s.phase,
+    turn: s.turn || s.attackerId,
+    players: (s.players || []).map(p => ({
+      ...p,
+      count: p.count ?? p.handCount ?? 0
+    }))
+  };
+
+  durakState = s;
+
+  $("durakStatus").textContent =
+    s.status === "playing" ? "Игра идёт" :
+    s.status === "waiting" ? "Ожидание" : "Подключён";
+
+  $("durakRoomCode").textContent = s.room || "—";
+
+  $("durakPlayers").textContent = s.players
+    .map(p => `${p.name}${p.id === s.turn ? " · ход" : ""} (${p.count})`)
+    .join(" · ");
+
+  $("durakTrump").textContent = "Козырь: " + (s.trump || "—");
+
+  $("durakTable").innerHTML = (s.table || []).map(pair =>
+    `<div class="durak-pair">
+      <span class="durak-card ${"♥♦".includes(pair.attack?.suit) ? "red" : ""}">${pair.attack?.rank || ""}${pair.attack?.suit || ""}</span>
+      ${pair.defense ? `<span class="durak-card ${"♥♦".includes(pair.defense.suit) ? "red" : ""}">${pair.defense.rank}${pair.defense.suit}</span>` : ""}
+    </div>`
+  ).join("") || '<div class="date-small">Стол пуст — можно атаковать</div>';
+
+  const me = s.hand || [];
+
+  $("durakHand").innerHTML = me.map(c =>
+    `<button class="durak-card ${"♥♦".includes(c.suit) ? "red" : ""} ${durakSelected.has(c.id) ? "selected" : ""}" data-card="${c.id}">${c.rank}${c.suit}</button>`
+  ).join("");
+
+  $("durakHand").querySelectorAll("[data-card]").forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.card;
+      durakSelected.has(id)
+        ? durakSelected.delete(id)
+        : durakSelected.add(id);
+      durakRender(s);
+    };
+  });
+
+  $("durakAction").textContent =
+    s.status === "waiting" ? "Начать игру" :
+    (s.table?.some(p => p.attack && !p.defense) ? "Защититься" : "Атаковать");
+
+  $("durakGame").hidden = false;
+  $("durakLobby").style.display = "none";
+  $("durakCopyRoom").disabled = false;
+  $("durakLeave").disabled = false;
+}
+
   $("durakJoin").onclick=()=>{
     const name=$("durakName").value.trim().slice(0,18)||"Игрок";
     const room=$("durakRoom").value.trim().toUpperCase() || Math.random().toString(36).slice(2,7).toUpperCase();
