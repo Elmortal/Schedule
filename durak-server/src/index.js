@@ -127,13 +127,28 @@ export class DurakRoom extends DurableObject {
     server.addEventListener("close", () => this.onDisconnect(player.id));
     server.addEventListener("error", () => this.onDisconnect(player.id));
 
-    await this.persist();
-    this.broadcast({ type: "player_joined", player: { id: player.id, name: player.name } });
-    this.sendState();
-    this.sendTo(player.id, { type: "welcome", playerId: player.id, room });
-    return new Response(null, { status: 101, webSocket: client });
-  }
+    this.state.room = room;
 
+await this.persist();
+
+this.broadcast({
+  type: "player_joined",
+  player: { id: player.id, name: player.name }
+});
+
+this.sendState();
+
+this.sendTo(player.id, {
+  type: "welcome",
+  playerId: player.id,
+  room,
+  state: this.getClientState(player.id)
+});
+
+return new Response(null, {
+  status: 101,
+  webSocket: client
+});
   async onDisconnect(playerId) {
     this.sockets.delete(playerId);
     const player = this.state.players.find(p => p.id === playerId);
