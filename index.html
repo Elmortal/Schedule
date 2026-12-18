@@ -567,6 +567,22 @@ a{color:var(--accent)}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* Teacher schedules */
+.teacher-layout{display:grid;grid-template-columns:minmax(240px,330px) minmax(0,1fr);gap:16px;align-items:start}
+.teacher-panel{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface2)}
+.teacher-list{display:flex;flex-direction:column;gap:6px;max-height:620px;overflow:auto;margin-top:12px}
+.teacher-item{width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:10px 12px;border-radius:11px;cursor:pointer;font:inherit;font-size:13px}
+.teacher-item:hover,.teacher-item.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.teacher-results{display:flex;flex-direction:column;gap:12px}
+.teacher-day{border:1px solid var(--line);background:var(--surface2);border-radius:15px;padding:14px}
+.teacher-day h3{margin:0 0 10px;font-size:15px}
+.teacher-class{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.teacher-class:first-of-type{border-top:0}
+.teacher-class-time{font-size:12px;color:var(--muted);font-weight:700}
+.teacher-class-title{font-weight:700;font-size:13px}
+.teacher-class-meta{font-size:12px;color:var(--muted);margin-top:4px}
+@media(max-width:680px){.teacher-layout{grid-template-columns:1fr}.teacher-list{max-height:260px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-item{font-size:12px;padding:9px}.teacher-class{grid-template-columns:48px minmax(0,1fr)}}
+
 /* Mobile Bottom Nav */
 .mobile-nav{
   display:none;position:fixed;left:0;right:0;bottom:0;z-index:45;
@@ -714,7 +730,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       </div>
       <div class="chips" id="heroChips">
         <span class="chip live" id="heroLiveChip">● Проверка статуса…</span>
-        <span class="chip">Мини-игры</span>
+        <span class="chip">Пары целиком</span>
         <span class="chip" id="autoRefreshChip">Автообновление: 15 мин</span>
       </div>
     </div>
@@ -763,6 +779,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       <button class="tab" data-view="favorites">★ Избранное <span class="badge hidden" id="favBadge">0</span></button>
       <button class="tab" data-view="durak">🃏 Дурак</button>
       <button class="tab" data-view="snake">🐍 Змейка</button>
+      <button class="tab" data-view="teachers">👨‍🏫 Преподаватели</button>
     </div>
   </div>
 
@@ -946,7 +963,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         <span class="count" id="durakStatus">Не подключён</span>
       </div>
       <div class="durak-lobby" id="durakLobby">
-        <div class="setting-row"><div><b>Твоё имя</b><small>Показывается участникам комнаты</small></div><input class="input" id="durakName" maxlength="18" placeholder="Например, TUZ" style="max-width:220px"></div>
+        <div class="setting-row"><div><b>Твоё имя</b><small>Показывается участникам комнаты</small></div><input class="input" id="durakName" maxlength="18" placeholder="Например, Эльдар" style="max-width:220px"></div>
         <div class="setting-row"><div><b>Код комнаты</b><small>Оставь пустым, чтобы создать новую</small></div><input class="input" id="durakRoom" maxlength="8" placeholder="Например, A7K2Q" style="max-width:220px"></div>
         <div class="setting-row">
           <div><b>Размер колоды</b><small>Применяется при создании новой комнаты</small></div>
@@ -1085,8 +1102,28 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     </div>
   </section>
 
+  <!-- VIEW: TEACHERS -->
+  <section id="teachersView" class="view-hidden">
+    <div class="card day-card">
+      <div class="day-head">
+        <div><h3>👨‍🏫 Расписание преподавателей</h3><p>Выбери преподавателя или найди его по фамилии и инициалам</p></div>
+        <button class="btn sm" id="reloadTeachersBtn">↻ Обновить список</button>
+      </div>
+      <div class="teacher-layout">
+        <div class="teacher-panel">
+          <input class="input" id="teacherSearch" placeholder="Поиск преподавателя…" autocomplete="off">
+          <div class="date-small" id="teacherListStatus" style="margin-top:9px">Загружаем список…</div>
+          <div class="teacher-list" id="teacherList"></div>
+        </div>
+        <div class="teacher-results" id="teacherSchedule">
+          <div class="empty">Выбери преподавателя, чтобы открыть его расписание</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer class="footer">
-    Расписание группы ИС-2.1-25 · Офлайн расписание· Нажми <span class="kbd">Ctrl K</span> для быстрых команд
+    Расписание группы ИС-2.1-25 · Cloudflare Worker + Офлайн-кэш · Нажми <span class="kbd">Ctrl K</span> для быстрых команд
   </footer>
 </div>
 
@@ -1099,6 +1136,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   <button class="m-nav-btn" data-view="bells"><span>🔔</span><span>Звонки</span></button>
   <button class="m-nav-btn" data-view="durak"><span>🃏</span><span>Дурак</span></button>
   <button class="m-nav-btn" data-view="snake"><span>🐍</span><span>Змейка</span></button>
+  <button class="m-nav-btn" data-view="teachers"><span>👨‍🏫</span><span>Преподы</span></button>
 </nav>
 
 <!-- MODAL: PAIR DETAIL (NOTE + ATTENDANCE + QUICK HW) -->
@@ -1307,6 +1345,10 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   }, store.get("is2125-settings", {}));
 
   let schedule = [];
+  let teachers = [];
+  let selectedTeacher = "";
+  let teacherSearchQuery = "";
+  let teacherRequestId = 0;
   let selectedDate = null;
   let lastUpdated = null;
   let activeView = "schedule";
@@ -1440,7 +1482,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
           const n = parseInt(c[0], 10);
           if (!n || n > 12) return;
           const info = parseSubject(c[2]), num = Math.ceil(n / 2);
-          if (!mapPairs.has(num)) mapPairs.set(num, { ...info, nums: [] });
+          if (!mapPairs.has(num)) mapPairs.set(num, { ...info, group: c[1] || "", nums: [] });
           const p = mapPairs.get(num);
           p.nums.push(n);
           if (p.subject === "Занятие" && info.subject !== "Занятие") p.subject = info.subject;
@@ -1552,6 +1594,65 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       $("loader").classList.add("hidden");
     }
   }
+
+  /* Teacher directory and schedules */
+  function renderTeacherList() {
+    const list = $("teacherList");
+    const q = teacherSearchQuery.trim().toLocaleLowerCase("ru-RU");
+    const filtered = teachers.filter(name => name.toLocaleLowerCase("ru-RU").includes(q));
+    list.innerHTML = filtered.length ? filtered.map(name => `<button type="button" class="teacher-item ${name === selectedTeacher ? "active" : ""}" data-teacher="${esc(name)}">${esc(name)}</button>`).join("") : `<div class="empty" style="grid-column:1/-1">Ничего не найдено</div>`;
+    list.querySelectorAll("[data-teacher]").forEach(btn => btn.addEventListener("click", () => openTeacher(btn.dataset.teacher)));
+    $("teacherListStatus").textContent = teachers.length ? `Найдено: ${filtered.length} из ${teachers.length}` : "Список пока не загружен";
+  }
+
+  async function loadTeachers() {
+    $("teacherListStatus").textContent = "Загружаем преподавателей…";
+    try {
+      const res = await fetch("https://schedule-teachers-test.volshebnikeldar3.workers.dev/teachers", {cache:"no-store"});
+      if (!res.ok) throw new Error("Ошибка загрузки: " + res.status);
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.teachers) || !data.teachers.length) throw new Error("Источник не вернул список преподавателей");
+      teachers = data.teachers;
+      renderTeacherList();
+      if (selectedTeacher && teachers.includes(selectedTeacher)) renderTeacherList();
+    } catch (e) {
+      $("teacherListStatus").textContent = e.message;
+      toast("Не удалось загрузить список преподавателей");
+    }
+  }
+
+  function renderTeacherSchedule(data, teacher) {
+    const root = $("teacherSchedule");
+    if (!data.length) {
+      root.innerHTML = `<div class="empty">Для ${esc(teacher)} расписание не распознано. Попробуй обновить страницу позже.</div>`;
+      return;
+    }
+    root.innerHTML = `<div class="day-head" style="margin-bottom:2px"><div><h3>${esc(teacher)}</h3><p>Расписание из Infor103 · ${data.reduce((n,d)=>n+d.pairs.length,0)} пар</p></div></div>` + data.map(day => `
+      <section class="teacher-day"><h3>${esc(DAY_NAMES[day.dow])} · ${esc(fmtDate(day.date))}</h3>
+        ${day.pairs.map(pair => `<div class="teacher-class"><div class="teacher-class-time">${esc(pair.time || (pair.number + " пара"))}</div><div><div class="teacher-class-title">${esc(pair.subject)}</div><div class="teacher-class-meta">${pair.group ? "Группа: " + esc(pair.group) + " · " : ""}${pair.room ? "Кабинет: " + esc(pair.room) : ""}</div></div></div>`).join("")}
+      </section>`).join("");
+  }
+
+  async function openTeacher(name) {
+    selectedTeacher = name;
+    renderTeacherList();
+    const requestId = ++teacherRequestId;
+    $("teacherSchedule").innerHTML = `<div class="empty">Загружаем расписание ${esc(name)}…</div>`;
+    try {
+      const url = "https://schedule-teachers-test.volshebnikeldar3.workers.dev/?teacher=" + encodeURIComponent(name);
+      const res = await fetch(url, {cache:"no-store"});
+      if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
+      const html = await res.text();
+      const data = parseHtml(html);
+      if (requestId !== teacherRequestId) return;
+      renderTeacherSchedule(data, name);
+    } catch (e) {
+      if (requestId === teacherRequestId) $("teacherSchedule").innerHTML = `<div class="empty">Не удалось загрузить расписание: ${esc(e.message)}</div>`;
+    }
+  }
+
+  $("teacherSearch").addEventListener("input", e => { teacherSearchQuery = e.target.value; renderTeacherList(); });
+  $("reloadTeachersBtn").addEventListener("click", loadTeachers);
 
   /* Demo Data Generator */
   function loadDemoData() {
@@ -2024,7 +2125,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   /* View Switching */
   function switchView(view) {
     activeView = view;
-    ["schedule","week","homework","analytics","bells","favorites","durak","snake"].forEach(v => {
+    ["schedule","week","homework","analytics","bells","favorites","durak","snake","teachers"].forEach(v => {
       $(v + "View").classList.toggle("view-hidden", v !== view);
     });
     document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
@@ -2213,7 +2314,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   });
 
   /* Quick Filters & Navigation */
-  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => switchView(b.dataset.view));
+  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { switchView(b.dataset.view); if (b.dataset.view === "teachers" && !teachers.length) loadTeachers(); });
   document.querySelectorAll("[data-filter]").forEach(b => {
     b.onclick = () => {
       quickFilter = b.dataset.filter;
@@ -2476,6 +2577,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     { label:"★ Открыть: Избранное", run:() => switchView("favorites") },
     { label:"🃏 Открыть: Дурак онлайн", run:() => switchView("durak") },
     { label:"🐍 Открыть: Змейка", run:() => switchView("snake") },
+    { label:"👨‍🏫 Открыть: Преподаватели", run:() => { switchView("teachers"); if (!teachers.length) loadTeachers(); } },
     { label:"↻ Обновить расписание", run:() => loadSchedule(false) },
     { label:"⏱ Открыть учебный таймер Pomodoro", run:() => openModal("pomoModal") },
     { label:"⇩ Экспорт в календарь (.ics)", run:exportCalendar },
@@ -2512,8 +2614,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     else if (e.key === "ArrowRight") shiftDay(1);
     else if (e.key.toLowerCase() === "t") $("todayBtn").click();
     else if (e.key.toLowerCase() === "r") loadSchedule(false);
-    else if (e.key >= "1" && e.key <= "8") {
-      switchView(["schedule","week","homework","analytics","bells","favorites","durak","snake"][Number(e.key) - 1]);
+    else if (e.key >= "1" && e.key <= "9") {
+      switchView(["schedule","week","homework","analytics","bells","favorites","durak","snake","teachers"][Number(e.key) - 1]);
     }
   });
 
