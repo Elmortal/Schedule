@@ -58,8 +58,13 @@ export default {
     if (!ROOM_RE.test(room)) return new Response("Invalid room code", { status: 400 });
 
     const id = env.DURAK_ROOMS.idFromName(room);
-    return env.DURAK_ROOMS.get(id).fetch(request, {
-      headers: { "x-room-name": room, "x-player-name": name }
+
+const headers = new Headers(request.headers);
+headers.set("x-room-name", room);
+headers.set("x-player-name", name);
+
+return env.DURAK_ROOMS.get(id).fetch(request, {
+  headers
     });
   }
 };
