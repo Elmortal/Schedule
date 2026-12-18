@@ -1,1 +1,21 @@
 
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "schedule-durak",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-18",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DURAK_ROOMS",
+        "class_name": "DurakRoom"
+      }
+    ]
+  },
+  "exports": {
+    "DurakRoom": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  }
+}
