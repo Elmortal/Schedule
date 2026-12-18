@@ -67,6 +67,16 @@ export default {
       return Response.json({ status: "online", service: "schedule-durak" });
     }
 
+    if (url.pathname === "/chat-media") {
+      const channel = (url.searchParams.get("channel") || "GENERAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "GENERAL";
+      const mediaId = (url.searchParams.get("id") || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+      if (!mediaId) return new Response("Missing media id", { status: 400 });
+      const id = env.DURAK_ROOMS.idFromName("CHAT:" + channel);
+      const headers = new Headers(request.headers);
+      headers.set("x-chat-media-id", mediaId);
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers });
+    }
+
     if (url.pathname === "/chat") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return new Response("WebSocket upgrade required", { status: 426 });
@@ -148,6 +158,10 @@ export class DurakRoom extends DurableObject {
   }
 
   async fetch(request) {
+    if (request.headers.get("x-chat-media-id")) {
+      return this.handleChatMediaFetch(request);
+    }
+
     if (request.headers.get("x-chat-mode") === "1") {
       return this.handleChatFetch(request);
     }
@@ -786,6 +800,71 @@ export class DurakRoom extends DurableObject {
     }
   }
 
+  async loadChatHistory() {
+    if (Array.isArray(this.chatMessages)) return;
+    this.chatMessages = (await this.ctx.storage.get("chat_messages")) || [];
+  }
+
+  async saveChatMedia(mediaId, dataStr) {
+    const CHUNK = 90000;
+    const count = Math.ceil(dataStr.length / CHUNK);
+    const entries = {};
+    entries[`media:${mediaId}:n`] = count;
+    for (let i = 0; i < count; i++) {
+      entries[`media:${mediaId}:${i}`] = dataStr.slice(i * CHUNK, (i + 1) * CHUNK);
+    }
+    await this.ctx.storage.put(entries);
+  }
+
+  async deleteChatMedia(mediaId) {
+    if (!mediaId) return;
+    const count = (await this.ctx.storage.get(`media:${mediaId}:n`)) || 0;
+    const keys = [`media:${mediaId}:n`];
+    for (let i = 0; i < count; i++) keys.push(`media:${mediaId}:${i}`);
+    await this.ctx.storage.delete(keys);
+  }
+
+  async handleChatMediaFetch(request) {
+    const mediaId = request.headers.get("x-chat-media-id");
+    const count = (await this.ctx.storage.get(`media:${mediaId}:n`)) || 0;
+    if (!count) {
+      return new Response("Not found", { status: 404, headers: { "Access-Control-Allow-Origin": "*" } });
+    }
+
+    const keys = [];
+    for (let i = 0; i < count; i++) keys.push(`media:${mediaId}:${i}`);
+    const map = await this.ctx.storage.get(keys);
+    let dataUrl = "";
+    for (let i = 0; i < count; i++) {
+      const part = map.get(`media:${mediaId}:${i}`);
+      if (typeof part === "string") dataUrl += part;
+    }
+
+    const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (!match) {
+      return new Response("Corrupt media", { status: 500, headers: { "Access-Control-Allow-Origin": "*" } });
+    }
+
+    const mime = match[1];
+    const binStr = atob(match[2]);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        "Content-Type": mime,
+        "Content-Length": String(bytes.byteLength),
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+
+  async persistChatMessages() {
+    await this.ctx.storage.put("chat_messages", this.chatMessages || []);
+  }
+
   async handleChatFetch(request) {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -794,9 +873,7 @@ export class DurakRoom extends DurableObject {
 
     server.accept();
 
-    if (!Array.isArray(this.chatMessages)) {
-      this.chatMessages = (await this.ctx.storage.get("chat_messages")) || [];
-    }
+    await this.loadChatHistory();
 
     const clientId = crypto.randomUUID();
     const user = { id: clientId, name, socket: server, lastMsgAt: 0 };
@@ -887,16 +964,48 @@ export class DurakRoom extends DurableObject {
         return this.sendChatTo(clientId, { type: "chat_error", message: "Слишком часто — подожди секунду" });
       }
       const text = String(msg.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
-      if (!text) return;
+
+      let media = null;
+      if (msg.media && typeof msg.media === "object") {
+        const kind = String(msg.media.kind || "");
+        if (kind === "sticker") {
+          const sticker = String(msg.media.sticker || "").slice(0, 12);
+          const label = String(msg.media.label || "").slice(0, 30);
+          if (sticker) media = { kind: "sticker", sticker, label };
+        } else if (kind === "image" || kind === "audio" || kind === "video") {
+          const data = String(msg.media.data || "");
+          const validPrefix =
+            (kind === "image" && data.startsWith("data:image/")) ||
+            (kind === "audio" && data.startsWith("data:audio/")) ||
+            (kind === "video" && data.startsWith("data:video/"));
+          if (!validPrefix) {
+            return this.sendChatTo(clientId, { type: "chat_error", message: "Неподдерживаемый формат медиа" });
+          }
+          if (data.length > 850000) {
+            return this.sendChatTo(clientId, { type: "chat_error", message: "Файл слишком большой (макс. ~600 КБ)" });
+          }
+          const mediaId = crypto.randomUUID();
+          await this.saveChatMedia(mediaId, data);
+          // Store and broadcast only lightweight metadata; binary is served via /chat-media
+          media = {
+            kind,
+            mediaId,
+            duration: Number(msg.media.duration) || 0,
+            name: String(msg.media.name || "").slice(0, 60)
+          };
+        }
+      }
+
+      if (!text && !media) return;
 
       user.lastMsgAt = now;
 
       let replyTo = null;
-      if (msg.replyTo && typeof msg.replyTo === "object" && msg.replyTo.text) {
+      if (msg.replyTo && typeof msg.replyTo === "object" && (msg.replyTo.text || msg.replyTo.name)) {
         replyTo = {
           id: String(msg.replyTo.id || "").slice(0, 40),
           name: String(msg.replyTo.name || "").slice(0, 20),
-          text: String(msg.replyTo.text || "").slice(0, 90)
+          text: String(msg.replyTo.text || "Медиа").slice(0, 90)
         };
       }
 
@@ -905,17 +1014,21 @@ export class DurakRoom extends DurableObject {
         clientId,
         name: user.name,
         text,
+        media,
         ts: now,
         replyTo
       };
 
-      if (!Array.isArray(this.chatMessages)) this.chatMessages = [];
+      await this.loadChatHistory();
       this.chatMessages.push(item);
-      if (this.chatMessages.length > 100) {
-        this.chatMessages = this.chatMessages.slice(-100);
+      while (this.chatMessages.length > 60) {
+        const removed = this.chatMessages.shift();
+        if (removed?.media?.mediaId) {
+          await this.deleteChatMedia(removed.media.mediaId);
+        }
       }
 
-      await this.ctx.storage.put("chat_messages", this.chatMessages);
+      await this.persistChatMessages();
       this.broadcastChat({ type: "chat_msg", message: item });
     }
   }
