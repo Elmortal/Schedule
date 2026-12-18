@@ -67,6 +67,24 @@ export default {
       return Response.json({ status: "online", service: "schedule-durak" });
     }
 
+    if (url.pathname === "/admin-verify") {
+      const cors = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      const adminKey = String(env.ADMIN_KEY || "").trim();
+      if (!adminKey) {
+        return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере (wrangler secret put ADMIN_KEY)" }, { status: 503, headers: cors });
+      }
+      const provided = String(request.headers.get("x-admin-key") || "").trim();
+      if (!provided || provided !== adminKey) {
+        return Response.json({ ok: false, error: "Неверный админ-ключ" }, { status: 403, headers: cors });
+      }
+      return Response.json({ ok: true }, { status: 200, headers: cors });
+    }
+
     if (url.pathname === "/chat-media") {
       const channel = (url.searchParams.get("channel") || "GENERAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "GENERAL";
       const mediaId = (url.searchParams.get("id") || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
@@ -876,7 +894,7 @@ export class DurakRoom extends DurableObject {
     await this.loadChatHistory();
 
     const clientId = crypto.randomUUID();
-    const user = { id: clientId, name, socket: server, lastMsgAt: 0 };
+    const user = { id: clientId, name, socket: server, lastMsgAt: 0, isAdmin: false };
     this.chatClients.set(clientId, user);
 
     server.addEventListener("message", event => {
@@ -955,6 +973,53 @@ export class DurakRoom extends DurableObject {
 
     if (msg.type === "chat_typing") {
       this.broadcastChat({ type: "chat_typing", clientId, name: user.name }, clientId);
+      return;
+    }
+
+    if (msg.type === "chat_auth") {
+      const adminKey = String(this.env.ADMIN_KEY || "").trim();
+      if (!adminKey) {
+        return this.sendChatTo(clientId, { type: "chat_error", message: "ADMIN_KEY не настроен на сервере" });
+      }
+      if (String(msg.key || "").trim() === adminKey) {
+        user.isAdmin = true;
+        return this.sendChatTo(clientId, { type: "chat_auth_ok", isAdmin: true });
+      }
+      user.isAdmin = false;
+      return this.sendChatTo(clientId, { type: "chat_error", message: "Неверный админ-ключ" });
+    }
+
+    if (msg.type === "chat_delete") {
+      if (!user.isAdmin) {
+        return this.sendChatTo(clientId, { type: "chat_error", message: "Нет прав администратора" });
+      }
+      const targetId = String(msg.id || "").trim();
+      if (!targetId) return;
+      await this.loadChatHistory();
+      const idx = this.chatMessages.findIndex(m => m.id === targetId);
+      if (idx === -1) return;
+      const [removed] = this.chatMessages.splice(idx, 1);
+      if (removed?.media?.mediaId) {
+        await this.deleteChatMedia(removed.media.mediaId);
+      }
+      await this.persistChatMessages();
+      this.broadcastChat({ type: "chat_deleted", id: targetId });
+      return;
+    }
+
+    if (msg.type === "chat_clear") {
+      if (!user.isAdmin) {
+        return this.sendChatTo(clientId, { type: "chat_error", message: "Нет прав администратора" });
+      }
+      await this.loadChatHistory();
+      for (const m of this.chatMessages) {
+        if (m?.media?.mediaId) {
+          await this.deleteChatMedia(m.media.mediaId);
+        }
+      }
+      this.chatMessages = [];
+      await this.persistChatMessages();
+      this.broadcastChat({ type: "chat_cleared" });
       return;
     }
 
