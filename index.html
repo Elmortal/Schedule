@@ -614,6 +614,20 @@ a{color:var(--accent)}
   .pair{break-inside:avoid;margin-bottom:8px}
   .meta-pill,.day-head p,.date-label{color:#333!important;border-color:#ccc!important}
 }
+
+/* Custom themes, wallpapers and online Durak */
+body.custom-wallpaper{background-image:linear-gradient(rgba(7,10,20,var(--wall-dim,.45)),rgba(7,10,20,var(--wall-dim,.45))),var(--wallpaper);background-size:cover;background-position:center;background-attachment:fixed}
+body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16px);background:rgba(20,25,42,var(--glass-alpha,.88))}
+.durak-lobby{max-width:760px}
+.durak-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
+.durak-table{min-height:180px;border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(20,120,90,.10);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.durak-hand{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:18px 4px 8px}
+.durak-card{width:54px;height:78px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#111827;font-weight:800;font-size:17px;box-shadow:0 4px 10px #0003;cursor:pointer}
+.durak-card.red{color:#dc2626}.durak-card.selected{transform:translateY(-9px);outline:3px solid var(--accent,#8b8cf7)}
+.durak-pair{display:flex;gap:5px;padding:8px;border:1px dashed var(--line);border-radius:12px}
+.durak-trump{padding:8px 12px;border-radius:12px;background:var(--surface2);font-weight:700}
+.durak-player{padding:7px 10px;border-radius:10px;background:var(--surface2);font-size:13px}
+
 </style>
 </head>
 <body>
@@ -871,6 +885,37 @@ a{color:var(--accent)}
     </div>
   </section>
 
+
+  <!-- VIEW 7: ONLINE DURAK -->
+  <section id="durakView" class="view-hidden">
+    <div class="card day-card">
+      <div class="day-head">
+        <div><h3>🃏 Дурак онлайн</h3><p>Создай комнату и играй с одногруппниками по коду</p></div>
+        <span class="count" id="durakStatus">Не подключён</span>
+      </div>
+      <div class="durak-lobby" id="durakLobby">
+        <div class="setting-row"><div><b>Твоё имя</b><small>Показывается участникам комнаты</small></div><input class="input" id="durakName" maxlength="18" placeholder="Например, Эльдар"></div>
+        <div class="setting-row"><div><b>Код комнаты</b><small>Оставь пустым, чтобы создать новую</small></div><input class="input" id="durakRoom" maxlength="8" placeholder="Например, A7K2Q"></div>
+        <div class="setting-row"><div><b>Правила</b><small>36 карт · подкидной дурак</small></div><span class="count">2–6 игроков</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn primary" id="durakJoin">Создать / войти</button>
+          <button class="btn" id="durakCopyRoom" disabled>Скопировать код</button>
+          <button class="btn" id="durakLeave" disabled>Выйти</button>
+        </div>
+        <p class="date-small" id="durakHint" style="margin-top:12px">Для сетевой игры Worker должен быть обновлён кодом из файла durak-worker.js, а Durable Object — привязан в Cloudflare</p>
+      </div>
+      <div id="durakGame" hidden>
+        <div class="durak-top"><div><b>Комната: <span id="durakRoomCode">—</span></b><div class="date-small" id="durakPlayers">Ожидание игроков…</div></div><div class="durak-trump" id="durakTrump">Козырь: —</div></div>
+        <div class="durak-table" id="durakTable"><div class="date-small">Ожидаем начало игры</div></div>
+        <div class="durak-hand" id="durakHand"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn primary" id="durakAction">Взять карты</button>
+          <button class="btn" id="durakPass">Бито / закончить ход</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer class="footer">
     Расписание группы ИС-2.1-25 · Cloudflare Worker + Офлайн-кэш · Нажми <span class="kbd">Ctrl K</span> для быстрых команд
   </footer>
@@ -883,6 +928,7 @@ a{color:var(--accent)}
   <button class="m-nav-btn" data-view="homework"><span>📝</span><span>ДЗ</span></button>
   <button class="m-nav-btn" data-view="analytics"><span>📊</span><span>Статы</span></button>
   <button class="m-nav-btn" data-view="bells"><span>🔔</span><span>Звонки</span></button>
+  <button class="m-nav-btn" data-view="durak"><span>🃏</span><span>Дурак</span></button>
 </nav>
 
 <!-- MODAL: PAIR DETAIL (NOTE + ATTENDANCE + QUICK HW) -->
@@ -947,6 +993,22 @@ a{color:var(--accent)}
         <button class="theme-opt" data-set-theme="amoled"><i class="swatch" style="background:#000;border:1px solid #666"></i>AMOLED</button>
         <button class="theme-opt" data-set-theme="light"><i class="swatch" style="background:#fff;border:1px solid #94a3b8"></i>Светлая</button>
       </div>
+    </div>
+
+
+    <div class="custom-theme-panel" style="margin:16px 0;padding:14px;border:1px solid var(--line);border-radius:16px">
+      <div class="tiny-label">Своя тема и обои</div>
+      <div class="setting-row"><div><b>Цвет акцента</b><small>Кнопки, выделения и элементы интерфейса</small></div><input type="color" id="customAccent" value="#8b8cf7"></div>
+      <div class="setting-row"><div><b>Цвет фона</b><small>Основной фон страницы</small></div><input type="color" id="customBg" value="#101322"></div>
+      <div class="setting-row"><div><b>Прозрачность карточек</b><small>Степень прозрачности панелей</small></div><input type="range" id="customGlass" min="55" max="100" value="88" style="max-width:130px"></div>
+      <div class="setting-row"><div><b>Затемнение обоев</b><small>Чтобы текст оставался читаемым</small></div><input type="range" id="wallDim" min="0" max="85" value="45" style="max-width:130px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn sm" id="applyCustomTheme">Применить свою тему</button>
+        <label class="btn sm" style="cursor:pointer">Загрузить обои<input id="wallpaperInput" type="file" accept="image/*" hidden></label>
+        <button class="btn sm" id="removeWallpaper">Убрать обои</button>
+        <button class="btn sm" id="saveCustomTheme">Сохранить тему</button>
+      </div>
+      <div class="date-small" id="customThemeHint" style="margin-top:8px">Обои хранятся локально в браузере на этом устройстве</div>
     </div>
 
     <div class="setting-row">
@@ -1792,7 +1854,7 @@ a{color:var(--accent)}
   /* View Switching */
   function switchView(view) {
     activeView = view;
-    ["schedule","week","homework","analytics","bells","favorites"].forEach(v => {
+    ["schedule","week","homework","analytics","bells","favorites","durak"].forEach(v => {
       $(v + "View").classList.toggle("view-hidden", v !== view);
     });
     document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
@@ -2279,7 +2341,7 @@ a{color:var(--accent)}
     else if (e.key.toLowerCase() === "t") $("todayBtn").click();
     else if (e.key.toLowerCase() === "r") loadSchedule(false);
     else if (e.key >= "1" && e.key <= "6") {
-      switchView(["schedule","week","homework","analytics","bells","favorites"][Number(e.key) - 1]);
+      switchView(["schedule","week","homework","analytics","bells","favorites","durak"][Number(e.key) - 1]);
     }
   });
 
@@ -2293,6 +2355,101 @@ a{color:var(--accent)}
   updateLiveWidgets();
   setInterval(updateLiveWidgets, 1000);
   setInterval(checkReminders, 30000);
+
+  /* User themes and wallpapers */
+  const CUSTOM_THEME_KEY = "is2125-custom-theme";
+  function applyUserTheme() {
+    try {
+      const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
+      if (t.accent) document.documentElement.style.setProperty("--accent", t.accent);
+      if (t.bg) document.documentElement.style.setProperty("--bg", t.bg);
+      if (t.glass) document.documentElement.style.setProperty("--glass-alpha", (Number(t.glass)/100).toFixed(2));
+      if (t.wallpaper) {
+        document.body.classList.add("custom-wallpaper");
+        document.body.style.setProperty("--wallpaper", `url("${t.wallpaper}")`);
+        document.body.style.setProperty("--wall-dim", (Number(t.dim ?? 45)/100).toFixed(2));
+      } else document.body.classList.remove("custom-wallpaper");
+    } catch {}
+  }
+  applyUserTheme();
+  $("applyCustomTheme").onclick = () => {
+    const t = {accent:$("customAccent").value,bg:$("customBg").value,glass:$("customGlass").value,dim:$("wallDim").value};
+    localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t)); applyUserTheme(); toast("Своя тема применена");
+  };
+  $("saveCustomTheme").onclick = () => {
+    const t = {accent:$("customAccent").value,bg:$("customBg").value,glass:$("customGlass").value,dim:$("wallDim").value};
+    localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t)); applyUserTheme(); toast("Настройки темы сохранены");
+  };
+  $("wallpaperInput").onchange = e => {
+    const file=e.target.files?.[0]; if(!file) return;
+    if(!file.type.startsWith("image/")) { toast("Выбери изображение"); return; }
+    if(file.size > 5*1024*1024) { toast("Изображение должно быть меньше 5 МБ"); e.target.value=""; return; }
+    const reader=new FileReader();
+    reader.onload=()=>{try{
+      const t=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}");
+      t.wallpaper=reader.result; t.dim=$("wallDim").value;
+      localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(t)); applyUserTheme();
+      $("customThemeHint").textContent="Обои установлены"; toast("Обои применены");
+    }catch{toast("Не удалось сохранить обои — возможно, закончилось место браузера");}};
+    reader.readAsDataURL(file); e.target.value="";
+  };
+  $("removeWallpaper").onclick=()=>{
+    const t=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}"); delete t.wallpaper;
+    localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(t)); applyUserTheme(); toast("Обои убраны");
+  };
+  $("wallDim").oninput=()=>{document.body.style.setProperty("--wall-dim",(Number($("wallDim").value)/100).toFixed(2));};
+
+  /* Online Durak client — connects to the existing Cloudflare Worker deployment */
+  const DURAK_WS_ENDPOINT = localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws";
+  let durakSocket=null, durakState=null, durakSelected=new Set(), durakToken="";
+  const durakSend=(type,data={})=>{if(durakSocket?.readyState===WebSocket.OPEN)durakSocket.send(JSON.stringify({type,...data}));};
+  function durakRender(s){
+    durakState=s; $("durakStatus").textContent=s.status==="playing"?"Игра идёт":s.status==="waiting"?"Ожидание":"Подключён";
+    $("durakRoomCode").textContent=s.room; $("durakPlayers").textContent=(s.players||[]).map(p=>`${p.name}${p.id===s.turn?" · ход":""} (${p.count})`).join(" · ");
+    $("durakTrump").textContent="Козырь: "+(s.trump||"—");
+    $("durakTable").innerHTML=(s.table||[]).map(pair=>`<div class="durak-pair"><span class="durak-card ${"♥♦".includes(pair.attack?.suit)?"red":""}">${pair.attack?.rank||""}${pair.attack?.suit||""}</span>${pair.defense?`<span class="durak-card ${"♥♦".includes(pair.defense.suit)?"red":""}">${pair.defense.rank}${pair.defense.suit}</span>`:""}</div>`).join("")||'<div class="date-small">Стол пуст — можно атаковать</div>';
+    const me=s.hand||[];
+    $("durakHand").innerHTML=me.map((c,i)=>`<button class="durak-card ${"♥♦".includes(c.suit)?"red":""} ${durakSelected.has(c.id)?"selected":""}" data-card="${c.id}">${c.rank}${c.suit}</button>`).join("");
+    $("durakHand").querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>{const id=b.dataset.card;durakSelected.has(id)?durakSelected.delete(id):durakSelected.add(id);durakRender(s);});
+    $("durakAction").textContent=s.status==="waiting"?"Начать игру":(s.table?.some(p=>p.attack&&!p.defense)?"Защититься":"Атаковать");
+    $("durakGame").hidden=false; $("durakLobby").style.display="none"; $("durakCopyRoom").disabled=false; $("durakLeave").disabled=false;
+  }
+  $("durakJoin").onclick=()=>{
+    const name=$("durakName").value.trim().slice(0,18)||"Игрок";
+    const room=$("durakRoom").value.trim().toUpperCase() || Math.random().toString(36).slice(2,7).toUpperCase();
+    $("durakRoom").value=room;
+    const endpoint=localStorage.getItem("is2125-durak-endpoint-v2")||DURAK_WS_ENDPOINT;
+    if(!endpoint){toast("Нужен адрес Worker для сетевой игры");return;}
+    localStorage.setItem("is2125-durak-endpoint-v2",endpoint);
+    try{
+      const url=new URL(endpoint); url.searchParams.set("room",room||"new"); url.searchParams.set("name",name);
+      durakSocket=new WebSocket(url);
+      $("durakHint").textContent="Подключаемся…";
+      durakSocket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+        if(m.type==="welcome"){durakToken=m.token||""; $("durakRoom").value=m.state.room;durakRender(m.state);}
+        if(m.type==="state")durakRender(m.state);
+        if(m.type==="error"){$("durakHint").textContent=m.message;toast(m.message);}
+      };
+      durakSocket.onopen=()=>{$("durakHint").textContent="Соединение установлено";};
+      durakSocket.onclose=()=>{$("durakStatus").textContent="Отключён";$("durakHint").textContent="Соединение закрыто — можно подключиться повторно";};
+      durakSocket.onerror=()=>{$("durakHint").textContent="Ошибка соединения с игровым сервером";};
+    }catch(e){toast("Некорректный адрес Worker");}
+  };
+  $("durakCopyRoom").onclick=()=>{const c=$("durakRoomCode").textContent;navigator.clipboard?.writeText(c);toast("Код комнаты скопирован");};
+  $("durakLeave").onclick=()=>{durakSocket?.close();durakSocket=null;$("durakGame").hidden=true;$("durakLobby").style.display="";$("durakStatus").textContent="Не подключён";};
+  $("durakAction").onclick=()=>{
+    if(!durakState)return;
+    if(durakState.status==="waiting"){
+      durakSend("start");
+      return;
+    }
+    const ids=[...durakSelected];
+    if(!ids.length){toast("Сначала выбери карту");return;}
+    durakSend("play",{cards:ids});
+    durakSelected.clear();
+  };
+  $("durakPass").onclick=()=>durakSend("pass");
+
 })();
 </script>
 </body>
