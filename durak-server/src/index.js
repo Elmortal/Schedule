@@ -337,23 +337,40 @@ return new Response(null, {
     for (const [id] of this.sockets) this.sendTo(id, payload);
   }
 
-  sendState() {
-    for (const player of this.state.players) {
-      this.sendTo(player.id, {
-        type: "state",
-        state: {
-          room: this.state.room,
-          phase: this.state.phase,
-          players: this.state.players.map(p => safePlayer(p, player.id)),
-          trump: this.state.trump,
-          deckCount: this.state.deck.length,
-          table: this.state.table,
-          attackerId: this.state.players[this.state.attackerIndex]?.id || null,
-          defenderId: this.state.players[this.state.defenderIndex]?.id || null,
-          attackLimit: this.state.attackLimit,
-          winnerId: this.state.winner || null
-        }
-      });
-    }
+  getClientState(playerId) {
+  const attackerId =
+    this.state.players[this.state.attackerIndex]?.id || null;
+
+  return {
+    room: this.state.room,
+    phase: this.state.phase,
+    status: this.state.phase,
+
+    players: this.state.players.map(p => safePlayer(p, playerId)),
+
+    hand: this.state.players.find(p => p.id === playerId)?.hand || [],
+
+    trump: this.state.trump,
+    deckCount: this.state.deck.length,
+    table: this.state.table,
+
+    attackerId,
+    defenderId:
+      this.state.players[this.state.defenderIndex]?.id || null,
+
+    turn: attackerId,
+
+    attackLimit: this.state.attackLimit,
+    winnerId: this.state.winner || null
+  };
+}
+
+sendState() {
+  for (const player of this.state.players) {
+    this.sendTo(player.id, {
+      type: "state",
+      state: this.getClientState(player.id)
+    });
   }
+}
 }
