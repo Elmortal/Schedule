@@ -945,6 +945,15 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
 .chat-tool-btn{width:34px;height:32px;padding:0;border-radius:9px;flex-shrink:0;font-size:15px}
 .chat-tool-btn.recording{background:color-mix(in srgb,var(--red) 22%,transparent);border-color:var(--red);color:var(--red)}
 
+
+/* Private Admin Mode */
+.chat-del-trigger{display:none;border:0;background:transparent;color:var(--red);font-size:11px;padding:0 4px;font-weight:700}
+.chat-del-trigger:hover{text-decoration:underline}
+body.is-admin .chat-del-trigger{display:inline-block}
+.adm-section{padding:12px 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);margin-bottom:12px}
+.adm-section h4{margin:0 0 9px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.adm-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:750;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint);border:1px solid color-mix(in srgb,var(--mint) 40%,transparent);margin-bottom:12px}
+
 </style>
 </head>
 <body>
@@ -1936,6 +1945,70 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
     </div>
     <input class="input" id="cmdInput" placeholder="Введи команду, вкладку, тему или предмет…">
     <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
+<!-- MODAL: PRIVATE ADMIN PANEL -->
+<div class="modal-backdrop" id="adminModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <h3>🔐 Панель администратора</h3>
+      <button class="iconbtn" data-close="adminModal">✕</button>
+    </div>
+
+    <div id="adminLoginBox">
+      <div class="date-small" style="margin-bottom:10px">Доступ только по секретному ключу сервера (<code>ADMIN_KEY</code>).</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input type="password" class="input" id="adminKeyInput" placeholder="Введи админ-ключ…" autocomplete="current-password">
+        <button type="button" class="btn primary" id="adminLoginBtn">Войти</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer">
+        <input type="checkbox" id="adminRemember" checked> Запомнить на этом устройстве
+      </label>
+      <div class="date-small" id="adminAuthErr" style="color:var(--red);margin-top:8px"></div>
+    </div>
+
+    <div id="adminPanelBody" class="hidden">
+      <div class="adm-badge">● Режим администратора активен</div>
+
+      <div class="adm-section">
+        <h4>💬 Модерация чата</h4>
+        <div class="date-small" style="margin-bottom:10px">Под каждым сообщением в чате теперь есть кнопка <b>🗑 Удалить</b> для точечного удаления у всех.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn sm danger" id="admClearChatBtn">🗑 Очистить текущий канал</button>
+          <button type="button" class="btn sm" id="admOpenChatBtn">💬 Перейти в чат</button>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <h4>🎓 Даты окончания семестров</h4>
+        <div class="setting-row" style="padding:7px 0">
+          <span>Этот семестр до:</span>
+          <input type="date" class="input" id="admSem1" style="width:155px;padding:6px 8px">
+        </div>
+        <div class="setting-row" style="padding:7px 0">
+          <span>Следующий до:</span>
+          <input type="date" class="input" id="admSem2" style="width:155px;padding:6px 8px">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" class="btn sm primary" id="admSaveSemBtn" style="flex:1">Сохранить даты</button>
+          <button type="button" class="btn sm" id="admClearSem2Btn">Сбросить 2-й</button>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <h4>🛠 Инструменты и данные</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn sm" id="admBackupBtn">⇩ Бэкап JSON</button>
+          <label class="btn sm" style="cursor:pointer">⇧ Восстановить JSON<input type="file" id="admRestoreInput" accept=".json" hidden></label>
+          <button type="button" class="btn sm" id="admDemoBtn">✨ Демо-режим</button>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:12px">
+        <button type="button" class="btn sm danger" id="admLogoutBtn">Выйти из админки</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -5507,6 +5580,13 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
       renderCountdowns();
     };
 
+    window._getSemCfg = () => ({ ...semCfg });
+    window._setSemCfg = (s1, s2) => {
+      if (s1) semCfg.sem1 = s1;
+      semCfg.sem2 = s2 || "";
+      store.set(SEM_KEY, semCfg);
+      renderCountdowns();
+    };
     renderCountdowns();
     setInterval(renderCountdowns, 1000);
   })();
@@ -5636,6 +5716,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
           </div>
           <div class="chat-msg-actions">
             <button type="button" class="chat-reply-trigger" data-reply-id="${esc(m.id)}">↩ Ответить</button>
+            <button type="button" class="chat-del-trigger" data-del-id="${esc(m.id)}" title="Удалить сообщение">🗑 Удалить</button>
           </div>
         </div>`;
     }
@@ -5705,6 +5786,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
         chatSocket.onopen = () => {
           reconnectAttempt = 0;
           setChatConn("В сети");
+          const k = window._getAdminKey?.();
+          if (k) chatSocket.send(JSON.stringify({ type: "chat_auth", key: k }));
         };
 
         chatSocket.onmessage = e => {
@@ -5737,6 +5820,17 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
           } else if (m.type === "chat_typing" && m.clientId !== chatClientId) {
             typingMap.set(m.clientId, { name: m.name || "Кто-то", ts: Date.now() });
             renderTyping();
+          } else if (m.type === "chat_auth_ok") {
+            document.body.classList.add("is-admin");
+          } else if (m.type === "chat_deleted" && m.id) {
+            chatMessages = chatMessages.filter(x => x.id !== m.id);
+            const el = $("chatMessages").querySelector(`[data-mid="${CSS.escape(m.id)}"]`);
+            if (el) el.remove();
+            if (!chatMessages.length) renderMessages(false);
+          } else if (m.type === "chat_cleared") {
+            chatMessages = [];
+            renderMessages(false);
+            toast("Чат очищен администратором");
           } else if (m.type === "chat_error" && m.message) {
             toast(m.message);
           }
@@ -5962,6 +6056,12 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
         }
         return;
       }
+      const delBtn = e.target.closest("[data-del-id]");
+      if (delBtn) {
+        if (!chatSocket || chatSocket.readyState !== WebSocket.OPEN) { toast("Нет соединения с чатом"); return; }
+        chatSocket.send(JSON.stringify({ type: "chat_delete", id: delBtn.dataset.delId }));
+        return;
+      }
       const btn = e.target.closest("[data-reply-id]");
       if (!btn) return;
       const msg = chatMessages.find(m => m.id === btn.dataset.replyId);
@@ -6012,7 +6112,216 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
       }
     };
 
+    window._chatAdminAuth = key => {
+      if (chatSocket?.readyState === WebSocket.OPEN && key) {
+        chatSocket.send(JSON.stringify({ type: "chat_auth", key }));
+      }
+    };
+    window._chatAdminClear = () => {
+      if (!chatSocket || chatSocket.readyState !== WebSocket.OPEN) {
+        connectChat();
+        toast("Подключаемся к чату… Нажми ещё раз через секунду");
+        return;
+      }
+      chatSocket.send(JSON.stringify({ type: "chat_clear" }));
+    };
     setInterval(renderTyping, 1500);
+  })();
+
+
+  /* Private Admin Panel (Secret trigger: 5 clicks on "ИС" logo or Ctrl+Shift+A) */
+  (() => {
+    const ADMIN_KEY_STORAGE = "is2125-admin-key-v1";
+    const verifyUrl = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+      .replace(/^wss:/i, "https:")
+      .replace(/^ws:/i, "http:")
+      .replace(/\/ws(\?.*)?$/, "/admin-verify");
+
+    let activeAdminKey = localStorage.getItem(ADMIN_KEY_STORAGE) || sessionStorage.getItem(ADMIN_KEY_STORAGE) || "";
+    let isVerifiedAdmin = false;
+
+    window._getAdminKey = () => (isVerifiedAdmin ? activeAdminKey : "");
+
+    function syncAdminUI() {
+      document.body.classList.toggle("is-admin", isVerifiedAdmin);
+      $("adminLoginBox").classList.toggle("hidden", isVerifiedAdmin);
+      $("adminPanelBody").classList.toggle("hidden", !isVerifiedAdmin);
+      if (isVerifiedAdmin) {
+        const cfg = window._getSemCfg?.() || {};
+        $("admSem1").value = cfg.sem1 || "";
+        $("admSem2").value = cfg.sem2 || "";
+      }
+    }
+
+    async function verifyKey(key, silent = false) {
+      if (!key) return false;
+      if (!silent) $("adminAuthErr").textContent = "Проверка ключа…";
+      try {
+        const res = await fetch(verifyUrl, {
+          method: "POST",
+          headers: { "x-admin-key": key }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          activeAdminKey = key;
+          isVerifiedAdmin = true;
+          $("adminAuthErr").textContent = "";
+          syncAdminUI();
+          window._chatAdminAuth?.(key);
+          return true;
+        }
+        isVerifiedAdmin = false;
+        if (!silent) $("adminAuthErr").textContent = data.error || "Неверный админ-ключ";
+        return false;
+      } catch {
+        if (!silent) $("adminAuthErr").textContent = "Ошибка связи с сервером проверки";
+        return false;
+      }
+    }
+
+    function openAdminModal() {
+      $("adminAuthErr").textContent = "";
+      syncAdminUI();
+      openModal("adminModal");
+      if (!isVerifiedAdmin) setTimeout(() => $("adminKeyInput").focus(), 40);
+    }
+
+    // Secret trigger 1 (Mobile & PC): Hold "ИС" logo for 2s -> tap clock 3 times within 5s
+    let holdTimer = null, armedUntil = 0, clockTaps = 0;
+    const markEl = document.querySelector(".mark");
+    const clockEl = $("clock");
+    if (markEl && clockEl) {
+      const startHold = () => {
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          armedUntil = Date.now() + 5000;
+          clockTaps = 0;
+          if (navigator.vibrate) navigator.vibrate(25);
+        }, 2000);
+      };
+      const cancelHold = () => { clearTimeout(holdTimer); holdTimer = null; };
+      markEl.addEventListener("pointerdown", startHold);
+      markEl.addEventListener("pointerup", cancelHold);
+      markEl.addEventListener("pointerleave", cancelHold);
+      markEl.addEventListener("pointercancel", cancelHold);
+      markEl.addEventListener("contextmenu", e => e.preventDefault());
+
+      clockEl.addEventListener("click", () => {
+        if (Date.now() > armedUntil) { clockTaps = 0; return; }
+        clockTaps++;
+        if (clockTaps >= 3) {
+          armedUntil = 0;
+          clockTaps = 0;
+          openAdminModal();
+        }
+      });
+    }
+
+    // Secret trigger 2 (PC): Ctrl + Alt + Shift + P
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.altKey && e.shiftKey && e.code === "KeyP") {
+        e.preventDefault();
+        openAdminModal();
+      }
+    });
+
+    $("adminLoginBtn").onclick = async () => {
+      const k = $("adminKeyInput").value.trim();
+      if (!k) { $("adminAuthErr").textContent = "Введи ключ"; return; }
+      const ok = await verifyKey(k, false);
+      if (ok) {
+        if ($("adminRemember").checked) localStorage.setItem(ADMIN_KEY_STORAGE, k);
+        else sessionStorage.setItem(ADMIN_KEY_STORAGE, k);
+        $("adminKeyInput").value = "";
+        toast("Вход в админ-панель выполнен");
+      }
+    };
+    $("adminKeyInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); $("adminLoginBtn").click(); }
+    });
+
+    $("admLogoutBtn").onclick = () => {
+      activeAdminKey = "";
+      isVerifiedAdmin = false;
+      localStorage.removeItem(ADMIN_KEY_STORAGE);
+      sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+      syncAdminUI();
+      closeModal("adminModal");
+      toast("Выход из админ-панели");
+    };
+
+    // Chat moderation actions
+    $("admClearChatBtn").onclick = () => {
+      if (!confirm("Точно очистить ВСЕ сообщения в текущем канале чата у всех пользователей?")) return;
+      window._chatAdminClear?.();
+    };
+    $("admOpenChatBtn").onclick = () => {
+      closeModal("adminModal");
+      switchView("chat");
+    };
+
+    // Semester dates editor
+    $("admSaveSemBtn").onclick = () => {
+      window._setSemCfg?.($("admSem1").value, $("admSem2").value);
+      toast("Даты семестров обновлены");
+    };
+    $("admClearSem2Btn").onclick = () => {
+      $("admSem2").value = "";
+      window._setSemCfg?.($("admSem1").value, "");
+      toast("Дата следующего семестра сброшена");
+    };
+
+    // Backup, Restore, Demo
+    $("admBackupBtn").onclick = () => {
+      const payload = { settings, favorites, pairNotes, attendance, homeworks, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = `schedule-backup-${settings.group}.json`;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 3000);
+      toast("Бэкап сохранён");
+    };
+
+    $("admRestoreInput").onchange = e => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const d = JSON.parse(reader.result);
+          if (d.settings) settings = Object.assign(settings, d.settings);
+          if (Array.isArray(d.favorites)) favorites = d.favorites;
+          if (d.pairNotes) pairNotes = d.pairNotes;
+          if (d.attendance) attendance = d.attendance;
+          if (Array.isArray(d.homeworks)) homeworks = d.homeworks;
+          store.set("is2125-settings", settings);
+          store.set("is2125-favs", favorites);
+          store.set("is2125-notes", pairNotes);
+          store.set("is2125-att", attendance);
+          store.set("is2125-hw", homeworks);
+          applySettingsUI(); renderAll(); closeModal("adminModal");
+          toast("Данные восстановлены");
+        } catch { toast("Ошибка чтения файла бэкапа"); }
+      };
+      reader.readAsText(file);
+    };
+
+    $("admDemoBtn").onclick = () => {
+      closeModal("adminModal");
+      loadDemoData();
+    };
+
+    // Silently verify saved admin key on boot (if present)
+    if (activeAdminKey) {
+      verifyKey(activeAdminKey, true).then(ok => {
+        if (!ok) {
+          localStorage.removeItem(ADMIN_KEY_STORAGE);
+          sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+          activeAdminKey = "";
+        }
+      });
+    }
   })();
 
 })();
