@@ -694,6 +694,135 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
 .snake-dpad .d-right{grid-column:3;grid-row:2}
 @media(max-width:860px){.snake-wrap{grid-template-columns:1fr}}
 
+
+/* Mini-games Hub & Potato Simulator */
+.games-switcher{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.game-pick{flex:1;min-width:170px;border:1px solid var(--line);background:var(--surface);backdrop-filter:var(--glass);border-radius:16px;padding:12px 14px;text-align:left;display:flex;align-items:center;gap:11px;transition:.18s}
+.game-pick:hover{border-color:var(--line-strong);background:var(--surface2);transform:translateY(-1px)}
+.game-pick.active{border-color:var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--surface2)),var(--surface2));box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 20%,transparent)}
+.game-pick-ico{width:38px;height:38px;border-radius:12px;background:var(--surface3);display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.game-pick b{display:block;font-size:14px;line-height:1.2}
+.game-pick small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+
+.potato-hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:14px}
+.potato-stat{padding:10px 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--line)}
+.potato-stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.potato-stat span{font-size:11px;color:var(--muted)}
+.potato-grid-layout{display:grid;grid-template-columns:1.25fr .95fr;gap:14px;align-items:start}
+.potato-box{padding:16px;border-radius:18px;background:var(--surface2);border:1px solid var(--line)}
+.potato-box h4{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.potato-plots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.potato-plot{border:1px solid var(--line);border-radius:15px;padding:11px;background:linear-gradient(180deg,rgba(92,64,51,.22),rgba(58,39,30,.32));display:flex;flex-direction:column;justify-content:space-between;gap:7px;min-height:142px;position:relative;transition:.16s}
+.potato-plot.ready{border-color:color-mix(in srgb,var(--gold) 65%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 18%,transparent)}
+.potato-plot.bugged{border-color:color-mix(in srgb,var(--red) 65%,transparent)}
+.potato-plot-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
+.potato-plot-vis{text-align:center;font-size:28px;line-height:1.1;margin:2px 0;user-select:none}
+.potato-plot-name{text-align:center;font-size:12px;font-weight:700}
+.potato-plot-bars{display:flex;flex-direction:column;gap:4px}
+.pbar{height:5px;border-radius:99px;background:rgba(0,0,0,.35);overflow:hidden}
+.pbar > i{display:block;height:100%;border-radius:99px;transition:width .35s ease}
+.pbar.grow > i{background:linear-gradient(90deg,#34d399,#a3e635)}
+.pbar.water > i{background:linear-gradient(90deg,#38bdf8,#818cf8)}
+.potato-plot-btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.potato-plot-btns .btn{padding:4px 7px;font-size:11px;border-radius:8px;flex:1}
+.potato-tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font-size:10px}
+.potato-tag{padding:1px 6px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.potato-tag.warn{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
+.potato-tag.ok{color:var(--mint);border-color:color-mix(in srgb,var(--mint) 45%,transparent)}
+
+.kitchen-stage{padding:14px;border-radius:15px;background:var(--surface);border:1px solid var(--line);margin-bottom:12px}
+.kitchen-steps{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.k-step{flex:1;min-width:70px;text-align:center;padding:6px 8px;border-radius:10px;font-size:11px;font-weight:700;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.k-step.active{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 18%,var(--surface2))}
+.k-step.done{border-color:color-mix(in srgb,var(--mint) 45%,transparent);color:var(--mint)}
+.kitchen-meter{height:12px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;position:relative;margin:8px 0}
+.kitchen-meter-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--mint));transition:width .2s ease}
+.kitchen-meter-zone{position:absolute;top:0;bottom:0;left:68%;width:20%;background:rgba(52,211,153,.28);border-left:2px solid var(--mint);border-right:2px solid var(--mint);pointer-events:none}
+.potato-shop{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:8px}
+.shop-btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 10px;text-align:left;transition:.15s;display:flex;flex-direction:column;gap:2px}
+.shop-btn:hover:not(:disabled){border-color:var(--accent);background:var(--surface3)}
+.shop-btn:disabled{opacity:.48;cursor:not-allowed}
+.shop-btn b{font-size:12px}
+.shop-btn small{font-size:11px;color:var(--muted)}
+.potato-log{max-height:110px;overflow-y:auto;font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+@media(max-width:920px){.potato-grid-layout{grid-template-columns:1fr}}
+@media(max-width:600px){.potato-plots{grid-template-columns:repeat(2,1fr)}.potato-shop{grid-template-columns:1fr}}
+
+
+/* Fizzy Amber Soda Simulator */
+.soda-layout{display:grid;grid-template-columns:minmax(0,440px) minmax(260px,1fr);gap:16px;align-items:start}
+.soda-stage{display:flex;flex-direction:column;align-items:center;gap:10px}
+.soda-canvas-box{width:100%;max-width:440px;aspect-ratio:1/1;border-radius:20px;overflow:hidden;border:2px solid var(--line-strong);background:radial-gradient(circle at 50% 25%,#1e293b,#070b16);box-shadow:0 18px 44px rgba(0,0,0,.45);position:relative}
+.soda-canvas-box canvas{width:100%;height:100%;display:block}
+.soda-hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:440px}
+.soda-stat{padding:9px 10px;border-radius:13px;background:var(--surface2);border:1px solid var(--line);text-align:center}
+.soda-stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.soda-stat span{font-size:11px;color:var(--muted)}
+.soda-panel{display:flex;flex-direction:column;gap:12px}
+.soda-box{padding:15px;border-radius:16px;background:var(--surface2);border:1px solid var(--line)}
+.soda-box h4{margin:0 0 10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.soda-flavors{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.soda-flav{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 10px;text-align:left;transition:.15s;font-size:12px}
+.soda-flav:hover{border-color:var(--line-strong)}
+.soda-flav.active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--surface))}
+.soda-flav b{display:block;font-size:12px}
+.soda-flav small{display:block;font-size:10px;color:var(--muted)}
+.soda-meter-row{margin-bottom:9px}
+.soda-meter-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;color:var(--muted)}
+.soda-meter-head b{color:var(--text)}
+.soda-bar{height:8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.soda-bar > i{display:block;height:100%;border-radius:99px;transition:width .25s ease}
+.soda-actions{display:flex;gap:7px;flex-wrap:wrap}
+.soda-actions .btn{flex:1;min-width:110px}
+.soda-result{padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:12px;line-height:1.45}
+@media(max-width:860px){.soda-layout{grid-template-columns:1fr}}
+
+
+/* Live Weather Widget */
+.weather-main{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}
+.weather-temp{font-size:34px;font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.weather-ico{font-size:38px;line-height:1}
+.weather-desc{font-size:13px;font-weight:700;margin-top:3px}
+.weather-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.w-stat{padding:7px 8px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);text-align:center}
+.w-stat b{display:block;font-size:12px;font-variant-numeric:tabular-nums}
+.w-stat span{font-size:10px;color:var(--muted)}
+.weather-days{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.w-day{padding:7px 6px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);text-align:center;font-size:11px}
+.w-day small{display:block;color:var(--muted);font-size:10px}
+.w-day .wd-ico{font-size:16px;margin:2px 0}
+.w-day b{font-variant-numeric:tabular-nums}
+.weather-picker{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.weather-presets{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.weather-results{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.weather-res-btn{border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:6px 9px;text-align:left;font-size:12px;transition:.15s}
+.weather-res-btn:hover{border-color:var(--accent);background:var(--surface3)}
+.weather-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.weather-foot a{text-decoration:none;font-weight:700}
+.weather-foot a:hover{text-decoration:underline}
+
+
+/* Currency & Robux Rates Widget */
+.rates-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.rate-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:11px;background:var(--surface2);border:1px solid var(--line);font-size:12px}
+.rate-left{display:flex;align-items:center;gap:7px;min-width:0}
+.rate-code{font-weight:800;letter-spacing:.02em}
+.rate-name{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rate-right{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rate-val{font-weight:800;font-size:13px}
+.rate-diff{font-size:10px;margin-left:5px;font-weight:700}
+.rate-diff.up{color:var(--red)}
+.rate-diff.down{color:var(--mint)}
+.robux-card{padding:10px 11px;border-radius:13px;background:linear-gradient(135deg,color-mix(in srgb,var(--mint) 14%,var(--surface2)),color-mix(in srgb,var(--accent) 12%,var(--surface2)));border:1px solid color-mix(in srgb,var(--mint) 42%,transparent);margin-bottom:10px}
+.robux-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;font-size:12px}
+.robux-badge{font-size:10px;font-weight:800;padding:2px 6px;border-radius:99px;background:color-mix(in srgb,var(--mint) 20%,transparent);color:var(--mint)}
+.robux-main{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.robux-main b{font-size:16px;color:var(--text)}
+.robux-main span{font-size:11px;color:var(--muted)}
+.robux-sub{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.35}
+.rate-conv{display:grid;grid-template-columns:1fr 92px;gap:6px;margin-top:8px}
+.rate-conv-out{margin-top:6px;padding:7px 10px;border-radius:10px;background:var(--surface2);border:1px solid var(--line);font-size:12px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+
 </style>
 </head>
 <body>
@@ -777,9 +906,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       <button class="tab" data-view="analytics">📊 Аналитика</button>
       <button class="tab" data-view="bells">🔔 Звонки</button>
       <button class="tab" data-view="favorites">★ Избранное <span class="badge hidden" id="favBadge">0</span></button>
-      <button class="tab" data-view="durak">🃏 Дурак</button>
-      <button class="tab" data-view="snake">🐍 Змейка</button>
-      <button class="tab" data-view="teachers">👨‍🏫 Преподаватели</button>
+      <button class="tab" data-view="games">🎮 Мини-игры</button>
     </div>
   </div>
 
@@ -831,6 +958,100 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
           </div>
         </section>
 
+        <section class="card side-card" id="weatherCard">
+          <h4>
+            <span>🌤 Погода · <span id="wCityName">Краснодар</span></span>
+            <span style="display:flex;gap:4px">
+              <button type="button" class="act-btn" id="wGeoBtn" title="Определить по геолокации" style="width:26px;height:26px;font-size:12px">📍</button>
+              <button type="button" class="act-btn" id="wTogglePickBtn" title="Выбрать город" style="width:26px;height:26px;font-size:12px">🔍</button>
+              <button type="button" class="act-btn" id="wRefreshBtn" title="Обновить погоду" style="width:26px;height:26px;font-size:12px">↻</button>
+            </span>
+          </h4>
+
+          <div class="weather-main">
+            <div>
+              <div class="weather-temp" id="wTemp">--°</div>
+              <div class="weather-desc" id="wDesc">Загружаем погоду…</div>
+              <div class="date-small" id="wFeels">Ощущается как —</div>
+            </div>
+            <div class="weather-ico" id="wIco">⛅</div>
+          </div>
+
+          <div class="weather-meta">
+            <div class="w-stat"><b id="wWind">—</b><span>ветер</span></div>
+            <div class="w-stat"><b id="wHum">—</b><span>влажность</span></div>
+            <div class="w-stat"><b id="wPress">—</b><span>давление</span></div>
+          </div>
+
+          <div class="weather-days" id="wDays"></div>
+
+          <div class="weather-picker hidden" id="wPicker">
+            <div style="display:flex;gap:6px">
+              <input class="input" id="wCityInput" placeholder="Введи город (например, Сочи)…" style="padding:7px 10px;font-size:12px">
+              <button type="button" class="btn sm primary" id="wCitySearchBtn">Найти</button>
+            </div>
+            <div class="weather-results" id="wCityResults"></div>
+            <div class="weather-presets" id="wPresets">
+              <button type="button" class="pill" data-wcity="Краснодар" data-wlat="45.0355" data-wlon="38.9753">Краснодар</button>
+              <button type="button" class="pill" data-wcity="Москва" data-wlat="55.7558" data-wlon="37.6173">Москва</button>
+              <button type="button" class="pill" data-wcity="Санкт-Петербург" data-wlat="59.9343" data-wlon="30.3351">СПб</button>
+              <button type="button" class="pill" data-wcity="Сочи" data-wlat="43.5855" data-wlon="39.7231">Сочи</button>
+              <button type="button" class="pill" data-wcity="Ростов-на-Дону" data-wlat="47.2357" data-wlon="39.7015">Ростов</button>
+            </div>
+          </div>
+
+          <div class="weather-foot">
+            <span id="wUpdated">Ожидание…</span>
+            <a id="wYandexLink" href="https://yandex.ru/pogoda/ru/?lat=45.0355&lon=38.9753" target="_blank" rel="noopener">Яндекс Погода ↗</a>
+          </div>
+        </section>
+
+        <section class="card side-card" id="ratesCard">
+          <h4>
+            <span>💱 Курсы валют к ₽</span>
+            <button type="button" class="act-btn" id="ratesRefreshBtn" title="Обновить курсы" style="width:26px;height:26px;font-size:12px">↻</button>
+          </h4>
+
+          <div class="rates-list" id="ratesList">
+            <div class="date-small" style="padding:8px 0">Загружаем актуальные курсы…</div>
+          </div>
+
+          <div class="robux-card" id="robuxBox">
+            <div class="robux-head">
+              <b>💎 Robux (RBX)</b>
+              <span class="robux-badge" id="rbxRateBadge">1 ₽ = 1.5 RBX</span>
+            </div>
+            <div class="robux-main">
+              <b id="rbxOnePrice">0.67 ₽ / 1 RBX</b>
+              <span id="rbxThousandPrice">1 000 RBX ≈ 667 ₽</span>
+            </div>
+            <div class="robux-sub" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px">
+              <span id="rbxNote">Курс rbxfail (RBX за 1 ₽):</span>
+              <input type="number" class="input" id="rbxCustomRate" value="1.5" min="0.1" step="0.05" style="width:68px;padding:3px 6px;font-size:11px;text-align:center">
+            </div>
+          </div>
+
+          <div class="tiny-label" style="margin-top:8px">Быстрый конвертер</div>
+          <div class="rate-conv">
+            <input type="number" class="input" id="rateConvAmt" value="1000" min="0" step="any" placeholder="Сумма в ₽" style="padding:7px 9px;font-size:12px">
+            <select class="select" id="rateConvCur" style="padding:7px 6px;font-size:12px">
+              <option value="RBX" selected>RBX 💎</option>
+              <option value="USD">USD $</option>
+              <option value="EUR">EUR €</option>
+              <option value="CNY">CNY ¥</option>
+              <option value="KZT">KZT ₸</option>
+              <option value="TRY">TRY ₺</option>
+              <option value="GBP">GBP £</option>
+            </select>
+          </div>
+          <div class="rate-conv-out" id="rateConvOut">1 000 ₽ ≈ —</div>
+
+          <div class="weather-foot">
+            <span id="ratesUpdated">Источник: ЦБ РФ</span>
+            <span id="ratesStatus" style="color:var(--mint)">Онлайн</span>
+          </div>
+        </section>
+
         <section class="card side-card">
           <h4>🛠 Инструменты</h4>
           <div class="tool-grid">
@@ -853,6 +1074,23 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
           <div class="callout">Нажми на преподавателя или кабинет в карточке пары, чтобы мгновенно отфильтровать занятия. Клик по 📝 открывает заметку и ДЗ.</div>
         </section>
       </aside>
+    </div>
+
+    <div class="card day-card" id="teachersSection" style="margin-top:14px">
+      <div class="day-head">
+        <div><h3>👨‍🏫 Расписание преподавателей</h3><p>Выбери преподавателя или найди его по фамилии и инициалам</p></div>
+        <button class="btn sm" id="reloadTeachersBtn">↻ Обновить список</button>
+      </div>
+      <div class="teacher-layout">
+        <div class="teacher-panel">
+          <input class="input" id="teacherSearch" placeholder="Поиск преподавателя…" autocomplete="off">
+          <div class="date-small" id="teacherListStatus" style="margin-top:9px">Загружаем список…</div>
+          <div class="teacher-list" id="teacherList"></div>
+        </div>
+        <div class="teacher-results" id="teacherSchedule">
+          <div class="empty">Выбери преподавателя, чтобы открыть его расписание</div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -955,9 +1193,104 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   </section>
 
 
-  <!-- VIEW 7: ONLINE DURAK -->
-  <section id="durakView" class="view-hidden">
-    <div class="card day-card">
+  <!-- VIEW 7: MINI-GAMES HUB -->
+  <section id="gamesView" class="view-hidden">
+    <div class="games-switcher" id="gamesSwitcher">
+      <button type="button" class="game-pick active" data-game="potato">
+        <div class="game-pick-ico">🥔</div>
+        <div><b>Симулятор картошки</b><small>Грядка → варка → пюре</small></div>
+      </button>
+      <button type="button" class="game-pick" data-game="durak">
+        <div class="game-pick-ico">🃏</div>
+        <div><b>Дурак онлайн</b><small>24/36/54 · подкидной и переводной</small></div>
+      </button>
+      <button type="button" class="game-pick" data-game="snake">
+        <div class="game-pick-ico">🐍</div>
+        <div><b>Змейка</b><small>Классическая аркада</small></div>
+      </button>
+      <button type="button" class="game-pick" data-game="soda">
+        <div class="game-pick-ico">🍺</div>
+        <div><b>Пенная газировка</b><small>Открой и налей б/а эль</small></div>
+      </button>
+    </div>
+
+    <div id="gamePanel-potato">
+      <div class="card day-card">
+        <div class="day-head">
+          <div>
+            <h3>🥔 Симулятор картошки</h3>
+            <p>Выращивай урожай на грядках, чисти, вари и толки идеальное пюре — и развивай хозяйство по кругу</p>
+          </div>
+          <div class="day-head-right">
+            <span class="count" id="potatoWeatherBadge">☀️ Солнечно · День 1</span>
+            <button class="btn sm danger" id="potatoResetBtn" title="Начать заново">↺ Сброс</button>
+          </div>
+        </div>
+
+        <div class="potato-hud">
+          <div class="potato-stat"><b id="potMoney">150 ₽</b><span>Бюджет</span></div>
+          <div class="potato-stat"><b id="potSeeds">6 шт.</b><span>Семенные клубни</span></div>
+          <div class="potato-stat"><b id="potHarvest">0 шт.</b><span>Свежая картошка</span></div>
+          <div class="potato-stat"><b id="potPuree">0 порц.</b><span>Готовое пюре</span></div>
+          <div class="potato-stat"><b id="potTotalServed">0</b><span>Всего порций</span></div>
+        </div>
+
+        <div class="potato-grid-layout">
+          <!-- GARDEN -->
+          <div class="potato-box">
+            <h4>
+              <span>🌱 Огород (6 лунок)</span>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <select class="select" id="potVarietySelect" style="width:auto;padding:5px 9px;font-size:12px">
+                  <option value="nevsky">Сорт: Невский (стандарт)</option>
+                  <option value="gala">Сорт: Гала (+25% цена пюре)</option>
+                  <option value="sineglazka">Сорт: Синеглазка (макс. урожай)</option>
+                </select>
+                <button class="btn sm" id="potWaterAllBtn">💧 Полить все</button>
+              </div>
+            </h4>
+            <div class="date-small">Посади клубень → поливай, пропалывай, окучивай при цветении и прогоняй жуков → выкапывай урожай!</div>
+            <div class="potato-plots" id="potatoPlots"></div>
+            <div class="potato-log" id="potatoLog"></div>
+          </div>
+
+          <!-- KITCHEN & SHOP -->
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="potato-box">
+              <h4><span>🍳 Кухня: приготовление пюре</span><span class="date-small" id="potKitchenMeta">Нужно 3 картофелины</span></h4>
+              <div class="kitchen-steps" id="potKitchenSteps">
+                <div class="k-step active" data-ks="0">1. Чистка</div>
+                <div class="k-step" data-ks="1">2. Варка</div>
+                <div class="k-step" data-ks="2">3. Толкушка</div>
+                <div class="k-step" data-ks="3">4. Подача</div>
+              </div>
+
+              <div class="kitchen-stage" id="potKitchenStage"></div>
+
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+                <div class="date-small" id="potPantryInfo">🧈 Масло: 2 · 🥛 Молоко: 2 · 🌿 Удобрение: 1</div>
+                <button class="btn mint sm" id="potSellPureeBtn" disabled>💰 Продать пюре</button>
+              </div>
+            </div>
+
+            <div class="potato-box">
+              <h4><span>🛒 Сельская лавка и улучшения</span><span class="date-small">Пополняй запасы</span></h4>
+              <div class="potato-shop" id="potShop">
+                <button type="button" class="shop-btn" data-buy="seeds"><b>🌱 Семена (+4 шт.)</b><small>40 ₽ · для посадки</small></button>
+                <button type="button" class="shop-btn" data-buy="butter"><b>🧈 Сливочное масло (+3)</b><small>35 ₽ · +вкусу пюре</small></button>
+                <button type="button" class="shop-btn" data-buy="milk"><b>🥛 Тёплое молоко (+3)</b><small>30 ₽ · нежная текстура</small></button>
+                <button type="button" class="shop-btn" data-buy="fert"><b>🌿 Перегной (+3)</b><small>45 ₽ · +рост и урожай</small></button>
+                <button type="button" class="shop-btn" data-buy="sprinkler" id="shopSprinkler"><b>🚿 Автополив</b><small>220 ₽ · держит влагу</small></button>
+                <button type="button" class="shop-btn" data-buy="pot2x" id="shopPot2x"><b>🍲 Большая кастрюля</b><small>300 ₽ · ×2 порции пюре</small></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gamePanel-durak" class="hidden">
+<div class="card day-card">
       <div class="day-head">
         <div><h3>🃏 Дурак онлайн</h3><p>Выбери колоду и режим, создай комнату и перетаскивай карты на стол</p></div>
         <span class="count" id="durakStatus">Не подключён</span>
@@ -1032,11 +1365,10 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         </div>
       </div>
     </div>
-  </section>
+    </div>
 
-  <!-- VIEW 8: SNAKE GAME -->
-  <section id="snakeView" class="view-hidden">
-    <div class="card day-card">
+    <div id="gamePanel-snake" class="hidden">
+<div class="card day-card">
       <div class="day-head">
         <div>
           <h3>🐍 Змейка</h3>
@@ -1100,23 +1432,67 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
         </div>
       </div>
     </div>
-  </section>
-
-  <!-- VIEW: TEACHERS -->
-  <section id="teachersView" class="view-hidden">
-    <div class="card day-card">
-      <div class="day-head">
-        <div><h3>👨‍🏫 Расписание преподавателей</h3><p>Выбери преподавателя или найди его по фамилии и инициалам</p></div>
-        <button class="btn sm" id="reloadTeachersBtn">↻ Обновить список</button>
-      </div>
-      <div class="teacher-layout">
-        <div class="teacher-panel">
-          <input class="input" id="teacherSearch" placeholder="Поиск преподавателя…" autocomplete="off">
-          <div class="date-small" id="teacherListStatus" style="margin-top:9px">Загружаем список…</div>
-          <div class="teacher-list" id="teacherList"></div>
+    </div>
+    <div id="gamePanel-soda" class="hidden">
+      <div class="card day-card">
+        <div class="day-head">
+          <div>
+            <h3>🍺 Симулятор пенной газировки</h3>
+            <p>Безалкогольная янтарная газировка с реалистичной пеной: охлади, открой с «пшш-чпок!» и налей идеальную шапку</p>
+          </div>
+          <span class="count" id="sodaPhaseBadge">Закрыта</span>
         </div>
-        <div class="teacher-results" id="teacherSchedule">
-          <div class="empty">Выбери преподавателя, чтобы открыть его расписание</div>
+
+        <div class="soda-layout">
+          <div class="soda-stage">
+            <div class="soda-hud">
+              <div class="soda-stat"><b id="sodaOpened">0</b><span>Открыто</span></div>
+              <div class="soda-stat"><b id="sodaPerfect">0</b><span>Идеальных</span></div>
+              <div class="soda-stat"><b id="sodaFountains">0</b><span>Фонтанов</span></div>
+            </div>
+            <div class="soda-canvas-box">
+              <canvas id="sodaCanvas" width="440" height="440"></canvas>
+            </div>
+          </div>
+
+          <div class="soda-panel">
+            <div class="soda-box">
+              <h4><span>🍾 Выбери безалкогольный сорт</span></h4>
+              <div class="soda-flavors" id="sodaFlavors">
+                <button type="button" class="soda-flav active" data-soda="amber"><b>🍺 Янтарная крем-сода</b><small>Золотистая · мягкая пена</small></button>
+                <button type="button" class="soda-flav" data-soda="ginger"><b>🫚 Имбирный эль (б/а)</b><small>Сильная газация · остро</small></button>
+                <button type="button" class="soda-flav" data-soda="kvass"><b>🍞 Хлебный квас</b><small>Тёмный янтарь · классика</small></button>
+                <button type="button" class="soda-flav" data-soda="butter"><b>🧈 Сливочная сода</b><small>Карамель · густая шапка</small></button>
+              </div>
+            </div>
+
+            <div class="soda-box">
+              <h4><span>🌡 Состояние бутылки</span><span class="date-small" id="sodaTempLabel">+18°C</span></h4>
+              <div class="soda-meter-row">
+                <div class="soda-meter-head"><span>Давление газа</span><b id="sodaPressVal">35%</b></div>
+                <div class="soda-bar"><i id="sodaPressBar" style="width:35%;background:linear-gradient(90deg,var(--mint),var(--gold))"></i></div>
+              </div>
+              <div class="soda-meter-row" style="margin-bottom:12px">
+                <div class="soda-meter-head"><span>Угол наклона кружки</span><b id="sodaTiltVal">35°</b></div>
+                <input type="range" id="sodaTilt" min="0" max="45" value="35" style="width:100%">
+              </div>
+
+              <div class="soda-actions" style="margin-bottom:8px">
+                <button type="button" class="btn sm" id="sodaChillBtn">❄️ Охладить</button>
+                <button type="button" class="btn sm" id="sodaShakeBtn">📳 Потрясти</button>
+                <button type="button" class="btn sm" id="sodaTapBtn">👆 Постучать</button>
+              </div>
+              <div class="soda-actions">
+                <button type="button" class="btn primary" id="sodaOpenBtn">🍾 Открыть крышку!</button>
+                <button type="button" class="btn mint hidden" id="sodaPourBtn">🍺 Удерживай: Налить</button>
+                <button type="button" class="btn sm" id="sodaNewBtn">↺ Новая бутылка</button>
+              </div>
+            </div>
+
+            <div class="soda-result" id="sodaResult">
+              💡 Совет: охлади бутылку до <b>4–8°C</b>, открой крышку и удерживай <b>«Налить»</b> с наклоном кружки <b>35–45°</b> для идеальной пенной шапки!
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1134,9 +1510,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   <button class="m-nav-btn" data-view="homework"><span>📝</span><span>ДЗ</span></button>
   <button class="m-nav-btn" data-view="analytics"><span>📊</span><span>Статы</span></button>
   <button class="m-nav-btn" data-view="bells"><span>🔔</span><span>Звонки</span></button>
-  <button class="m-nav-btn" data-view="durak"><span>🃏</span><span>Дурак</span></button>
-  <button class="m-nav-btn" data-view="snake"><span>🐍</span><span>Змейка</span></button>
-  <button class="m-nav-btn" data-view="teachers"><span>👨‍🏫</span><span>Преподы</span></button>
+  <button class="m-nav-btn" data-view="games"><span>🎮</span><span>Игры</span></button>
 </nav>
 
 <!-- MODAL: PAIR DETAIL (NOTE + ATTENDANCE + QUICK HW) -->
@@ -2122,10 +2496,28 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     updateLiveWidgets();
   }
 
-  /* View Switching */
+  /* View & Mini-game Switching */
+  let activeMiniGame = store.get("is2125-minigame", "potato");
+  if (!["potato","durak","snake","soda"].includes(activeMiniGame)) activeMiniGame = "potato";
+
+  function switchMiniGame(game) {
+    activeMiniGame = game;
+    store.set("is2125-minigame", game);
+    ["potato","durak","snake","soda"].forEach(g => {
+      $("gamePanel-" + g)?.classList.toggle("hidden", g !== game);
+    });
+    document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
+      b.classList.toggle("active", b.dataset.game === game);
+    });
+  }
+  document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
+    b.onclick = () => switchMiniGame(b.dataset.game);
+  });
+  switchMiniGame(activeMiniGame);
+
   function switchView(view) {
     activeView = view;
-    ["schedule","week","homework","analytics","bells","favorites","durak","snake","teachers"].forEach(v => {
+    ["schedule","week","homework","analytics","bells","favorites","games"].forEach(v => {
       $(v + "View").classList.toggle("view-hidden", v !== view);
     });
     document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
@@ -2314,7 +2706,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   });
 
   /* Quick Filters & Navigation */
-  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { switchView(b.dataset.view); if (b.dataset.view === "teachers" && !teachers.length) loadTeachers(); });
+  document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => switchView(b.dataset.view));
   document.querySelectorAll("[data-filter]").forEach(b => {
     b.onclick = () => {
       quickFilter = b.dataset.filter;
@@ -2575,9 +2967,12 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     { label:"📊 Открыть: Аналитика", run:() => switchView("analytics") },
     { label:"🔔 Открыть: Расписание звонков", run:() => switchView("bells") },
     { label:"★ Открыть: Избранное", run:() => switchView("favorites") },
-    { label:"🃏 Открыть: Дурак онлайн", run:() => switchView("durak") },
-    { label:"🐍 Открыть: Змейка", run:() => switchView("snake") },
-    { label:"👨‍🏫 Открыть: Преподаватели", run:() => { switchView("teachers"); if (!teachers.length) loadTeachers(); } },
+    { label:"🎮 Открыть: Мини-игры", run:() => switchView("games") },
+    { label:"🥔 Мини-игра: Симулятор картошки", run:() => { switchView("games"); switchMiniGame("potato"); } },
+    { label:"🃏 Мини-игра: Дурак онлайн", run:() => { switchView("games"); switchMiniGame("durak"); } },
+    { label:"🐍 Мини-игра: Змейка", run:() => { switchView("games"); switchMiniGame("snake"); } },
+    { label:"🍺 Мини-игра: Пенная газировка", run:() => { switchView("games"); switchMiniGame("soda"); } },
+    { label:"👨‍🏫 Перейти: Преподаватели", run:() => { switchView("schedule"); $("teachersSection")?.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("teacherSearch")?.focus(), 200); } },
     { label:"↻ Обновить расписание", run:() => loadSchedule(false) },
     { label:"⏱ Открыть учебный таймер Pomodoro", run:() => openModal("pomoModal") },
     { label:"⇩ Экспорт в календарь (.ics)", run:exportCalendar },
@@ -2614,8 +3009,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     else if (e.key === "ArrowRight") shiftDay(1);
     else if (e.key.toLowerCase() === "t") $("todayBtn").click();
     else if (e.key.toLowerCase() === "r") loadSchedule(false);
-    else if (e.key >= "1" && e.key <= "9") {
-      switchView(["schedule","week","homework","analytics","bells","favorites","durak","snake","teachers"][Number(e.key) - 1]);
+    else if (e.key >= "1" && e.key <= "7") {
+      switchView(["schedule","week","homework","analytics","bells","favorites","games"][Number(e.key) - 1]);
     }
   });
 
@@ -2626,6 +3021,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   renderHomework();
   loadFromCache();
   loadSchedule(false);
+  loadTeachers();
   updateLiveWidgets();
   setInterval(updateLiveWidgets, 1000);
   setInterval(checkReminders, 30000);
@@ -3346,7 +3742,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
 
     // Keyboard controls when Snake tab is active
     document.addEventListener("keydown", e => {
-      if (activeView !== "snake") return;
+      if (activeView !== "games" || activeMiniGame !== "snake") return;
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
 
       const k = e.key.toLowerCase();
@@ -3371,6 +3767,1256 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     }, true);
 
     resetSnakeState();
+  })();
+
+
+  /* Realistic Potato-to-Puree Simulator */
+  (() => {
+    const STORAGE_KEY = "is2125-potato-sim-v1";
+    const VARIETIES = {
+      nevsky:     { name: "Невский",     growRate: 1.0,  yieldMin: 3, yieldMax: 4, priceMult: 1.0 },
+      gala:       { name: "Гала",        growRate: 0.95, yieldMin: 3, yieldMax: 4, priceMult: 1.25 },
+      sineglazka: { name: "Синеглазка",  growRate: 0.85, yieldMin: 4, yieldMax: 5, priceMult: 1.15 }
+    };
+    const WEATHERS = [
+      { id: "sun",     label: "☀️ Солнечно",   evap: 2.2, growth: 1.1 },
+      { id: "cloudy",  label: "⛅ Облачно",    evap: 1.2, growth: 1.0 },
+      { id: "rain",    label: "🌧 Дождь",      evap: -3.5, growth: 1.05 },
+      { id: "drought", label: "🔥 Засуха",     evap: 3.8, growth: 0.85 }
+    ];
+
+    function defaultPlot() {
+      return {
+        stage: "empty", // empty | dug | growing | ready
+        variety: "nevsky",
+        progress: 0,    // 0..100
+        water: 65,      // 0..100
+        hilled: false,  // окучивание
+        fertilized: false,
+        weeds: false,
+        beetle: false
+      };
+    }
+
+    function defaultState() {
+      return {
+        money: 150,
+        seeds: 6,
+        harvest: 0,
+        puree: 0,
+        pureeValue: 0,
+        totalServed: 0,
+        butter: 2,
+        milk: 2,
+        fert: 1,
+        sprinkler: false,
+        pot2x: false,
+        day: 1,
+        ticksInDay: 0,
+        weatherIdx: 0,
+        plots: Array.from({ length: 6 }, defaultPlot),
+        kitchen: {
+          step: 0, // 0: idle/peel, 1: boil, 2: mash, 3: done
+          peeled: 0,
+          boilProgress: 0,
+          salted: false,
+          boilQuality: 100,
+          mashProgress: 0,
+          addedButter: false,
+          addedMilk: false,
+          variety: "nevsky",
+          lastStars: 5,
+          lastBatchPrice: 0
+        },
+        log: ["Добро пожаловать на участок! Вскопай лунку и посади первый клубень."]
+      };
+    }
+
+    let st = Object.assign(defaultState(), store.get(STORAGE_KEY, {}));
+    if (!Array.isArray(st.plots) || st.plots.length !== 6) st.plots = Array.from({ length: 6 }, defaultPlot);
+    if (!st.kitchen) st.kitchen = defaultState().kitchen;
+
+    function save() { store.set(STORAGE_KEY, st); }
+    function addLog(msg) {
+      st.log.unshift(`День ${st.day}: ${msg}`);
+      if (st.log.length > 18) st.log.length = 18;
+    }
+
+    function plotVisual(p) {
+      if (p.stage === "empty") return { ico: "🟫", label: "Целина" };
+      if (p.stage === "dug") return { ico: "🕳️", label: "Лунка готова" };
+      if (p.stage === "ready") return { ico: "🥔", label: "Пора копать!" };
+      if (p.beetle) return { ico: "🪲", label: "Колорадский жук!" };
+      if (p.progress < 30) return { ico: "🌱", label: "Всходы" };
+      if (p.progress < 65) return { ico: "🌿", label: "Ботва растёт" };
+      return { ico: "🌼", label: "Цветение" };
+    }
+
+    function renderPotato() {
+      const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
+      $("potatoWeatherBadge").textContent = `${w.label} · День ${st.day}`;
+      $("potMoney").textContent = `${st.money} ₽`;
+      $("potSeeds").textContent = `${st.seeds} шт.`;
+      $("potHarvest").textContent = `${st.harvest} шт.`;
+      $("potPuree").textContent = `${st.puree} порц.`;
+      $("potTotalServed").textContent = String(st.totalServed);
+      $("potPantryInfo").textContent = `🧈 Масло: ${st.butter} · 🥛 Молоко: ${st.milk} · 🌿 Перегной: ${st.fert}`;
+
+      const sellBtn = $("potSellPureeBtn");
+      sellBtn.disabled = st.puree <= 0;
+      sellBtn.textContent = st.puree > 0 ? `💰 Продать пюре (+${st.pureeValue} ₽)` : "💰 Продать пюре";
+
+      // Shop upgrades state
+      const spBtn = $("shopSprinkler");
+      if (spBtn) {
+        spBtn.disabled = st.sprinkler || st.money < 220;
+        spBtn.querySelector("small").textContent = st.sprinkler ? "✓ Куплено и работает" : "220 ₽ · держит влагу";
+      }
+      const p2Btn = $("shopPot2x");
+      if (p2Btn) {
+        p2Btn.disabled = st.pot2x || st.money < 300;
+        p2Btn.querySelector("small").textContent = st.pot2x ? "✓ Куплено (×2 порции)" : "300 ₽ · ×2 порции пюре";
+      }
+
+      // Render plots
+      $("potatoPlots").innerHTML = st.plots.map((p, i) => {
+        const vis = plotVisual(p);
+        const vName = VARIETIES[p.variety]?.name || "Невский";
+        const tags = [];
+        if (p.stage === "growing") {
+          if (p.beetle) tags.push('<span class="potato-tag warn">🪲 Жук!</span>');
+          if (p.weeds) tags.push('<span class="potato-tag warn">🌾 Сорняки</span>');
+          if (p.hilled) tags.push('<span class="potato-tag ok">⛰ Окучено</span>');
+          if (p.fertilized) tags.push('<span class="potato-tag ok">🌿 Удобрено</span>');
+        }
+
+        let btns = "";
+        if (p.stage === "empty") {
+          btns = `<button class="btn sm" data-p-act="dig" data-i="${i}">⛏ Вскопать</button>`;
+        } else if (p.stage === "dug") {
+          btns = `<button class="btn sm primary" data-p-act="plant" data-i="${i}">🌱 Посадить</button>`;
+        } else if (p.stage === "ready") {
+          btns = `<button class="btn sm primary" data-p-act="harvest" data-i="${i}">🧺 Выкопать</button>`;
+        } else {
+          if (p.beetle) btns += `<button class="btn sm danger" data-p-act="bug" data-i="${i}">🪲 Убрать</button>`;
+          if (p.weeds) btns += `<button class="btn sm" data-p-act="weed" data-i="${i}">✂ Прополоть</button>`;
+          if (!p.hilled && p.progress >= 30) btns += `<button class="btn sm" data-p-act="hill" data-i="${i}">⛰ Окучить</button>`;
+          if (p.water < 75) btns += `<button class="btn sm" data-p-act="water" data-i="${i}">💧 Полить</button>`;
+          if (!p.fertilized && st.fert > 0) btns += `<button class="btn sm" data-p-act="fert" data-i="${i}">🌿 Удобрить</button>`;
+        }
+
+        return `
+          <div class="potato-plot ${p.stage === "ready" ? "ready" : ""} ${p.beetle ? "bugged" : ""}">
+            <div class="potato-plot-top"><span>Лунка #${i + 1}</span><span>${p.stage === "growing" || p.stage === "ready" ? esc(vName) : ""}</span></div>
+            <div class="potato-plot-vis">${vis.ico}</div>
+            <div class="potato-plot-name">${vis.label}</div>
+            ${p.stage === "growing" || p.stage === "ready" ? `
+              <div class="potato-plot-bars">
+                <div class="pbar grow" title="Рост ${Math.round(p.progress)}%"><i style="width:${Math.round(p.progress)}%"></i></div>
+                <div class="pbar water" title="Влага ${Math.round(p.water)}%"><i style="width:${Math.round(p.water)}%"></i></div>
+              </div>` : ""}
+            ${tags.length ? `<div class="potato-tags">${tags.join("")}</div>` : ""}
+            <div class="potato-plot-btns">${btns}</div>
+          </div>`;
+      }).join("");
+
+      renderKitchen();
+      $("potatoLog").innerHTML = st.log.map(l => `<div>• ${esc(l)}</div>`).join("");
+    }
+
+    function renderKitchen() {
+      const k = st.kitchen;
+      document.querySelectorAll("#potKitchenSteps .k-step").forEach(el => {
+        const idx = Number(el.dataset.ks);
+        el.classList.toggle("active", idx === k.step);
+        el.classList.toggle("done", idx < k.step);
+      });
+
+      const box = $("potKitchenStage");
+      if (k.step === 0) {
+        const need = 3;
+        const canStart = st.harvest >= need || k.peeled > 0;
+        box.innerHTML = `
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔪 Шаг 1: Чистка картофеля (${k.peeled}/${need})</div>
+          <div class="date-small" style="margin-bottom:8px">${k.peeled === 0 ? "Возьми 3 свежие картофелины с огорода и сними кожуру." : "Отлично! Очисти оставшиеся клубни и отправляй в кастрюлю."}</div>
+          <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${Math.round((k.peeled / need) * 100)}%"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn primary sm" id="kPeelBtn" ${canStart ? "" : "disabled"}>🔪 Почистить клубень (${k.peeled}/${need})</button>
+            ${st.harvest < need && k.peeled === 0 ? '<span class="date-small">Собери минимум 3 шт. с грядки</span>' : ""}
+          </div>`;
+        $("kPeelBtn").onclick = () => {
+          if (k.peeled === 0) {
+            if (st.harvest < 3) { toast("Нужно минимум 3 картофелины"); return; }
+            st.harvest -= 3;
+            k.variety = $("potVarietySelect").value || "nevsky";
+          }
+          k.peeled++;
+          beep(560 + k.peeled * 70, 0.07);
+          if (k.peeled >= 3) {
+            k.step = 1;
+            k.boilProgress = 0;
+            k.salted = false;
+            k.boilQuality = 100;
+            addLog("Картофель очищен и поставлен на плиту.");
+          }
+          save(); renderPotato();
+        };
+      } else if (k.step === 1) {
+        const pct = Math.min(100, Math.round(k.boilProgress));
+        const inZone = pct >= 68 && pct <= 88;
+        const overcooked = pct > 88;
+        box.innerHTML = `
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔥 Шаг 2: Варка в кастрюле (${pct}%)</div>
+          <div class="date-small" style="margin-bottom:8px">Посоли воду и сними кастрюлю с огня в зелёной зоне (68–88%), чтобы картошка не разварилась!</div>
+          <div class="kitchen-meter">
+            <div class="kitchen-meter-zone"></div>
+            <div class="kitchen-meter-fill" style="width:${pct}%;background:${overcooked ? "var(--red)" : inZone ? "var(--mint)" : "var(--gold)"}"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn sm ${k.salted ? "mint" : ""}" id="kSaltBtn" ${k.salted ? "disabled" : ""}>🧂 ${k.salted ? "Посолено" : "Посолить"}</button>
+            <button class="btn primary sm" id="kDrainBtn" ${pct < 45 ? "disabled" : ""}>💨 Слить воду</button>
+          </div>`;
+        $("kSaltBtn").onclick = () => {
+          k.salted = true;
+          beep(700, 0.08);
+          save(); renderKitchen();
+        };
+        $("kDrainBtn").onclick = () => {
+          if (pct >= 68 && pct <= 88) k.boilQuality = 100;
+          else if (pct > 88) k.boilQuality = 70;
+          else k.boilQuality = 65;
+          k.step = 2;
+          k.mashProgress = 0;
+          k.addedButter = false;
+          k.addedMilk = false;
+          beep(780, 0.1);
+          addLog(pct >= 68 && pct <= 88 ? "Картофель сварен идеально!" : pct > 88 ? "Картошка чуть разварилась, но пойдёт." : "Снято чуть раньше времени.");
+          save(); renderPotato();
+        };
+      } else if (k.step === 2) {
+        const pct = Math.min(100, Math.round(k.mashProgress));
+        box.innerHTML = `
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🥣 Шаг 3: Толкушка — воздушность ${pct}%</div>
+          <div class="date-small" style="margin-bottom:8px">Добавь масло и тёплое молоко для нежного вкуса и разомни все комочки!</div>
+          <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${pct}%"></div></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn primary sm" id="kMashBtn">🥣 Толочь!</button>
+            <button class="btn sm ${k.addedButter ? "mint" : ""}" id="kButterBtn" ${k.addedButter || st.butter <= 0 ? "disabled" : ""}>🧈 ${k.addedButter ? "Масло в пюре" : `Масло (${st.butter})`}</button>
+            <button class="btn sm ${k.addedMilk ? "mint" : ""}" id="kMilkBtn" ${k.addedMilk || st.milk <= 0 ? "disabled" : ""}>🥛 ${k.addedMilk ? "Молоко в пюре" : `Молоко (${st.milk})`}</button>
+          </div>`;
+        $("kButterBtn").onclick = () => {
+          if (st.butter <= 0 || k.addedButter) return;
+          st.butter--; k.addedButter = true; beep(660, 0.08);
+          save(); renderPotato();
+        };
+        $("kMilkBtn").onclick = () => {
+          if (st.milk <= 0 || k.addedMilk) return;
+          st.milk--; k.addedMilk = true; beep(680, 0.08);
+          save(); renderPotato();
+        };
+        $("kMashBtn").onclick = () => {
+          k.mashProgress += 20;
+          beep(480 + k.mashProgress * 3, 0.06);
+          if (k.mashProgress >= 100) {
+            const portions = st.pot2x ? 4 : 2;
+            let score = 2;
+            if (k.salted) score += 0.5;
+            if (k.boilQuality >= 95) score += 1;
+            if (k.addedButter) score += 0.75;
+            if (k.addedMilk) score += 0.75;
+            const stars = Math.min(5, Math.max(1, Math.round(score)));
+            const vMult = VARIETIES[k.variety]?.priceMult || 1;
+            const batchPrice = Math.round(portions * (32 + stars * 14) * vMult);
+
+            st.puree += portions;
+            st.pureeValue += batchPrice;
+            st.totalServed += portions;
+            k.lastStars = stars;
+            k.lastBatchPrice = batchPrice;
+            k.step = 3;
+            addLog(`Приготовлено ${portions} порц. пюре (${"★".repeat(stars)}) на ${batchPrice} ₽!`);
+            beep(880, 0.14);
+          }
+          save(); renderPotato();
+        };
+      } else {
+        box.innerHTML = `
+          <div style="font-weight:750;font-size:14px;color:var(--mint);margin-bottom:4px">🍽 Пюре готово! ${"★".repeat(k.lastStars)}</div>
+          <div class="date-small" style="margin-bottom:10px">Партия оценена в ${k.lastBatchPrice} ₽. Продай готовое пюре или сразу готовь новую порцию!</div>
+          <button class="btn primary sm" id="kNextBatchBtn">🥔 Готовить новую партию</button>`;
+        $("kNextBatchBtn").onclick = () => {
+          k.step = 0;
+          k.peeled = 0;
+          save(); renderPotato();
+        };
+      }
+    }
+
+    // Plot click actions
+    $("potatoPlots").addEventListener("click", e => {
+      const btn = e.target.closest("[data-p-act]");
+      if (!btn) return;
+      const i = Number(btn.dataset.i);
+      const act = btn.dataset.pAct;
+      const p = st.plots[i];
+      if (!p) return;
+
+      if (act === "dig") {
+        p.stage = "dug";
+        p.water = Math.max(p.water, 55);
+        beep(380, 0.06);
+      } else if (act === "plant") {
+        if (st.seeds <= 0) { toast("Нет семенных клубней — купи в лавке!"); return; }
+        st.seeds--;
+        p.stage = "growing";
+        p.variety = $("potVarietySelect").value || "nevsky";
+        p.progress = 4;
+        p.hilled = false;
+        p.fertilized = false;
+        p.weeds = false;
+        p.beetle = false;
+        addLog(`Посажен сорт «${VARIETIES[p.variety].name}» в лунку #${i + 1}.`);
+        beep(520, 0.07);
+      } else if (act === "water") {
+        p.water = 100;
+        beep(620, 0.07);
+      } else if (act === "weed") {
+        p.weeds = false;
+        beep(540, 0.06);
+      } else if (act === "bug") {
+        p.beetle = false;
+        addLog(`Колорадский жук прогнан с лунки #${i + 1}!`);
+        beep(740, 0.08);
+      } else if (act === "hill") {
+        p.hilled = true;
+        addLog(`Куст в лунке #${i + 1} окучен (+35% к урожаю).`);
+        beep(580, 0.07);
+      } else if (act === "fert") {
+        if (st.fert <= 0) return;
+        st.fert--;
+        p.fertilized = true;
+        p.progress = Math.min(99, p.progress + 12);
+        beep(680, 0.08);
+      } else if (act === "harvest") {
+        const v = VARIETIES[p.variety] || VARIETIES.nevsky;
+        let qty = v.yieldMin + Math.floor(Math.random() * (v.yieldMax - v.yieldMin + 1));
+        if (p.hilled) qty += 1;
+        if (p.fertilized) qty += 1;
+        if (p.water < 25) qty = Math.max(2, qty - 1);
+
+        st.harvest += qty;
+        // 1 small tuber automatically saved as seed if seeds are low
+        let bonusSeed = 0;
+        if (st.seeds < 3) { st.seeds += 1; bonusSeed = 1; }
+        addLog(`Собран куст «${v.name}»: +${qty} картофелин${bonusSeed ? " и +1 на семена" : ""}!`);
+        st.plots[i] = defaultPlot();
+        beep(840, 0.12);
+      }
+      save(); renderPotato();
+    });
+
+    $("potWaterAllBtn").onclick = () => {
+      st.plots.forEach(p => { if (p.stage === "growing" || p.stage === "dug") p.water = 100; });
+      beep(620, 0.08);
+      save(); renderPotato();
+      toast("Все грядки политы");
+    };
+
+    $("potSellPureeBtn").onclick = () => {
+      if (st.puree <= 0) return;
+      const earned = st.pureeValue;
+      const count = st.puree;
+      st.money += earned;
+      st.puree = 0;
+      st.pureeValue = 0;
+      addLog(`Продано ${count} порц. горячего пюре за ${earned} ₽!`);
+      beep(920, 0.14);
+      save(); renderPotato();
+      toast(`Продано за +${earned} ₽`);
+    };
+
+    $("potShop").addEventListener("click", e => {
+      const btn = e.target.closest("[data-buy]");
+      if (!btn || btn.disabled) return;
+      const item = btn.dataset.buy;
+      const prices = { seeds: 40, butter: 35, milk: 30, fert: 45, sprinkler: 220, pot2x: 300 };
+      const cost = prices[item];
+      if (!cost || st.money < cost) { toast("Недостаточно средств"); return; }
+
+      st.money -= cost;
+      if (item === "seeds") st.seeds += 4;
+      else if (item === "butter") st.butter += 3;
+      else if (item === "milk") st.milk += 3;
+      else if (item === "fert") st.fert += 3;
+      else if (item === "sprinkler") { st.sprinkler = true; addLog("Установлен автополив грядок!"); }
+      else if (item === "pot2x") { st.pot2x = true; addLog("Куплена большая кастрюля (×2 порции пюре)!"); }
+
+      beep(720, 0.08);
+      save(); renderPotato();
+    });
+
+    $("potatoResetBtn").onclick = () => {
+      if (!confirm("Сбросить прогресс симулятора картошки?")) return;
+      st = defaultState();
+      save(); renderPotato();
+      toast("Участок сброшен");
+    };
+
+    // Simulation tick (1 second)
+    setInterval(() => {
+      let changed = false;
+
+      // Boiling timer advances when on step 1
+      if (st.kitchen.step === 1 && st.kitchen.boilProgress < 100) {
+        st.kitchen.boilProgress = Math.min(100, st.kitchen.boilProgress + 3.2);
+        changed = true;
+      }
+
+      // Day & weather cycle
+      st.ticksInDay++;
+      if (st.ticksInDay >= 25) {
+        st.ticksInDay = 0;
+        st.day++;
+        const nextW = Math.floor(Math.random() * WEATHERS.length);
+        if (nextW !== st.weatherIdx) {
+          st.weatherIdx = nextW;
+          addLog(`Погода сменилась: ${WEATHERS[nextW].label}.`);
+        }
+        changed = true;
+      }
+
+      const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
+
+      // Grow plots
+      st.plots.forEach(p => {
+        if (p.stage !== "growing") return;
+        changed = true;
+
+        // Water change
+        if (st.sprinkler && p.water < 65) {
+          p.water = Math.min(100, p.water + 5);
+        } else {
+          p.water = Math.max(0, Math.min(100, p.water - w.evap * 0.5));
+        }
+
+        // Random events
+        if (!p.weeds && Math.random() < 0.015) p.weeds = true;
+        if (!p.beetle && p.progress > 25 && Math.random() < 0.012) p.beetle = true;
+
+        // Growth speed
+        const v = VARIETIES[p.variety] || VARIETIES.nevsky;
+        let speed = 2.4 * v.growRate * w.growth;
+        if (p.water < 20) speed *= 0.3;
+        if (p.weeds) speed *= 0.55;
+        if (p.beetle) speed *= 0.15;
+        if (p.fertilized) speed *= 1.35;
+
+        p.progress = Math.min(100, p.progress + speed);
+        if (p.progress >= 100) {
+          p.stage = "ready";
+          p.beetle = false;
+          p.weeds = false;
+        }
+      });
+
+      if (changed) {
+        save();
+        if (activeView === "games" && activeMiniGame === "potato") renderPotato();
+      }
+    }, 1000);
+
+    renderPotato();
+  })();
+
+
+  /* Fizzy Amber Soda Opening & Pouring Simulator */
+  (() => {
+    const canvas = $("sodaCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+
+    const FLAVORS = {
+      amber:  { name: "Янтарная крем-сода", col1: "#f59e0b", col2: "#b45309", foam: "#fef3c7", fizz: 1.0 },
+      ginger: { name: "Имбирный эль (б/а)", col1: "#fbbf24", col2: "#d97706", foam: "#fffbeb", fizz: 1.35 },
+      kvass:  { name: "Хлебный квас",       col1: "#92400e", col2: "#451a03", foam: "#fde68a", fizz: 0.9 },
+      butter: { name: "Сливочная сода",     col1: "#f59e0b", col2: "#9a3412", foam: "#fff7ed", fizz: 1.15 }
+    };
+
+    const stats = Object.assign({ opened: 0, perfect: 0, fountains: 0 }, store.get("is2125-soda-stats", {}));
+    function saveStats() { store.set("is2125-soda-stats", stats); }
+
+    let flavor = "amber";
+    let temp = 18;         // 2..24 °C
+    let pressure = 35;     // 10..100 %
+    let opened = false;
+    let pouring = false;
+    let finished = false;
+    let bottleFill = 100;  // 0..100 %
+    let glassLiquid = 0;   // 0..100 %
+    let glassFoam = 0;     // 0..60 %
+    let overflow = false;
+    let shakeAnim = 0;
+    let capAnim = { active: false, x: 120, y: 88, vx: 0, vy: 0, rot: 0, vrot: 0 };
+    let particles = [];
+    let bubbles = Array.from({ length: 28 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 2.5, s: 0.004 + Math.random() * 0.01
+    }));
+
+    function playPopFizzSound(isFountain = false) {
+      if (!settings.sound) return;
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ac.currentTime;
+
+        // Crisp cap pop
+        const osc = ac.createOscillator();
+        const og = ac.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
+        og.gain.setValueAtTime(0.22, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(og); og.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.1);
+
+        // White noise fizz
+        const dur = isFountain ? 1.15 : 0.65;
+        const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+        const noise = ac.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ac.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = isFountain ? 3200 : 4800;
+        filter.Q.value = 0.8;
+
+        const ng = ac.createGain();
+        ng.gain.setValueAtTime(0.001, now + 0.03);
+        ng.gain.linearRampToValueAtTime(isFountain ? 0.25 : 0.14, now + 0.08);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(filter); filter.connect(ng); ng.connect(ac.destination);
+        noise.start(now + 0.03); noise.stop(now + dur);
+      } catch {}
+    }
+
+    function spawnFoamSpray(x, y, count, speed) {
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
+        const spd = speed * (0.5 + Math.random() * 0.9);
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          r: 3 + Math.random() * 5,
+          life: 1
+        });
+      }
+    }
+
+    function syncSodaUI() {
+      $("sodaOpened").textContent = stats.opened;
+      $("sodaPerfect").textContent = stats.perfect;
+      $("sodaFountains").textContent = stats.fountains;
+
+      $("sodaTempLabel").textContent = `+${temp}°C` + (temp <= 8 ? " (холодная ❄️)" : temp >= 18 ? " (тёплая)" : "");
+      $("sodaPressVal").textContent = `${Math.round(pressure)}%`;
+      $("sodaPressBar").style.width = `${Math.round(pressure)}%`;
+      $("sodaPressBar").style.background = pressure > 75
+        ? "linear-gradient(90deg,var(--gold),var(--red))"
+        : "linear-gradient(90deg,var(--mint),var(--gold))";
+
+      $("sodaTiltVal").textContent = `${$("sodaTilt").value}°`;
+      $("sodaPhaseBadge").textContent = finished ? "Налито!" : opened ? "Открыта" : "Закрыта";
+
+      $("sodaChillBtn").disabled = opened || temp <= 3;
+      $("sodaShakeBtn").disabled = opened;
+      $("sodaTapBtn").disabled = opened || pressure <= 15;
+      $("sodaOpenBtn").classList.toggle("hidden", opened);
+      $("sodaPourBtn").classList.toggle("hidden", !opened || finished);
+    }
+
+    function resetBottle() {
+      temp = 18;
+      pressure = Math.round(30 * (FLAVORS[flavor]?.fizz || 1));
+      opened = false;
+      pouring = false;
+      finished = false;
+      bottleFill = 100;
+      glassLiquid = 0;
+      glassFoam = 0;
+      overflow = false;
+      shakeAnim = 0;
+      capAnim = { active: false, x: 120, y: 88, vx: 0, vy: 0, rot: 0, vrot: 0 };
+      particles = [];
+      $("sodaResult").innerHTML = `💡 Бутылка «<b>${esc(FLAVORS[flavor].name)}</b>» готова. Охлади её, открой и налей в кружку под углом 35–45°!`;
+      syncSodaUI();
+    }
+
+    function evaluatePour() {
+      if (finished) return;
+      finished = true;
+      pouring = false;
+      const total = glassLiquid + glassFoam;
+      let stars = 3;
+      let msg = "";
+
+      if (overflow) {
+        stars = 2;
+        msg = "🌊 Пена убежала через край! В следующий раз наклоняй кружку сильнее (35–45°) и охлаждай бутылку.";
+      } else if (total >= 75 && glassFoam >= 14 && glassFoam <= 30) {
+        stars = 5;
+        stats.perfect++;
+        saveStats();
+        msg = "🏆 Идеальный барменский налив! Ровная янтарная газировка и пышная 2-сантиметровая пенная шапка.";
+      } else if (total >= 65 && glassFoam >= 8 && glassFoam <= 38) {
+        stars = 4;
+        msg = "👍 Отличный налив! Красивая пена и правильная газация.";
+      } else if (glassFoam > 38) {
+        stars = 3;
+        msg = "☁️ Слишком много пены — попробуй охладить напиток и увеличить угол наклона кружки.";
+      } else {
+        stars = 3;
+        msg = "🥤 Неплохо, но можно налить побольше и добавить чуть больше пенной шапки.";
+      }
+
+      $("sodaResult").innerHTML = `<b>Оценка: ${"★".repeat(stars)}${"☆".repeat(5 - stars)}</b><br>${msg}`;
+      beep(stars === 5 ? 920 : 640, 0.14);
+      syncSodaUI();
+    }
+
+    // Controls
+    document.querySelectorAll("#sodaFlavors [data-soda]").forEach(btn => {
+      btn.onclick = () => {
+        flavor = btn.dataset.soda;
+        document.querySelectorAll("#sodaFlavors [data-soda]").forEach(b => b.classList.toggle("active", b === btn));
+        resetBottle();
+      };
+    });
+
+    $("sodaChillBtn").onclick = () => {
+      if (opened) return;
+      temp = Math.max(3, temp - 5);
+      pressure = Math.max(15, pressure - 7);
+      beep(760, 0.06);
+      syncSodaUI();
+    };
+
+    $("sodaShakeBtn").onclick = () => {
+      if (opened) return;
+      const fizz = FLAVORS[flavor]?.fizz || 1;
+      pressure = Math.min(100, pressure + 20 * fizz);
+      shakeAnim = 14;
+      beep(340, 0.07);
+      syncSodaUI();
+    };
+
+    $("sodaTapBtn").onclick = () => {
+      if (opened) return;
+      pressure = Math.max(15, pressure - 12);
+      beep(520, 0.05);
+      syncSodaUI();
+    };
+
+    $("sodaTilt").oninput = syncSodaUI;
+    $("sodaNewBtn").onclick = resetBottle;
+
+    $("sodaOpenBtn").onclick = () => {
+      if (opened) return;
+      opened = true;
+      stats.opened++;
+
+      const foamRisk = pressure + (temp - 4) * 1.6;
+      const isFountain = foamRisk >= 88;
+      playPopFizzSound(isFountain);
+
+      capAnim = { active: true, x: 120, y: 92, vx: -3.2 - Math.random() * 2, vy: -9 - Math.random() * 3, rot: 0, vrot: -0.25 };
+
+      if (isFountain) {
+        stats.fountains++;
+        bottleFill = Math.max(55, bottleFill - 28);
+        spawnFoamSpray(120, 92, 55, 7.5);
+        $("sodaResult").innerHTML = "💥 <b>ПШШШ-ФОНТАН!</b> Газировка была слишком тёплой или сильно взболтана — пена вырвалась из горлышка! Но налить остаток ещё можно.";
+      } else {
+        spawnFoamSpray(120, 92, 14, 3.2);
+        $("sodaResult").innerHTML = "✨ <b>Чпок-пшш!</b> Крышка открыта чисто. Удерживай кнопку <b>«Налить»</b> и следи за пенной шапкой!";
+      }
+
+      saveStats();
+      syncSodaUI();
+    };
+
+    const pourBtn = $("sodaPourBtn");
+    const startPour = e => { e.preventDefault(); if (opened && !finished) pouring = true; };
+    const stopPour = () => {
+      if (pouring) {
+        pouring = false;
+        if (glassLiquid + glassFoam >= 45) evaluatePour();
+      }
+    };
+    pourBtn.addEventListener("pointerdown", startPour);
+    window.addEventListener("pointerup", stopPour);
+    window.addEventListener("pointercancel", stopPour);
+
+    // Animation loop
+    function drawSodaFrame() {
+      requestAnimationFrame(drawSodaFrame);
+      if (activeView !== "games" || activeMiniGame !== "soda") return;
+
+      const fl = FLAVORS[flavor] || FLAVORS.amber;
+      const tiltDeg = Number($("sodaTilt").value) || 0;
+
+      // Update pouring physics
+      if (pouring && opened && !finished && bottleFill > 0) {
+        bottleFill = Math.max(0, bottleFill - 0.85);
+        const tiltFactor = 1 - (tiltDeg / 45) * 0.72; // 45 deg = much less foam
+        const tempFactor = 0.7 + (temp / 20) * 0.8;
+        const pressFactor = 0.65 + (pressure / 100) * 0.9;
+
+        glassLiquid = Math.min(100, glassLiquid + 0.75);
+        glassFoam += 0.52 * tiltFactor * tempFactor * pressFactor * fl.fizz;
+
+        if (glassLiquid + glassFoam >= 106) {
+          overflow = true;
+          spawnFoamSpray(305, 190, 6, 2.8);
+          evaluatePour();
+        } else if (bottleFill <= 0) {
+          evaluatePour();
+        }
+      }
+
+      // Clear background
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Bar counter
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 365, canvas.width, 75);
+      ctx.fillStyle = "rgba(148,163,184,0.16)";
+      ctx.fillRect(0, 365, canvas.width, 2);
+
+      // --- DRAW BOTTLE ---
+      ctx.save();
+      let bx = 120, by = 245;
+      if (shakeAnim > 0) {
+        bx += Math.sin(shakeAnim * 1.9) * 8;
+        by += Math.cos(shakeAnim * 2.3) * 4;
+        shakeAnim--;
+      }
+      if (pouring) {
+        ctx.translate(215, 165);
+        ctx.rotate(1.05);
+        ctx.translate(-120, -245);
+      } else {
+        ctx.translate(bx - 120, by - 245);
+      }
+
+      // Bottle glass silhouette
+      ctx.beginPath();
+      ctx.moveTo(106, 95);
+      ctx.lineTo(134, 95);
+      ctx.lineTo(137, 155);
+      ctx.quadraticCurveTo(156, 175, 156, 205);
+      ctx.lineTo(156, 355);
+      ctx.quadraticCurveTo(156, 365, 144, 365);
+      ctx.lineTo(96, 365);
+      ctx.quadraticCurveTo(84, 365, 84, 355);
+      ctx.lineTo(84, 205);
+      ctx.quadraticCurveTo(84, 175, 103, 155);
+      ctx.closePath();
+
+      ctx.save();
+      ctx.clip();
+      // Bottle background tint
+      ctx.fillStyle = "rgba(148,163,184,0.14)";
+      ctx.fillRect(75, 90, 90, 280);
+
+      // Liquid inside bottle
+      const liqH = (bottleFill / 100) * 235;
+      const gradB = ctx.createLinearGradient(84, 365 - liqH, 156, 365);
+      gradB.addColorStop(0, fl.col1);
+      gradB.addColorStop(1, fl.col2);
+      ctx.fillStyle = gradB;
+      ctx.fillRect(80, 365 - liqH, 80, liqH);
+
+      // Label
+      ctx.fillStyle = "rgba(15,23,42,0.84)";
+      ctx.fillRect(86, 225, 68, 72);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(89, 228, 62, 66);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Б/А 0.0%", 120, 250);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 10px Inter, sans-serif";
+      ctx.fillText("КРАФТ", 120, 267);
+      ctx.fillText("СОДА", 120, 281);
+
+      // Glass highlight
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fillRect(92, 180, 7, 170);
+      ctx.restore();
+
+      // Bottle outline
+      ctx.strokeStyle = "rgba(226,232,240,0.45)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Crown cap if not opened
+      if (!opened) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(104, 86, 32, 10);
+        ctx.strokeStyle = "#b45309";
+        ctx.strokeRect(104, 86, 32, 10);
+      }
+      ctx.restore();
+
+      // Pouring stream
+      if (pouring && bottleFill > 0) {
+        ctx.save();
+        ctx.strokeStyle = fl.col1;
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(278, 128);
+        ctx.quadraticCurveTo(296, 170, 300, 345 - (glassLiquid / 100) * 145);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- DRAW MUG ---
+      ctx.save();
+      const mugTilt = pouring ? -(tiltDeg * Math.PI) / 180 * 0.45 : 0;
+      ctx.translate(305, 365);
+      ctx.rotate(mugTilt);
+      ctx.translate(-305, -365);
+
+      // Mug handle
+      ctx.strokeStyle = "rgba(226,232,240,0.45)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(360, 280, 28, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+
+      // Mug body
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(252, 195, 106, 170, [6, 6, 14, 14]) : ctx.rect(252, 195, 106, 170);
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect(252, 195, 106, 170);
+
+      const maxH = 158;
+      const gLiqH = Math.min(maxH, (glassLiquid / 100) * maxH);
+      const gFoamH = Math.min(maxH - gLiqH + 10, (glassFoam / 100) * maxH);
+
+      if (gLiqH > 0) {
+        const gGrad = ctx.createLinearGradient(252, 360 - gLiqH, 358, 360);
+        gGrad.addColorStop(0, fl.col1);
+        gGrad.addColorStop(1, fl.col2);
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(252, 362 - gLiqH, 106, gLiqH);
+
+        // Rising bubbles inside mug
+        ctx.fillStyle = "rgba(255,255,255,0.45)";
+        bubbles.forEach(b => {
+          b.y -= b.s;
+          if (b.y < 0) b.y = 1;
+          const bx2 = 258 + b.x * 94;
+          const by2 = 360 - b.y * gLiqH;
+          if (by2 > 362 - gLiqH) {
+            ctx.beginPath();
+            ctx.arc(bx2, by2, b.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+
+      if (gFoamH > 0) {
+        ctx.fillStyle = fl.foam;
+        ctx.fillRect(252, 362 - gLiqH - gFoamH, 106, gFoamH + 2);
+      }
+
+      // Glass shine
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.fillRect(262, 205, 10, 145);
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(226,232,240,0.55)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Flying cap animation
+      if (capAnim.active) {
+        capAnim.x += capAnim.vx;
+        capAnim.y += capAnim.vy;
+        capAnim.vy += 0.45;
+        capAnim.rot += capAnim.vrot;
+        if (capAnim.y > 460) capAnim.active = false;
+        ctx.save();
+        ctx.translate(capAnim.x, capAnim.y);
+        ctx.rotate(capAnim.rot);
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(-16, -5, 32, 10);
+        ctx.restore();
+      }
+
+      // Foam spray particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.22;
+        pt.life -= 0.022;
+        if (pt.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = pt.life;
+        ctx.fillStyle = fl.foam;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    resetBottle();
+    drawSodaFrame();
+  })();
+
+
+  /* Live Weather Widget (Geolocation with Krasnodar fallback + City Picker + Yandex Weather link) */
+  (() => {
+    const WEATHER_KEY = "is2125-weather-loc-v1";
+    const DEFAULT_LOC = { name: "Краснодар", lat: 45.0355, lon: 38.9753, manual: false };
+
+    const WMO = {
+      0:  ["☀️", "Ясно"],
+      1:  ["🌤", "Малооблачно"],
+      2:  ["⛅", "Переменная облачность"],
+      3:  ["☁️", "Пасмурно"],
+      45: ["🌫", "Туман"],
+      48: ["🌫", "Изморозь"],
+      51: ["🌦", "Лёгкая морось"],
+      53: ["🌦", "Морось"],
+      55: ["🌧", "Сильная морось"],
+      61: ["🌦", "Небольшой дождь"],
+      63: ["🌧", "Дождь"],
+      65: ["🌧", "Сильный дождь"],
+      66: ["🌨", "Ледяной дождь"],
+      67: ["🌨", "Сильный ледяной дождь"],
+      71: ["🌨", "Небольшой снег"],
+      73: ["❄️", "Снег"],
+      75: ["❄️", "Сильный снег"],
+      77: ["❄️", "Снежная крупа"],
+      80: ["🌦", "Ливень"],
+      81: ["🌧", "Сильный ливень"],
+      82: ["⛈", "Грозовой ливень"],
+      85: ["🌨", "Снегопад"],
+      86: ["❄️", "Сильный снегопад"],
+      95: ["⛈", "Гроза"],
+      96: ["⛈", "Гроза с градом"],
+      99: ["⛈", "Сильная гроза с градом"]
+    };
+
+    function wmoInfo(code) {
+      return WMO[code] || ["⛅", "Облачно"];
+    }
+
+    let currentLoc = store.get(WEATHER_KEY, null);
+
+    function updateYandexLink(loc) {
+      const a = $("wYandexLink");
+      if (a) a.href = `https://yandex.ru/pogoda/ru/?lat=${encodeURIComponent(loc.lat)}&lon=${encodeURIComponent(loc.lon)}`;
+    }
+
+    async function fetchWeather(loc, silent = false) {
+      if (!loc) loc = DEFAULT_LOC;
+      $("wCityName").textContent = loc.name;
+      updateYandexLink(loc);
+      if (!silent) $("wDesc").textContent = "Обновляем…";
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}` +
+          `&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,surface_pressure` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min&wind_speed_unit=ms&timezone=auto&forecast_days=3`;
+
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const cur = data.current;
+        if (!cur) throw new Error("Нет данных");
+
+        const [ico, desc] = wmoInfo(cur.weather_code);
+        const t = Math.round(cur.temperature_2m);
+        const feels = Math.round(cur.apparent_temperature);
+        const wind = Math.round(cur.wind_speed_10m * 10) / 10;
+        const hum = Math.round(cur.relative_humidity_2m);
+        const mmhg = Math.round(cur.surface_pressure * 0.75006);
+
+        $("wTemp").textContent = `${t > 0 ? "+" : ""}${t}°`;
+        $("wIco").textContent = ico;
+        $("wDesc").textContent = desc;
+        $("wFeels").textContent = `Ощущается как ${feels > 0 ? "+" : ""}${feels}°`;
+        $("wWind").textContent = `${wind} м/с`;
+        $("wHum").textContent = `${hum}%`;
+        $("wPress").textContent = `${mmhg} мм`;
+
+        // 3-day mini forecast
+        if (data.daily && Array.isArray(data.daily.time)) {
+          const dayLabels = ["Сегодня", "Завтра", "Послезавтра"];
+          $("wDays").innerHTML = data.daily.time.slice(0, 3).map((iso, idx) => {
+            const [dIco] = wmoInfo(data.daily.weather_code[idx]);
+            const tmax = Math.round(data.daily.temperature_2m_max[idx]);
+            const tmin = Math.round(data.daily.temperature_2m_min[idx]);
+            return `
+              <div class="w-day">
+                <small>${dayLabels[idx] || iso}</small>
+                <div class="wd-ico">${dIco}</div>
+                <b>${tmax > 0 ? "+" : ""}${tmax}°</b> <span style="color:var(--muted)">${tmin > 0 ? "+" : ""}${tmin}°</span>
+              </div>`;
+          }).join("");
+        }
+
+        const nowStr = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        $("wUpdated").textContent = `Обновлено в ${nowStr}`;
+      } catch {
+        $("wDesc").textContent = "Нет связи с погодой";
+        $("wUpdated").textContent = "Ошибка загрузки";
+      }
+    }
+
+    function setLocation(loc, saveManual = true) {
+      currentLoc = { ...loc, manual: saveManual };
+      store.set(WEATHER_KEY, currentLoc);
+      $("wPicker").classList.add("hidden");
+      $("wCityResults").innerHTML = "";
+      fetchWeather(currentLoc);
+    }
+
+    function detectGeolocation(showToast = false) {
+      if (!navigator.geolocation) {
+        if (showToast) toast("Геолокация не поддерживается — показан Краснодар");
+        currentLoc = { ...DEFAULT_LOC };
+        fetchWeather(currentLoc);
+        return;
+      }
+
+      if (showToast) toast("Определяем местоположение…");
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          const lat = Number(pos.coords.latitude.toFixed(4));
+          const lon = Number(pos.coords.longitude.toFixed(4));
+          let cityName = "По геолокации";
+          try {
+            const rev = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ru`);
+            if (rev.ok) {
+              const rj = await rev.json();
+              cityName = rj.city || rj.locality || rj.principalSubdivision || cityName;
+            }
+          } catch {}
+          setLocation({ name: cityName, lat, lon }, false);
+          if (showToast) toast("Погода обновлена по геолокации: " + cityName);
+        },
+        () => {
+          if (showToast) toast("Нет доступа к геолокации — выбран Краснодар");
+          if (!currentLoc) currentLoc = { ...DEFAULT_LOC };
+          fetchWeather(currentLoc);
+        },
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 600000 }
+      );
+    }
+
+    async function searchCity() {
+      const q = $("wCityInput").value.trim();
+      if (q.length < 2) { toast("Введи минимум 2 буквы"); return; }
+      $("wCityResults").innerHTML = '<div class="date-small">Ищем город…</div>';
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=ru&format=json`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const items = data.results || [];
+        if (!items.length) {
+          $("wCityResults").innerHTML = '<div class="date-small">Город не найден</div>';
+          return;
+        }
+        $("wCityResults").innerHTML = items.map((c, idx) => {
+          const sub = [c.admin1, c.country].filter(Boolean).join(", ");
+          return `<button type="button" class="weather-res-btn" data-wres="${idx}"><b>${esc(c.name)}</b>${sub ? ` <span style="color:var(--muted)">· ${esc(sub)}</span>` : ""}</button>`;
+        }).join("");
+        $("wCityResults").querySelectorAll("[data-wres]").forEach(btn => {
+          btn.onclick = () => {
+            const c = items[Number(btn.dataset.wres)];
+            setLocation({ name: c.name, lat: Number(c.latitude.toFixed(4)), lon: Number(c.longitude.toFixed(4)) }, true);
+            toast("Выбран город: " + c.name);
+          };
+        });
+      } catch {
+        $("wCityResults").innerHTML = '<div class="date-small">Ошибка поиска города</div>';
+      }
+    }
+
+    $("wTogglePickBtn").onclick = () => {
+      $("wPicker").classList.toggle("hidden");
+      if (!$("wPicker").classList.contains("hidden")) setTimeout(() => $("wCityInput").focus(), 40);
+    };
+    $("wGeoBtn").onclick = () => detectGeolocation(true);
+    $("wRefreshBtn").onclick = () => fetchWeather(currentLoc || DEFAULT_LOC);
+    $("wCitySearchBtn").onclick = searchCity;
+    $("wCityInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); searchCity(); } });
+
+    $("wPresets").querySelectorAll("[data-wcity]").forEach(b => {
+      b.onclick = () => {
+        setLocation({ name: b.dataset.wcity, lat: Number(b.dataset.wlat), lon: Number(b.dataset.wlon) }, true);
+        toast("Выбран город: " + b.dataset.wcity);
+      };
+    });
+
+    // Boot weather: use saved manual city, or try geolocation -> Krasnodar fallback
+    if (currentLoc && currentLoc.manual) {
+      fetchWeather(currentLoc);
+    } else {
+      fetchWeather(currentLoc || DEFAULT_LOC);
+      detectGeolocation(false);
+    }
+
+    setInterval(() => fetchWeather(currentLoc || DEFAULT_LOC, true), 15 * 60 * 1000);
+  })();
+
+
+  /* Live Currency Rates (CBR + fallback) & Best Robux Rate */
+  (() => {
+    const CUR_META = [
+      { code: "USD", flag: "🇺🇸", name: "Доллар США", mult: 1 },
+      { code: "EUR", flag: "🇪🇺", name: "Евро",       mult: 1 },
+      { code: "CNY", flag: "🇨🇳", name: "Юань",       mult: 1 },
+      { code: "GBP", flag: "🇬🇧", name: "Фунт",       mult: 1 },
+      { code: "TRY", flag: "🇹🇷", name: "10 Лир",     mult: 10 },
+      { code: "KZT", flag: "🇰🇿", name: "100 Тенге",  mult: 100 }
+    ];
+
+    const RBX_RATE_KEY = "is2125-rbx-per-rub";
+    let rbxPerRub = Number(store.get(RBX_RATE_KEY, 1.5)) || 1.5;
+    if ($("rbxCustomRate")) $("rbxCustomRate").value = String(rbxPerRub);
+    let unitRates = { RBX: 1 / rbxPerRub }; // 1 unit of currency in RUB
+
+    function updateRobuxDisplay() {
+      const val = parseFloat($("rbxCustomRate")?.value);
+      if (Number.isFinite(val) && val > 0) {
+        rbxPerRub = val;
+        store.set(RBX_RATE_KEY, rbxPerRub);
+      }
+      const rbxRub = 1 / rbxPerRub;
+      unitRates.RBX = rbxRub;
+      const per1000 = Math.round(rbxRub * 1000);
+      $("rbxRateBadge").textContent = `1 ₽ = ${rbxPerRub} RBX`;
+      $("rbxOnePrice").textContent = `${rbxRub.toFixed(2)} ₽ / 1 RBX`;
+      $("rbxThousandPrice").textContent = `1 000 RBX ≈ ${per1000.toLocaleString("ru-RU")} ₽`;
+      updateConverter();
+    }
+
+    function updateConverter() {
+      const amt = parseFloat($("rateConvAmt").value);
+      const code = $("rateConvCur").value;
+      const out = $("rateConvOut");
+      if (!Number.isFinite(amt) || amt < 0 || !unitRates[code]) {
+        out.textContent = "Введите сумму в рублях";
+        return;
+      }
+      const res = amt / unitRates[code];
+      const fmtAmt = amt.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+      const fmtRes = code === "RBX"
+        ? Math.floor(res).toLocaleString("ru-RU") + " RBX"
+        : res.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " " + code;
+      out.textContent = `${fmtAmt} ₽ ≈ ${fmtRes}`;
+    }
+
+    function renderRates(rows, sourceLabel) {
+      $("ratesList").innerHTML = rows.map(r => {
+        const diffHtml = typeof r.diff === "number" && Math.abs(r.diff) >= 0.01
+          ? `<span class="rate-diff ${r.diff > 0 ? "up" : "down"}">${r.diff > 0 ? "▲" : "▼"}${Math.abs(r.diff).toFixed(2)}</span>`
+          : "";
+        return `
+          <div class="rate-row">
+            <div class="rate-left">
+              <span>${r.flag}</span>
+              <span class="rate-code">${r.code}</span>
+              <span class="rate-name">${r.name}</span>
+            </div>
+            <div class="rate-right">
+              <span class="rate-val">${r.displayVal.toFixed(2)} ₽</span>${diffHtml}
+            </div>
+          </div>`;
+      }).join("");
+
+      updateRobuxDisplay();
+
+      const t = new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+      $("ratesUpdated").textContent = `${sourceLabel} · ${t}`;
+      $("ratesStatus").textContent = "Онлайн";
+      $("ratesStatus").style.color = "var(--mint)";
+      updateConverter();
+    }
+
+    async function loadRates() {
+      $("ratesStatus").textContent = "Обновление…";
+      try {
+        // Primary: Central Bank of Russia daily JSON (CORS-enabled)
+        const res = await fetch("https://www.cbr-xml-daily.ru/daily_json.js", { cache: "no-store" });
+        if (!res.ok) throw new Error("CBR HTTP " + res.status);
+        const data = await res.json();
+        const v = data.Valute || {};
+
+        const rows = [];
+        CUR_META.forEach(m => {
+          const item = v[m.code];
+          if (!item) return;
+          const perOne = item.Value / (item.Nominal || 1);
+          const prevOne = item.Previous / (item.Nominal || 1);
+          unitRates[m.code] = perOne;
+          rows.push({
+            ...m,
+            displayVal: perOne * m.mult,
+            diff: (perOne - prevOne) * m.mult
+          });
+        });
+
+        if (!rows.length) throw new Error("Empty CBR");
+        renderRates(rows, "ЦБ РФ");
+      } catch {
+        try {
+          // Fallback: open.er-api.com
+          const res2 = await fetch("https://open.er-api.com/v6/latest/RUB", { cache: "no-store" });
+          if (!res2.ok) throw new Error();
+          const d2 = await res2.json();
+          const rMap = d2.rates || {};
+          const rows = [];
+          CUR_META.forEach(m => {
+            if (!rMap[m.code]) return;
+            const perOne = 1 / rMap[m.code];
+            unitRates[m.code] = perOne;
+            rows.push({ ...m, displayVal: perOne * m.mult, diff: null });
+          });
+          if (!rows.length) throw new Error();
+          renderRates(rows, "ER-API");
+        } catch {
+          $("ratesStatus").textContent = "Ошибка";
+          $("ratesStatus").style.color = "var(--red)";
+        }
+      }
+    }
+
+    $("ratesRefreshBtn").onclick = loadRates;
+    $("rateConvAmt").addEventListener("input", updateConverter);
+    $("rateConvCur").addEventListener("change", updateConverter);
+    $("rbxCustomRate")?.addEventListener("input", updateRobuxDisplay);
+
+    updateRobuxDisplay();
+    loadRates();
+    setInterval(loadRates, 30 * 60 * 1000);
   })();
 
 })();
