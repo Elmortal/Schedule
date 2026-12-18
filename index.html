@@ -619,14 +619,64 @@ a{color:var(--accent)}
 body.custom-wallpaper{background-image:linear-gradient(rgba(7,10,20,var(--wall-dim,.45)),rgba(7,10,20,var(--wall-dim,.45))),var(--wallpaper);background-size:cover;background-position:center;background-attachment:fixed}
 body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16px);background:rgba(20,25,42,var(--glass-alpha,.88))}
 .durak-lobby{max-width:760px}
-.durak-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
-.durak-table{min-height:180px;border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(20,120,90,.10);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
-.durak-hand{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:18px 4px 8px}
-.durak-card{width:54px;height:78px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#111827;font-weight:800;font-size:17px;box-shadow:0 4px 10px #0003;cursor:pointer}
-.durak-card.red{color:#dc2626}.durak-card.selected{transform:translateY(-9px);outline:3px solid var(--accent,#8b8cf7)}
-.durak-pair{display:flex;gap:5px;padding:8px;border:1px dashed var(--line);border-radius:12px}
-.durak-trump{padding:8px 12px;border-radius:12px;background:var(--surface2);font-weight:700}
-.durak-player{padding:7px 10px;border-radius:10px;background:var(--surface2);font-size:13px}
+.durak-seg{display:inline-flex;gap:5px;padding:4px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);flex-wrap:wrap}
+.durak-seg-btn{border:0;background:transparent;color:var(--muted);padding:6px 11px;border-radius:9px;font-size:12px;font-weight:700;transition:.16s}
+.durak-seg-btn:hover{color:var(--text)}
+.durak-seg-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--accent2) 32%,transparent)}
+.durak-hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:16px;background:var(--surface2);border:1px solid var(--line);margin-bottom:12px}
+.durak-badges{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.durak-pill{padding:6px 11px;border-radius:11px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:750;display:inline-flex;align-items:center;gap:6px}
+.durak-pill.deck{color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 38%,transparent)}
+.durak-pill.trump-red{color:#fb7185;border-color:rgba(251,113,133,.4)}
+.durak-pill.trump-black{color:var(--text)}
+.durak-banner{padding:9px 14px;border-radius:13px;font-size:13px;font-weight:700;margin-bottom:12px;border:1px solid var(--line);background:var(--surface2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.durak-banner.my-turn{border-color:color-mix(in srgb,var(--mint) 55%,transparent);background:color-mix(in srgb,var(--mint) 12%,var(--surface2));color:var(--mint)}
+.durak-banner.def-turn{border-color:color-mix(in srgb,var(--gold) 55%,transparent);background:color-mix(in srgb,var(--gold) 12%,var(--surface2));color:var(--gold)}
+.durak-players-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.durak-player{padding:6px 11px;border-radius:11px;background:var(--surface2);border:1px solid var(--line);font-size:12px;font-weight:650;display:inline-flex;align-items:center;gap:6px}
+.durak-player.att{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 16%,var(--surface2))}
+.durak-player.def{border-color:var(--gold);color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--surface2))}
+.durak-table{min-height:190px;border:2px dashed var(--line-strong);border-radius:20px;padding:16px;background:radial-gradient(circle at 50% 45%,rgba(16,185,129,.16),rgba(15,23,42,.35));display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;transition:border-color .18s,background .18s,box-shadow .18s}
+.durak-table.drag-over{border-color:var(--mint);background:radial-gradient(circle at 50% 45%,rgba(52,211,153,.28),rgba(15,23,42,.45));box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 22%,transparent),inset 0 0 28px color-mix(in srgb,var(--mint) 18%,transparent)}
+.durak-hand{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:18px 6px 10px;min-height:108px;touch-action:pan-y}
+.durak-card{width:58px;height:84px;border:1px solid #cbd5e1;border-radius:10px;background:linear-gradient(160deg,#ffffff,#f1f5f9);color:#111827;font-weight:850;font-size:17px;box-shadow:0 6px 14px rgba(0,0,0,.32);cursor:grab;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;user-select:none;-webkit-user-select:none;touch-action:none;transition:transform .16s ease,box-shadow .16s ease,opacity .16s ease}
+.durak-card:hover:not(:disabled){transform:translateY(-6px);box-shadow:0 12px 22px rgba(0,0,0,.4)}
+.durak-card:active:not(:disabled){cursor:grabbing}
+.durak-card:disabled{opacity:.52;cursor:not-allowed;filter:grayscale(.25)}
+.durak-card.red{color:#dc2626}
+.durak-card.joker{background:linear-gradient(135deg,#fef08a,#f472b6);color:#1e1b4b;font-size:12px;letter-spacing:-.02em}
+.durak-card.joker.red{color:#991b1b}
+.durak-card.selected{transform:translateY(-12px) scale(1.04);outline:3px solid var(--accent,#818cf8);box-shadow:0 14px 26px color-mix(in srgb,var(--accent) 45%,transparent)}
+.durak-card.dragging{opacity:.3;transform:scale(.95)}
+.durak-card-ghost{position:fixed;z-index:120;pointer-events:none;transform:translate(-50%,-50%) rotate(-5deg) scale(1.1);box-shadow:0 18px 34px rgba(0,0,0,.55)}
+.durak-pair{display:flex;gap:6px;padding:8px;border:1px solid var(--line);background:rgba(15,23,42,.42);border-radius:14px;align-items:center}
+.durak-pair .durak-card{cursor:default;touch-action:auto}
+.durak-pair .durak-card:hover{transform:none}
+.durak-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.durak-wait-settings{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);margin-bottom:12px;font-size:12px}
+
+/* Snake Game */
+.snake-wrap{display:grid;grid-template-columns:minmax(0,460px) minmax(240px,1fr);gap:18px;align-items:start}
+.snake-stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+.snake-canvas-box{position:relative;width:100%;max-width:440px;aspect-ratio:1/1;border-radius:20px;overflow:hidden;border:2px solid var(--line-strong);background:#070d1a;box-shadow:0 18px 44px rgba(0,0,0,.45);touch-action:none}
+.snake-canvas-box canvas{width:100%;height:100%;display:block}
+.snake-overlay{position:absolute;inset:0;background:rgba(7,11,22,.76);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;transition:opacity .2s}
+.snake-overlay.hidden{display:none!important}
+.snake-overlay h4{margin:0;font-size:24px;letter-spacing:-.03em}
+.snake-overlay p{margin:0;color:var(--muted);font-size:13px}
+.snake-hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:440px}
+.snake-stat{padding:10px 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);text-align:center}
+.snake-stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.snake-stat span{font-size:11px;color:var(--muted)}
+.snake-panel{display:flex;flex-direction:column;gap:12px}
+.snake-box{padding:15px;border-radius:16px;background:var(--surface2);border:1px solid var(--line)}
+.snake-dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px);gap:7px;justify-content:center;margin-top:4px}
+.snake-dpad .btn{width:56px;height:52px;padding:0;font-size:20px;border-radius:14px}
+.snake-dpad .d-up{grid-column:2;grid-row:1}
+.snake-dpad .d-left{grid-column:1;grid-row:2}
+.snake-dpad .d-down{grid-column:2;grid-row:2}
+.snake-dpad .d-right{grid-column:3;grid-row:2}
+@media(max-width:860px){.snake-wrap{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -711,6 +761,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       <button class="tab" data-view="analytics">📊 Аналитика</button>
       <button class="tab" data-view="bells">🔔 Звонки</button>
       <button class="tab" data-view="favorites">★ Избранное <span class="badge hidden" id="favBadge">0</span></button>
+      <button class="tab" data-view="durak">🃏 Дурак</button>
+      <button class="tab" data-view="snake">🐍 Змейка</button>
     </div>
   </div>
 
@@ -890,28 +942,144 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   <section id="durakView" class="view-hidden">
     <div class="card day-card">
       <div class="day-head">
-        <div><h3>🃏 Дурак онлайн</h3><p>Создай комнату и играй с одногруппниками по коду</p></div>
+        <div><h3>🃏 Дурак онлайн</h3><p>Выбери колоду и режим, создай комнату и перетаскивай карты на стол</p></div>
         <span class="count" id="durakStatus">Не подключён</span>
       </div>
       <div class="durak-lobby" id="durakLobby">
-        <div class="setting-row"><div><b>Твоё имя</b><small>Показывается участникам комнаты</small></div><input class="input" id="durakName" maxlength="18" placeholder="Например, Эльдар"></div>
-        <div class="setting-row"><div><b>Код комнаты</b><small>Оставь пустым, чтобы создать новую</small></div><input class="input" id="durakRoom" maxlength="8" placeholder="Например, A7K2Q"></div>
-        <div class="setting-row"><div><b>Правила</b><small>36 карт · подкидной дурак</small></div><span class="count">2–6 игроков</span></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <div class="setting-row"><div><b>Твоё имя</b><small>Показывается участникам комнаты</small></div><input class="input" id="durakName" maxlength="18" placeholder="Например, Эльдар" style="max-width:220px"></div>
+        <div class="setting-row"><div><b>Код комнаты</b><small>Оставь пустым, чтобы создать новую</small></div><input class="input" id="durakRoom" maxlength="8" placeholder="Например, A7K2Q" style="max-width:220px"></div>
+        <div class="setting-row">
+          <div><b>Размер колоды</b><small>Применяется при создании новой комнаты</small></div>
+          <div class="durak-seg" id="durakDeckSeg">
+            <button type="button" class="durak-seg-btn" data-deck-size="24">24 карты</button>
+            <button type="button" class="durak-seg-btn active" data-deck-size="36">36 карт</button>
+            <button type="button" class="durak-seg-btn" data-deck-size="54">54 + джокеры</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><b>Режим игры</b><small>Классический подкидной или с переводом</small></div>
+          <div class="durak-seg" id="durakModeSeg">
+            <button type="button" class="durak-seg-btn active" data-game-mode="throwin">Подкидной</button>
+            <button type="button" class="durak-seg-btn" data-game-mode="transfer">Переводной</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
           <button class="btn primary" id="durakJoin">Создать / войти</button>
           <button class="btn" id="durakCopyRoom" disabled>Скопировать код</button>
           <button class="btn" id="durakLeave" disabled>Выйти</button>
         </div>
-        <p class="date-small" id="durakHint" style="margin-top:12px">Для сетевой игры Worker должен быть обновлён кодом из файла durak-worker.js, а Durable Object — привязан в Cloudflare</p>
+        <p class="date-small" id="durakHint" style="margin-top:12px">Перетащи карту на стол или кликни по ней и нажми кнопку действия</p>
       </div>
+
       <div id="durakGame" hidden>
-        <div class="durak-top"><div><b>Комната: <span id="durakRoomCode">—</span></b><div class="date-small" id="durakPlayers">Ожидание игроков…</div></div><div class="durak-trump" id="durakTrump">Козырь: —</div></div>
+        <div class="durak-hud">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <b>Комната: <span id="durakRoomCode">—</span></b>
+            <button class="btn sm" id="durakCopyInGame">📋 Код</button>
+            <button class="btn sm" id="durakLeaveInGame">Выйти</button>
+          </div>
+          <div class="durak-badges">
+            <span class="durak-pill" id="durakRulesBadge">Подкидной · 36</span>
+            <span class="durak-pill deck" id="durakDeckCount">🂠 Колода: 0</span>
+            <span class="durak-pill" id="durakTrump">Козырь: —</span>
+          </div>
+        </div>
+
+        <div class="durak-wait-settings hidden" id="durakWaitSettings">
+          <b>Правила до старта:</b>
+          <div class="durak-seg" id="durakWaitDeckSeg">
+            <button type="button" class="durak-seg-btn" data-wait-deck="24">24</button>
+            <button type="button" class="durak-seg-btn" data-wait-deck="36">36</button>
+            <button type="button" class="durak-seg-btn" data-wait-deck="54">54</button>
+          </div>
+          <div class="durak-seg" id="durakWaitModeSeg">
+            <button type="button" class="durak-seg-btn" data-wait-mode="throwin">Подкидной</button>
+            <button type="button" class="durak-seg-btn" data-wait-mode="transfer">Переводной</button>
+          </div>
+        </div>
+
+        <div class="durak-banner" id="durakBanner">
+          <span id="durakBannerText">Ожидание игроков…</span>
+          <span class="date-small" id="durakDragHint">💡 Карты можно перетаскивать на стол</span>
+        </div>
+
+        <div class="durak-players-row" id="durakPlayers"></div>
+
         <div class="durak-table" id="durakTable"><div class="date-small">Ожидаем начало игры</div></div>
         <div class="durak-hand" id="durakHand"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <div class="durak-actions">
           <button class="btn primary" id="durakAction">Начать игру</button>
-          <button class="btn danger" id="durakTake" hidden>Взять карты</button>
+          <button class="btn mint hidden" id="durakTransfer">↪ Перевести</button>
+          <button class="btn danger hidden" id="durakTake">Взять карты</button>
           <button class="btn" id="durakPass">Бито / закончить ход</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 8: SNAKE GAME -->
+  <section id="snakeView" class="view-hidden">
+    <div class="card day-card">
+      <div class="day-head">
+        <div>
+          <h3>🐍 Змейка</h3>
+          <p>Классическая аркада на перемене — управление стрелками, WASD, свайпами или кнопками</p>
+        </div>
+        <span class="count" id="snakeStateBadge">Готова</span>
+      </div>
+
+      <div class="snake-wrap">
+        <div class="snake-stage">
+          <div class="snake-hud">
+            <div class="snake-stat"><b id="snakeScore">0</b><span>Счёт</span></div>
+            <div class="snake-stat"><b id="snakeBest">0</b><span>Рекорд</span></div>
+            <div class="snake-stat"><b id="snakeLength">3</b><span>Длина</span></div>
+          </div>
+
+          <div class="snake-canvas-box" id="snakeCanvasBox">
+            <canvas id="snakeCanvas" width="440" height="440"></canvas>
+            <div class="snake-overlay" id="snakeOverlay">
+              <h4 id="snakeOverlayTitle">🐍 Змейка</h4>
+              <p id="snakeOverlaySub">Собирай яблоки и ставь рекорды. Золотое яблоко даёт +3 очка!</p>
+              <button class="btn primary" id="snakeStartOverlayBtn">▶ Начать игру</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="snake-panel">
+          <div class="snake-box">
+            <div class="tiny-label" style="margin-bottom:10px">Управление</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+              <button class="btn primary" id="snakeStartBtn">▶ Старт</button>
+              <button class="btn" id="snakePauseBtn" disabled>⏸ Пауза</button>
+              <button class="btn" id="snakeRestartBtn">↺ Заново</button>
+            </div>
+
+            <div class="setting-row" style="padding:8px 0">
+              <div><b>Скорость</b><small>Темп движения змейки</small></div>
+              <select class="select" id="snakeSpeed" style="width:128px">
+                <option value="150">Медленно</option>
+                <option value="110" selected>Нормально</option>
+                <option value="75">Быстро</option>
+              </select>
+            </div>
+
+            <div class="setting-row" style="padding:8px 0">
+              <div><b>Сквозь стены</b><small>Телепорт на противоположную сторону</small></div>
+              <input type="checkbox" id="snakeWrap">
+            </div>
+          </div>
+
+          <div class="snake-box">
+            <div class="tiny-label" style="margin-bottom:8px;text-align:center">Сенсорный джойстик</div>
+            <div class="snake-dpad">
+              <button type="button" class="btn d-up" data-snake-dir="up">▲</button>
+              <button type="button" class="btn d-left" data-snake-dir="left">◀</button>
+              <button type="button" class="btn d-down" data-snake-dir="down">▼</button>
+              <button type="button" class="btn d-right" data-snake-dir="right">▶</button>
+            </div>
+            <div class="date-small" style="text-align:center;margin-top:10px">Также работают свайпы по полю, стрелки, WASD и Пробел (пауза)</div>
+          </div>
         </div>
       </div>
     </div>
@@ -930,6 +1098,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   <button class="m-nav-btn" data-view="analytics"><span>📊</span><span>Статы</span></button>
   <button class="m-nav-btn" data-view="bells"><span>🔔</span><span>Звонки</span></button>
   <button class="m-nav-btn" data-view="durak"><span>🃏</span><span>Дурак</span></button>
+  <button class="m-nav-btn" data-view="snake"><span>🐍</span><span>Змейка</span></button>
 </nav>
 
 <!-- MODAL: PAIR DETAIL (NOTE + ATTENDANCE + QUICK HW) -->
@@ -1855,7 +2024,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   /* View Switching */
   function switchView(view) {
     activeView = view;
-    ["schedule","week","homework","analytics","bells","favorites","durak"].forEach(v => {
+    ["schedule","week","homework","analytics","bells","favorites","durak","snake"].forEach(v => {
       $(v + "View").classList.toggle("view-hidden", v !== view);
     });
     document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
@@ -2305,6 +2474,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     { label:"📊 Открыть: Аналитика", run:() => switchView("analytics") },
     { label:"🔔 Открыть: Расписание звонков", run:() => switchView("bells") },
     { label:"★ Открыть: Избранное", run:() => switchView("favorites") },
+    { label:"🃏 Открыть: Дурак онлайн", run:() => switchView("durak") },
+    { label:"🐍 Открыть: Змейка", run:() => switchView("snake") },
     { label:"↻ Обновить расписание", run:() => loadSchedule(false) },
     { label:"⏱ Открыть учебный таймер Pomodoro", run:() => openModal("pomoModal") },
     { label:"⇩ Экспорт в календарь (.ics)", run:exportCalendar },
@@ -2341,8 +2512,8 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     else if (e.key === "ArrowRight") shiftDay(1);
     else if (e.key.toLowerCase() === "t") $("todayBtn").click();
     else if (e.key.toLowerCase() === "r") loadSchedule(false);
-    else if (e.key >= "1" && e.key <= "6") {
-      switchView(["schedule","week","homework","analytics","bells","favorites","durak"][Number(e.key) - 1]);
+    else if (e.key >= "1" && e.key <= "8") {
+      switchView(["schedule","week","homework","analytics","bells","favorites","durak","snake"][Number(e.key) - 1]);
     }
   });
 
@@ -2400,16 +2571,71 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
   };
   $("wallDim").oninput=()=>{document.body.style.setProperty("--wall-dim",(Number($("wallDim").value)/100).toFixed(2));};
 
-  /* Online Durak client — connects to the existing Cloudflare Worker deployment */
+  /* Online Durak client — interactive drag & drop, 24/36/54 decks, throw-in & transfer modes */
   const DURAK_WS_ENDPOINT = localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws";
-  let durakSocket=null, durakState=null, durakSelected=new Set(), durakToken="";
-  const durakSend=(type,data={})=>{if(durakSocket?.readyState===WebSocket.OPEN)durakSocket.send(JSON.stringify({type,...data}));};
-  
+  let durakSocket = null, durakState = null, durakSelected = new Set(), durakToken = "";
+  let durakDeckSize = Number(localStorage.getItem("is2125-durak-deck") || 36);
+  if (![24, 36, 54].includes(durakDeckSize)) durakDeckSize = 36;
+  let durakMode = localStorage.getItem("is2125-durak-mode") === "transfer" ? "transfer" : "throwin";
+
+  const durakSend = (type, data = {}) => {
+    if (durakSocket?.readyState === WebSocket.OPEN) {
+      durakSocket.send(JSON.stringify({ type, ...data }));
+    }
+  };
+
+  function syncDurakLobbySegments() {
+    document.querySelectorAll("#durakDeckSeg [data-deck-size]").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.deckSize) === durakDeckSize);
+    });
+    document.querySelectorAll("#durakModeSeg [data-game-mode]").forEach(b => {
+      b.classList.toggle("active", b.dataset.gameMode === durakMode);
+    });
+  }
+  syncDurakLobbySegments();
+
+  document.querySelectorAll("#durakDeckSeg [data-deck-size]").forEach(b => {
+    b.onclick = () => {
+      durakDeckSize = Number(b.dataset.deckSize);
+      localStorage.setItem("is2125-durak-deck", String(durakDeckSize));
+      syncDurakLobbySegments();
+    };
+  });
+  document.querySelectorAll("#durakModeSeg [data-game-mode]").forEach(b => {
+    b.onclick = () => {
+      durakMode = b.dataset.gameMode;
+      localStorage.setItem("is2125-durak-mode", durakMode);
+      syncDurakLobbySegments();
+    };
+  });
+
+  document.querySelectorAll("#durakWaitDeckSeg [data-wait-deck]").forEach(b => {
+    b.onclick = () => durakSend("settings", { deckSize: Number(b.dataset.waitDeck) });
+  });
+  document.querySelectorAll("#durakWaitModeSeg [data-wait-mode]").forEach(b => {
+    b.onclick = () => durakSend("settings", { mode: b.dataset.waitMode });
+  });
+
+  function formatDurakCardLabel(c) {
+    if (!c) return "";
+    if (c.joker || c.rank === "JOKER") return `<span>${c.suit || "★"}</span><span>JOKER</span>`;
+    return `<span>${esc(c.rank)}</span><span>${esc(c.suit)}</span>`;
+  }
+
+  function isRedCard(c) {
+    if (!c) return false;
+    if (c.joker || c.rank === "JOKER") return c.color === "red" || c.suit === "★";
+    return "♥♦".includes(c.suit || "");
+  }
+
   function durakRender(s) {
     if (!s) return;
 
     s.status = s.status || s.phase || "waiting";
     s.turn = s.turn || s.attackerId;
+    s.deckSize = Number(s.deckSize || durakDeckSize || 36);
+    s.mode = s.mode === "transfer" ? "transfer" : "throwin";
+    s.deckCount = typeof s.deckCount === "number" ? s.deckCount : 0;
 
     s.players = (s.players || []).map(p => ({
       ...p,
@@ -2426,78 +2652,188 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     const isDefender = Boolean(durakToken && durakToken === s.defenderId);
     const hasTable = (s.table || []).length > 0;
     const hasOpen = (s.table || []).some(p => p.attack && !p.defense);
+    const hasBeaten = (s.table || []).some(p => Boolean(p.defense));
 
     const canPlayNow = isPlaying && (isAttacker || (isDefender && hasOpen));
     if (!canPlayNow) durakSelected.clear();
 
+    const modeLabel = s.mode === "transfer" ? "Переводной" : "Подкидной";
+    $("durakRulesBadge").textContent = `${modeLabel} · ${s.deckSize} карт`;
+    $("durakDeckCount").textContent = `🂠 Колода: ${s.deckCount}`;
+
+    const trumpRed = "♥♦".includes(s.trump || "");
+    $("durakTrump").textContent = "Козырь: " + (s.trump || "—");
+    $("durakTrump").className = "durak-pill " + (trumpRed ? "trump-red" : "trump-black");
+
     $("durakStatus").textContent =
       s.status === "playing" ? "Игра идёт" :
       s.status === "waiting" ? "Ожидание" :
-      s.status === "finished" ? "Игра завершена" : "Подключён";
+      s.status === "finished" ? "Партия завершена" : "Подключён";
 
     $("durakRoomCode").textContent = s.room || "—";
 
-    $("durakPlayers").textContent = s.players.map(p => {
-      const role = p.id === s.attackerId ? " · атака" : p.id === s.defenderId ? " · защита" : "";
-      return `${p.name}${role} (${p.count})`;
-    }).join(" · ");
+    // Waiting-room quick settings
+    const showWaitSettings = s.status === "waiting" || s.status === "finished";
+    $("durakWaitSettings").classList.toggle("hidden", !showWaitSettings);
+    document.querySelectorAll("#durakWaitDeckSeg [data-wait-deck]").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.waitDeck) === s.deckSize);
+    });
+    document.querySelectorAll("#durakWaitModeSeg [data-wait-mode]").forEach(b => {
+      b.classList.toggle("active", b.dataset.waitMode === s.mode);
+    });
 
-    $("durakTrump").textContent = "Козырь: " + (s.trump || "—");
+    // Banner
+    const banner = $("durakBanner");
+    banner.classList.remove("my-turn", "def-turn");
+    if (s.status === "waiting") {
+      $("durakBannerText").textContent = s.players.length < 2
+        ? "Ждём хотя бы ещё одного игрока для старта…"
+        : "Всё готово! Нажмите «Начать игру».";
+    } else if (s.status === "finished") {
+      const loser = s.players.find(p => p.id === s.winnerId);
+      $("durakBannerText").textContent = loser
+        ? `Партия завершена! В дураках остался: ${loser.name}`
+        : "Партия завершена! Ничья.";
+    } else if (isAttacker) {
+      banner.classList.add("my-turn");
+      $("durakBannerText").textContent = hasTable
+        ? (hasOpen ? "Ждём защиту соперника (можно подкинуть карту)" : "Все карты отбиты — подкиньте карту или нажмите «Бито»")
+        : "Ваш ход — перетащите карту на стол или выберите и атакуйте";
+    } else if (isDefender) {
+      banner.classList.add("def-turn");
+      $("durakBannerText").textContent = hasOpen
+        ? (s.mode === "transfer" && !hasBeaten
+            ? "Защищайтесь, переведите картой того же достоинства или возьмите карты"
+            : "Защищайтесь — перетащите карту на стол или возьмите карты")
+        : "Вы отбились! Ждём решение атакующего…";
+    } else {
+      const attName = s.players.find(p => p.id === s.attackerId)?.name || "Игрок";
+      $("durakBannerText").textContent = `Сейчас ходит ${attName} — дождитесь своей очереди`;
+    }
 
+    // Players chips
+    $("durakPlayers").innerHTML = s.players.map(p => {
+      const isMe = p.id === durakToken;
+      const cls = p.id === s.attackerId ? "att" : p.id === s.defenderId ? "def" : "";
+      const role = p.id === s.attackerId ? "⚔ атака" : p.id === s.defenderId ? "🛡 защита" : "";
+      return `<span class="durak-player ${cls}">${esc(p.name)}${isMe ? " (вы)" : ""} ${role ? "· " + role : ""} · <b>${p.count}</b></span>`;
+    }).join("");
+
+    // Table
     $("durakTable").innerHTML = (s.table || []).map(pair => `
       <div class="durak-pair">
-        <span class="durak-card ${"♥♦".includes(pair.attack?.suit) ? "red" : ""}">
-          ${pair.attack?.rank || ""}${pair.attack?.suit || ""}
+        <span class="durak-card ${isRedCard(pair.attack) ? "red" : ""} ${pair.attack?.joker ? "joker" : ""}">
+          ${formatDurakCardLabel(pair.attack)}
         </span>
         ${pair.defense ? `
-          <span class="durak-card ${"♥♦".includes(pair.defense.suit) ? "red" : ""}">
-            ${pair.defense.rank}${pair.defense.suit}
+          <span class="durak-card ${isRedCard(pair.defense) ? "red" : ""} ${pair.defense?.joker ? "joker" : ""}">
+            ${formatDurakCardLabel(pair.defense)}
           </span>
         ` : ""}
       </div>
-    `).join("") || '<div class="date-small">Стол пуст — ждём атаку</div>';
+    `).join("") || `<div class="date-small">${isAttacker && isPlaying ? "Перетащи карту сюда, чтобы начать атаку" : "Стол пуст — ждём атаку"}</div>`;
 
+    // Hand
     const hand = s.hand || [];
-
     $("durakHand").innerHTML = hand.map(c => `
       <button
-        class="durak-card ${"♥♦".includes(c.suit) ? "red" : ""} ${durakSelected.has(c.id) ? "selected" : ""}"
-        data-card="${c.id}"
+        type="button"
+        class="durak-card ${isRedCard(c) ? "red" : ""} ${c.joker ? "joker" : ""} ${durakSelected.has(c.id) ? "selected" : ""}"
+        data-card="${esc(c.id)}"
         ${canPlayNow ? "" : "disabled"}>
-        ${c.rank}${c.suit}
+        ${formatDurakCardLabel(c)}
       </button>
     `).join("");
 
-    $("durakHand").querySelectorAll("[data-card]").forEach(b => {
-      b.onclick = () => {
-        if (!canPlayNow) return;
-        const id = b.dataset.card;
+    // Interactive click + pointer drag-and-drop onto table
+    const tableEl = $("durakTable");
+    $("durakHand").querySelectorAll("[data-card]").forEach(btn => {
+      btn.addEventListener("pointerdown", e => {
+        if (!canPlayNow || btn.disabled) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
 
-        if (isDefender) {
-          if (durakSelected.has(id)) {
-            durakSelected.delete(id);
-          } else {
+        const cardId = btn.dataset.card;
+        const startX = e.clientX, startY = e.clientY;
+        let dragging = false;
+        let ghost = null;
+
+        const onMove = ev => {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (!dragging && Math.hypot(dx, dy) > 10) {
+            dragging = true;
+            btn.classList.add("dragging");
+            ghost = btn.cloneNode(true);
+            ghost.classList.remove("dragging", "selected");
+            ghost.classList.add("durak-card-ghost");
+            document.body.appendChild(ghost);
+          }
+          if (dragging && ghost) {
+            ghost.style.left = ev.clientX + "px";
+            ghost.style.top = ev.clientY + "px";
+            const rect = tableEl.getBoundingClientRect();
+            const over = ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+            tableEl.classList.toggle("drag-over", over);
+          }
+        };
+
+        const cleanup = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          btn.classList.remove("dragging");
+          tableEl.classList.remove("drag-over");
+          if (ghost) { ghost.remove(); ghost = null; }
+        };
+
+        const onUp = ev => {
+          const wasDragging = dragging;
+          const rect = tableEl.getBoundingClientRect();
+          const droppedOnTable = wasDragging && ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom;
+          cleanup();
+
+          if (droppedOnTable) {
+            let cardsToPlay;
+            if (isDefender) {
+              if (s.mode === "transfer" && !hasBeaten && durakSelected.has(cardId) && durakSelected.size > 1) {
+                cardsToPlay = [...durakSelected];
+              } else {
+                cardsToPlay = [cardId];
+              }
+            } else {
+              cardsToPlay = durakSelected.has(cardId) && durakSelected.size > 0 ? [...durakSelected] : [cardId];
+            }
             durakSelected.clear();
-            durakSelected.add(id);
+            durakSend("play", { cards: cardsToPlay });
+            return;
           }
-        } else {
-          if (durakSelected.has(id)) {
-            durakSelected.delete(id);
-          } else {
-            durakSelected.add(id);
-          }
-        }
 
-        durakRender(s);
-      };
+          if (!wasDragging) {
+            // Regular tap / click toggles selection
+            if (isDefender && !(s.mode === "transfer" && !hasBeaten)) {
+              if (durakSelected.has(cardId)) durakSelected.delete(cardId);
+              else { durakSelected.clear(); durakSelected.add(cardId); }
+            } else {
+              if (durakSelected.has(cardId)) durakSelected.delete(cardId);
+              else durakSelected.add(cardId);
+            }
+            durakRender(s);
+          }
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
     });
 
+    // Main action button
     if (s.status === "waiting") {
       $("durakAction").textContent = "Начать игру";
       $("durakAction").disabled = false;
     } else if (s.status === "finished") {
-      $("durakAction").textContent = "Игра завершена";
-      $("durakAction").disabled = true;
+      $("durakAction").textContent = "Новая партия";
+      $("durakAction").disabled = false;
     } else if (isDefender) {
       $("durakAction").textContent = "Защититься";
       $("durakAction").disabled = !hasOpen;
@@ -2509,7 +2845,15 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
       $("durakAction").disabled = true;
     }
 
-    $("durakTake").hidden = !(isPlaying && isDefender && hasTable);
+    // Transfer button (Переводной)
+    const canShowTransfer = isPlaying && s.mode === "transfer" && isDefender && hasTable && !hasBeaten;
+    $("durakTransfer").classList.toggle("hidden", !canShowTransfer);
+
+    // Take button (Взять карты) — controlled via .hidden class
+    const canTake = isPlaying && isDefender && hasTable;
+    $("durakTake").classList.toggle("hidden", !canTake);
+
+    // Pass button (Бито)
     $("durakPass").disabled = !(isPlaying && isAttacker && hasTable && !hasOpen);
 
     $("durakGame").hidden = false;
@@ -2517,52 +2861,415 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{backdrop-filter:blur(16
     $("durakCopyRoom").disabled = false;
     $("durakLeave").disabled = false;
   }
-  $("durakJoin").onclick=()=>{
-    const name=$("durakName").value.trim().slice(0,18)||"Игрок";
-    const room=$("durakRoom").value.trim().toUpperCase() || Math.random().toString(36).slice(2,7).toUpperCase();
-    $("durakRoom").value=room;
-    const endpoint=localStorage.getItem("is2125-durak-endpoint-v2")||DURAK_WS_ENDPOINT;
-    if(!endpoint){toast("Нужен адрес Worker для сетевой игры");return;}
-    localStorage.setItem("is2125-durak-endpoint-v2",endpoint);
-    try{
-      const url=new URL(endpoint); url.searchParams.set("room",room||"new"); url.searchParams.set("name",name);
-      durakSocket=new WebSocket(url);
-      $("durakHint").textContent="Подключаемся…";
-      durakSocket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
-        if(m.type==="welcome"){
-          durakToken=m.playerId||m.token||"";
-          if(m.state){
-            $("durakRoom").value=m.room||m.state.room||$("durakRoom").value;
+
+  function leaveDurakRoom() {
+    durakSocket?.close();
+    durakSocket = null;
+    durakState = null;
+    durakSelected.clear();
+    $("durakGame").hidden = true;
+    $("durakLobby").style.display = "";
+    $("durakStatus").textContent = "Не подключён";
+    $("durakCopyRoom").disabled = true;
+    $("durakLeave").disabled = true;
+  }
+
+  $("durakJoin").onclick = () => {
+    const name = $("durakName").value.trim().slice(0, 18) || "Игрок";
+    const room = $("durakRoom").value.trim().toUpperCase() || Math.random().toString(36).slice(2, 7).toUpperCase();
+    $("durakRoom").value = room;
+    const endpoint = localStorage.getItem("is2125-durak-endpoint-v2") || DURAK_WS_ENDPOINT;
+    if (!endpoint) { toast("Нужен адрес Worker для сетевой игры"); return; }
+    localStorage.setItem("is2125-durak-endpoint-v2", endpoint);
+    try {
+      const url = new URL(endpoint);
+      url.searchParams.set("room", room || "new");
+      url.searchParams.set("name", name);
+      url.searchParams.set("deckSize", String(durakDeckSize));
+      url.searchParams.set("mode", durakMode);
+
+      durakSocket = new WebSocket(url);
+      $("durakHint").textContent = "Подключаемся…";
+      durakSocket.onmessage = e => {
+        let m;
+        try { m = JSON.parse(e.data); } catch { return; }
+        if (m.type === "welcome") {
+          durakToken = m.playerId || m.token || "";
+          if (m.state) {
+            $("durakRoom").value = m.room || m.state.room || $("durakRoom").value;
             durakRender(m.state);
           }
         }
-        if(m.type==="state"){if(m.playerId)durakToken=m.playerId;durakRender(m.state);}
-        if(m.type==="error"){$("durakHint").textContent=m.message;toast(m.message);}
+        if (m.type === "state") {
+          if (m.playerId) durakToken = m.playerId;
+          durakRender(m.state);
+        }
+        if (m.type === "error") {
+          $("durakHint").textContent = m.message;
+          toast(m.message);
+        }
       };
-      durakSocket.onopen=()=>{$("durakHint").textContent="Соединение установлено";};
-      durakSocket.onclose=()=>{$("durakStatus").textContent="Отключён";$("durakHint").textContent="Соединение закрыто — можно подключиться повторно";};
-      durakSocket.onerror=()=>{$("durakHint").textContent="Ошибка соединения с игровым сервером";};
-    }catch(e){toast("Некорректный адрес Worker");}
+      durakSocket.onopen = () => { $("durakHint").textContent = "Соединение установлено"; };
+      durakSocket.onclose = () => { $("durakStatus").textContent = "Отключён"; $("durakHint").textContent = "Соединение закрыто — можно подключиться повторно"; };
+      durakSocket.onerror = () => { $("durakHint").textContent = "Ошибка соединения с игровым сервером"; };
+    } catch { toast("Некорректный адрес Worker"); }
   };
-  $("durakCopyRoom").onclick=()=>{const c=$("durakRoomCode").textContent;navigator.clipboard?.writeText(c);toast("Код комнаты скопирован");};
-  $("durakLeave").onclick=()=>{durakSocket?.close();durakSocket=null;$("durakGame").hidden=true;$("durakLobby").style.display="";$("durakStatus").textContent="Не подключён";};
-  $("durakAction").onclick=()=>{
-    if(!durakState)return;
-    if(durakState.status==="waiting"){
-      durakSend("start");
+
+  $("durakCopyRoom").onclick = $("durakCopyInGame").onclick = () => {
+    const c = $("durakRoomCode").textContent;
+    if (c && c !== "—") copyText(c, "Код комнаты скопирован");
+  };
+  $("durakLeave").onclick = $("durakLeaveInGame").onclick = leaveDurakRoom;
+
+  $("durakAction").onclick = () => {
+    if (!durakState) return;
+    if (durakState.status === "waiting" || durakState.status === "finished") {
+      durakSend("start", { deckSize: durakState.deckSize || durakDeckSize, mode: durakState.mode || durakMode });
       return;
     }
-    const ids=[...durakSelected];
-    if(!ids.length){toast("Сначала выбери карту");return;}
-    durakSend("play",{cards:ids});
+    const ids = [...durakSelected];
+    if (!ids.length) { toast("Сначала выбери карту или перетащи её на стол"); return; }
+    durakSend("play", { cards: ids });
     durakSelected.clear();
   };
-  $("durakTake").onclick=()=>{
-    if(!durakState)return;
+
+  $("durakTransfer").onclick = () => {
+    if (!durakState) return;
+    const ids = [...durakSelected];
+    if (!ids.length) { toast("Выбери карту того же достоинства для перевода"); return; }
+    durakSend("transfer", { cards: ids });
+    durakSelected.clear();
+  };
+
+  $("durakTake").onclick = () => {
+    if (!durakState) return;
     durakSelected.clear();
     durakSend("take");
   };
-  $("durakPass").onclick=()=>durakSend("pass");
+
+  $("durakPass").onclick = () => durakSend("pass");
+
+  /* Fully Functioning Snake Game */
+  (() => {
+    const GRID = 20;
+    const canvas = $("snakeCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const CELL = canvas.width / GRID;
+
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let dirQueue = [];
+    let food = null;
+    let bonusFood = null;
+    let bonusTicks = 0;
+    let score = 0;
+    let best = Number(store.get("is2125-snake-best", 0)) || 0;
+    let running = false;
+    let paused = false;
+    let gameOver = false;
+    let timer = null;
+
+    $("snakeBest").textContent = best;
+
+    function randomFreeCell() {
+      const occupied = new Set(snake.map(s => `${s.x},${s.y}`));
+      if (food) occupied.add(`${food.x},${food.y}`);
+      if (bonusFood) occupied.add(`${bonusFood.x},${bonusFood.y}`);
+      const free = [];
+      for (let x = 0; x < GRID; x++) {
+        for (let y = 0; y < GRID; y++) {
+          if (!occupied.has(`${x},${y}`)) free.push({ x, y });
+        }
+      }
+      return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+    }
+
+    function updateSnakeHud() {
+      $("snakeScore").textContent = score;
+      $("snakeBest").textContent = best;
+      $("snakeLength").textContent = snake.length;
+      $("snakePauseBtn").disabled = !running || gameOver;
+      $("snakePauseBtn").textContent = paused ? "▶ Продолжить" : "⏸ Пауза";
+      $("snakeStateBadge").textContent = gameOver ? "Игра окончена" : paused ? "Пауза" : running ? "В игре" : "Готова";
+    }
+
+    function drawSnake() {
+      // Background
+      ctx.fillStyle = "#070d1a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle grid
+      ctx.strokeStyle = "rgba(148,163,184,0.08)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < GRID; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, canvas.height);
+        ctx.moveTo(0, i * CELL); ctx.lineTo(canvas.width, i * CELL);
+        ctx.stroke();
+      }
+
+      // Regular Apple
+      if (food) {
+        const fx = food.x * CELL + CELL / 2;
+        const fy = food.y * CELL + CELL / 2;
+        ctx.save();
+        ctx.shadowColor = "#fb7185";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "#fb7185";
+        ctx.beginPath();
+        ctx.arc(fx, fy, CELL * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Golden Bonus Apple
+      if (bonusFood) {
+        const bx = bonusFood.x * CELL + CELL / 2;
+        const by = bonusFood.y * CELL + CELL / 2;
+        ctx.save();
+        ctx.shadowColor = "#fbbf24";
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(bx, by, CELL * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Snake segments
+      snake.forEach((seg, idx) => {
+        const isHead = idx === 0;
+        const pad = isHead ? 1.5 : 2.5;
+        const x = seg.x * CELL + pad;
+        const y = seg.y * CELL + pad;
+        const size = CELL - pad * 2;
+        const ratio = 1 - idx / Math.max(snake.length + 4, 10);
+
+        ctx.save();
+        if (isHead) {
+          ctx.shadowColor = "#34d399";
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = "#34d399";
+        } else {
+          ctx.fillStyle = `rgba(52, 211, 153, ${Math.max(0.35, ratio).toFixed(2)})`;
+        }
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, size, size, isHead ? 6 : 5);
+        else ctx.rect(x, y, size, size);
+        ctx.fill();
+
+        // Eyes on head
+        if (isHead) {
+          ctx.fillStyle = "#04110e";
+          const ex1 = dir.x === 0 ? x + size * 0.28 : (dir.x > 0 ? x + size * 0.68 : x + size * 0.28);
+          const ey1 = dir.y === 0 ? y + size * 0.28 : (dir.y > 0 ? y + size * 0.68 : y + size * 0.28);
+          const ex2 = dir.x === 0 ? x + size * 0.72 : ex1;
+          const ey2 = dir.y === 0 ? y + size * 0.72 : ey1;
+          ctx.beginPath();
+          ctx.arc(ex1, ey1, 2.2, 0, Math.PI * 2);
+          ctx.arc(ex2, ey2, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+    }
+
+    function resetSnakeState() {
+      snake = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+      dir = { x: 1, y: 0 };
+      dirQueue = [];
+      score = 0;
+      bonusFood = null;
+      bonusTicks = 0;
+      food = randomFreeCell();
+      gameOver = false;
+      paused = false;
+      updateSnakeHud();
+      drawSnake();
+    }
+
+    function stopLoop() {
+      clearInterval(timer);
+      timer = null;
+    }
+
+    function startLoop() {
+      stopLoop();
+      const ms = Number($("snakeSpeed").value) || 110;
+      timer = setInterval(tickSnake, ms);
+    }
+
+    function startSnakeGame() {
+      resetSnakeState();
+      running = true;
+      $("snakeOverlay").classList.add("hidden");
+      updateSnakeHud();
+      startLoop();
+    }
+
+    function endSnakeGame(won = false) {
+      stopLoop();
+      running = false;
+      gameOver = true;
+      if (score > best) {
+        best = score;
+        store.set("is2125-snake-best", best);
+      }
+      beep(won ? 880 : 220, 0.24);
+      $("snakeOverlayTitle").textContent = won ? "🏆 Победа!" : "💥 Игра окончена";
+      $("snakeOverlaySub").textContent = `Твой счёт: ${score} · Рекорд: ${best}`;
+      $("snakeStartOverlayBtn").textContent = "↺ Сыграть ещё";
+      $("snakeOverlay").classList.remove("hidden");
+      updateSnakeHud();
+    }
+
+    function tickSnake() {
+      if (!running || paused || gameOver) return;
+
+      if (dirQueue.length) {
+        dir = dirQueue.shift();
+      }
+
+      const wrap = $("snakeWrap").checked;
+      let nx = snake[0].x + dir.x;
+      let ny = snake[0].y + dir.y;
+
+      if (wrap) {
+        nx = (nx + GRID) % GRID;
+        ny = (ny + GRID) % GRID;
+      } else if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) {
+        return endSnakeGame(false);
+      }
+
+      const eatingRegular = food && nx === food.x && ny === food.y;
+      const eatingBonus = bonusFood && nx === bonusFood.x && ny === bonusFood.y;
+      const bodyToCheck = (eatingRegular || eatingBonus) ? snake : snake.slice(0, -1);
+
+      if (bodyToCheck.some(s => s.x === nx && s.y === ny)) {
+        return endSnakeGame(false);
+      }
+
+      snake.unshift({ x: nx, y: ny });
+
+      if (eatingRegular) {
+        score += 1;
+        beep(720, 0.08);
+        food = randomFreeCell();
+        if (!food) return endSnakeGame(true);
+        if (!bonusFood && score > 0 && score % 5 === 0) {
+          bonusFood = randomFreeCell();
+          bonusTicks = 45;
+        }
+      } else if (eatingBonus) {
+        score += 3;
+        beep(980, 0.14);
+        bonusFood = null;
+        bonusTicks = 0;
+      } else {
+        snake.pop();
+      }
+
+      if (bonusFood) {
+        bonusTicks--;
+        if (bonusTicks <= 0) bonusFood = null;
+      }
+
+      if (score > best) {
+        best = score;
+        store.set("is2125-snake-best", best);
+      }
+
+      updateSnakeHud();
+      drawSnake();
+    }
+
+    function queueDir(name) {
+      const map = {
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 }
+      };
+      const next = map[name];
+      if (!next) return;
+      const last = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+      if (last.x + next.x === 0 && last.y + next.y === 0) return;
+      if (last.x === next.x && last.y === next.y) return;
+      if (dirQueue.length < 2) dirQueue.push(next);
+    }
+
+    function togglePause() {
+      if (!running || gameOver) return;
+      paused = !paused;
+      if (paused) {
+        $("snakeOverlayTitle").textContent = "⏸ Пауза";
+        $("snakeOverlaySub").textContent = "Нажми Пробел или «Продолжить», чтобы вернуться";
+        $("snakeStartOverlayBtn").textContent = "▶ Продолжить";
+        $("snakeOverlay").classList.remove("hidden");
+      } else {
+        $("snakeOverlay").classList.add("hidden");
+      }
+      updateSnakeHud();
+    }
+
+    $("snakeStartBtn").onclick = startSnakeGame;
+    $("snakeRestartBtn").onclick = startSnakeGame;
+    $("snakeStartOverlayBtn").onclick = () => {
+      if (paused && running && !gameOver) togglePause();
+      else startSnakeGame();
+    };
+    $("snakePauseBtn").onclick = togglePause;
+    $("snakeSpeed").onchange = () => { if (running && !paused && !gameOver) startLoop(); };
+
+    document.querySelectorAll("[data-snake-dir]").forEach(b => {
+      b.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        if (!running && !gameOver) startSnakeGame();
+        queueDir(b.dataset.snakeDir);
+      });
+    });
+
+    // Swipe gestures on canvas
+    let swipeX = 0, swipeY = 0;
+    const box = $("snakeCanvasBox");
+    box.addEventListener("pointerdown", e => { swipeX = e.clientX; swipeY = e.clientY; });
+    box.addEventListener("pointerup", e => {
+      const dx = e.clientX - swipeX, dy = e.clientY - swipeY;
+      if (Math.hypot(dx, dy) < 22) return;
+      if (!running && !gameOver) startSnakeGame();
+      if (Math.abs(dx) > Math.abs(dy)) queueDir(dx > 0 ? "right" : "left");
+      else queueDir(dy > 0 ? "down" : "up");
+    });
+
+    // Keyboard controls when Snake tab is active
+    document.addEventListener("keydown", e => {
+      if (activeView !== "snake") return;
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+
+      const k = e.key.toLowerCase();
+      const keyMap = {
+        arrowup: "up", w: "up", ц: "up",
+        arrowdown: "down", s: "down", ы: "down",
+        arrowleft: "left", a: "left", ф: "left",
+        arrowright: "right", d: "right", в: "right"
+      };
+      if (keyMap[k]) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!running && !gameOver) startSnakeGame();
+        queueDir(keyMap[k]);
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        if (running && !gameOver) togglePause();
+      } else if (e.key === "Enter" && (!running || gameOver)) {
+        e.preventDefault();
+        startSnakeGame();
+      }
+    }, true);
+
+    resetSnakeState();
+  })();
 
 })();
 </script>
