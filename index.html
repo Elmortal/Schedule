@@ -666,7 +666,15 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
   background:rgba(20,25,42,var(--glass-alpha,.88));
 }
 .card,.stat,.pair{contain:layout style}
-.side-card{content-visibility:auto;contain-intrinsic-size:1px 220px}
+body.is-scrolling .card,
+body.is-scrolling .stat,
+body.is-scrolling .pair,
+body.is-scrolling .btn,
+body.is-scrolling .iconbtn{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  transition:none!important;
+}
 @media(max-width:680px){
   .btn,.iconbtn,.card,.stat,.tabs,body.custom-wallpaper .card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   body.custom-wallpaper .card{background:rgba(15,23,42,.92)}
@@ -1615,28 +1623,9 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 }
 
 
-/* Раскладка для ПК: колонка расписания + колонка виджетов, без пустот и гигантских блоков */
-.app{--z:1}
-.side{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start;gap:14px}
-.side>.side-card{min-width:0}
-@media(min-width:1025px) and (max-width:1099px){.content{grid-template-columns:minmax(0,1fr)}}
-@media(min-width:1100px){
-  .app{max-width:1480px;padding-left:clamp(24px,3vw,48px);padding-right:clamp(24px,3vw,48px)}
-  .content{grid-template-columns:minmax(0,1fr) 350px;gap:18px}
-  .side{grid-template-columns:minmax(0,1fr);position:sticky;top:16px;max-height:calc((100dvh - 32px) / var(--z));overflow-y:auto;scrollbar-width:thin;padding-right:2px}
-  .tabs{flex-wrap:wrap;border-radius:26px}
-  .days{flex-wrap:wrap;overflow:visible;padding-bottom:6px}
+#gamePanel-soda button,#gamePanel-soda .soda-actions .btn,#gamePanel-soda .soda-flav{
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
-@media(min-width:1700px){
-  .app{max-width:1800px}
-  .content{grid-template-columns:minmax(0,1fr) 700px}
-  .side{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(min-width:2300px){.app{zoom:1.2;--z:1.2}}
-@media(min-width:3000px){.app{zoom:1.6;--z:1.6}}
-@media(min-width:3800px){.app{zoom:2;--z:2}}
-@media(min-width:5000px){.app{zoom:2.6;--z:2.6}}
-@media print{.app{zoom:1!important}}
 
 </style>
 </head>
@@ -1654,6 +1643,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     </div>
     <div class="top-actions">
       <button class="btn hide-sm" id="cmdBtn" title="Быстрые команды (Ctrl+K)">⌘ Команды <span class="kbd">Ctrl K</span></button>
+      <button class="btn" id="pomoOpenBtn" title="Учебный таймер Pomodoro">⏱ <span class="hide-sm">Таймер</span></button>
       <button class="btn" id="zenOpenBtn" title="Режим фокуса и звуки для учёбы">🎧 <span class="hide-sm">Фокус</span></button>
       <button class="btn" id="refreshBtn" title="Обновить расписание (R)">↻ <span class="hide-sm">Обновить</span></button>
       <button class="iconbtn" id="quickThemeBtn" title="Переключить тему">◐</button>
@@ -2104,12 +2094,13 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       <div class="card day-card">
         <div class="day-head">
           <div>
-            <h3>🥔 Симулятор картошки</h3>
-            <p>Выращивай урожай на грядках, чисти, вари и толки идеальное пюре — и развивай хозяйство по кругу</p>
+            <h3>🥔 Симулятор картошки PRO</h3>
+            <p>Выращивай урожай, выполняй заказы покупателей, готовь пюре и запечённый картофель, качай уровень фермы</p>
           </div>
           <div class="day-head-right">
-            <span class="count" id="potatoWeatherBadge">☀️ Солнечно · День 1</span>
-            <button class="btn sm danger" id="potatoResetBtn" title="Начать заново">↺ Сброс</button>
+            <span class="count" id="potatoWeatherBadge">☀️ Солнечно · День 1 · Ур. 1</span>
+            <button type="button" class="btn sm" id="potatoNextDayBtn" title="Промотать до следующего дня">⏭ Следующий день</button>
+            <button type="button" class="btn sm danger" id="potatoResetBtn" title="Начать заново">↺ Сброс</button>
           </div>
         </div>
 
@@ -2117,45 +2108,62 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
           <div class="potato-stat"><b id="potMoney">150 ₽</b><span>Бюджет</span></div>
           <div class="potato-stat"><b id="potSeeds">6 шт.</b><span>Семенные клубни</span></div>
           <div class="potato-stat"><b id="potHarvest">0 шт.</b><span>Свежая картошка</span></div>
-          <div class="potato-stat"><b id="potPuree">0 порц.</b><span>Готовое пюре</span></div>
-          <div class="potato-stat"><b id="potTotalServed">0</b><span>Всего порций</span></div>
+          <div class="potato-stat"><b id="potPuree">0 порц.</b><span>Готовые блюда</span></div>
+          <div class="potato-stat"><b id="potLevel">Ур. 1 (0 XP)</b><span>Уровень и опыт</span></div>
         </div>
 
         <div class="potato-grid-layout">
-          <!-- GARDEN -->
-          <div class="potato-box">
-            <h4>
-              <span>🌱 Огород (6 лунок)</span>
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-                <select class="select" id="potVarietySelect" style="width:auto;padding:5px 9px;font-size:12px">
-                  <option value="nevsky">Сорт: Невский (стандарт)</option>
-                  <option value="gala">Сорт: Гала (+25% цена пюре)</option>
-                  <option value="sineglazka">Сорт: Синеглазка (макс. урожай)</option>
-                </select>
-                <button class="btn sm" id="potWaterAllBtn">💧 Полить все</button>
-              </div>
-            </h4>
-            <div class="date-small">Посади клубень → поливай, пропалывай, окучивай при цветении и прогоняй жуков → выкапывай урожай!</div>
-            <div class="potato-plots" id="potatoPlots"></div>
-            <div class="potato-log" id="potatoLog"></div>
+          <!-- GARDEN & ORDERS -->
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="potato-box">
+              <h4>
+                <span>🌱 Огород (6 лунок)</span>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                  <select class="select" id="potVarietySelect" style="width:auto;padding:5px 9px;font-size:12px">
+                    <option value="nevsky">Невский (стандарт)</option>
+                    <option value="gala">Гала (+25% цена)</option>
+                    <option value="sineglazka">Синеглазка (больше клубней)</option>
+                    <option value="udacha">Удача (быстрый рост)</option>
+                    <option value="skarb">Скарб (высокий урожай)</option>
+                  </select>
+                  <button type="button" class="btn sm primary" id="potPlantAllBtn">🌱 Посадить все</button>
+                  <button type="button" class="btn sm" id="potWaterAllBtn">💧 Полить все</button>
+                  <button type="button" class="btn sm mint" id="potHarvestAllBtn">🧺 Собрать всё</button>
+                </div>
+              </h4>
+              <div class="date-small">Копай → сажай → поливай, окучивай, убирай жуков и сорняки → собирай урожай!</div>
+              <div class="potato-plots" id="potatoPlots"></div>
+              <div class="potato-log" id="potatoLog"></div>
+            </div>
+
+            <div class="potato-box">
+              <h4><span>📋 Заказы покупателей</span><span class="date-small" id="potOrderTimer">Обновление заказов активно</span></h4>
+              <div id="potOrdersList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px"></div>
+            </div>
           </div>
 
           <!-- KITCHEN & SHOP -->
           <div style="display:flex;flex-direction:column;gap:14px">
             <div class="potato-box">
-              <h4><span>🍳 Кухня: приготовление пюре</span><span class="date-small" id="potKitchenMeta">Нужно 3 картофелины</span></h4>
+              <h4>
+                <span>🍳 Кухня</span>
+                <select class="select" id="potDishMode" style="width:auto;padding:5px 9px;font-size:12px">
+                  <option value="puree">🥣 Воздушное пюре</option>
+                  <option value="baked">🧀 Запечённый картофель</option>
+                </select>
+              </h4>
               <div class="kitchen-steps" id="potKitchenSteps">
-                <div class="k-step active" data-ks="0">1. Чистка</div>
-                <div class="k-step" data-ks="1">2. Варка</div>
-                <div class="k-step" data-ks="2">3. Толкушка</div>
-                <div class="k-step" data-ks="3">4. Подача</div>
+                <div class="k-step active" data-ks="0">1. Подготовка</div>
+                <div class="k-step" data-ks="1">2. Термообработка</div>
+                <div class="k-step" data-ks="2">3. Приправы</div>
+                <div class="k-step" data-ks="3">4. Готово</div>
               </div>
 
               <div class="kitchen-stage" id="potKitchenStage"></div>
 
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
-                <div class="date-small" id="potPantryInfo">🧈 Масло: 2 · 🥛 Молоко: 2 · 🌿 Удобрение: 1</div>
-                <button class="btn mint sm" id="potSellPureeBtn" disabled>💰 Продать пюре</button>
+                <div class="date-small" id="potPantryInfo">🧈 Масло: 2 · 🥛 Молоко: 2 · 🌿 Зелень: 1 · 🧄 Чеснок: 1</div>
+                <button type="button" class="btn mint sm" id="potSellPureeBtn" disabled>💰 Продать всё</button>
               </div>
             </div>
 
@@ -2163,11 +2171,13 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
               <h4><span>🛒 Сельская лавка и улучшения</span><span class="date-small">Пополняй запасы</span></h4>
               <div class="potato-shop" id="potShop">
                 <button type="button" class="shop-btn" data-buy="seeds"><b>🌱 Семена (+4 шт.)</b><small>40 ₽ · для посадки</small></button>
-                <button type="button" class="shop-btn" data-buy="butter"><b>🧈 Сливочное масло (+3)</b><small>35 ₽ · +вкусу пюре</small></button>
-                <button type="button" class="shop-btn" data-buy="milk"><b>🥛 Тёплое молоко (+3)</b><small>30 ₽ · нежная текстура</small></button>
-                <button type="button" class="shop-btn" data-buy="fert"><b>🌿 Перегной (+3)</b><small>45 ₽ · +рост и урожай</small></button>
+                <button type="button" class="shop-btn" data-buy="butter"><b>🧈 Сливочное масло (+3)</b><small>35 ₽ · нежность и вкус</small></button>
+                <button type="button" class="shop-btn" data-buy="milk"><b>🥛 Тёплое молоко (+3)</b><small>30 ₽ · кремовость</small></button>
+                <button type="button" class="shop-btn" data-buy="herbs"><b>🌿 Свежая зелень (+3)</b><small>30 ₽ · аромат блюду</small></button>
+                <button type="button" class="shop-btn" data-buy="garlic"><b>🧄 Чеснок (+3)</b><small>32 ₽ · пикантность</small></button>
+                <button type="button" class="shop-btn" data-buy="fert"><b>🌾 Перегной (+3)</b><small>45 ₽ · +рост и урожай</small></button>
                 <button type="button" class="shop-btn" data-buy="sprinkler" id="shopSprinkler"><b>🚿 Автополив</b><small>220 ₽ · держит влагу</small></button>
-                <button type="button" class="shop-btn" data-buy="pot2x" id="shopPot2x"><b>🍲 Большая кастрюля</b><small>300 ₽ · ×2 порции пюре</small></button>
+                <button type="button" class="shop-btn" data-buy="pot2x" id="shopPot2x"><b>🍲 Большая кастрюля</b><small>300 ₽ · ×2 порции</small></button>
               </div>
             </div>
           </div>
@@ -2993,7 +3003,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
     clearInterval(refreshTimer);
     if (settings.refreshMin > 0) {
-      refreshTimer = setInterval(() => { if (!document.hidden) loadSchedule(true); }, settings.refreshMin * 60 * 1000 + Math.floor(Math.random() * 20000));
+      refreshTimer = setInterval(() => loadSchedule(true), settings.refreshMin * 60 * 1000);
     }
   }
 
@@ -3107,7 +3117,6 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   let _schedInFlight = null;
   let _lastSchedFetchAt = 0;
   let _schedBackoffUntil = 0;
-  let _schedFails = 0;
   const MIN_SCHED_INTERVAL_MS = 25000; // Anti-IP-ban cooldown (25s between requests)
 
   async function loadSchedule(silent = false) {
@@ -3142,8 +3151,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         clearTimeout(tid);
 
         if (res.status === 429 || res.status === 503) {
-          const ra = Number(res.headers.get("Retry-After")) || 0;
-          _schedBackoffUntil = Date.now() + Math.max(90000, ra * 1000);
+          _schedBackoffUntil = Date.now() + 90000;
           throw new Error("Источник ограничил частоту запросов (защита IP)");
         }
         if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
@@ -3154,7 +3162,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
         schedule = data;
         lastUpdated = new Date();
-        _schedBackoffUntil = 0; _schedFails = 0;
+        _schedBackoffUntil = 0;
         store.set("is2125-cache-" + settings.group, { html, ts: lastUpdated.toISOString() });
         $("sourceState").textContent = res.headers.get("X-Schedule-Cache") || "активен";
         $("sideCache").textContent = "свежий";
@@ -3168,7 +3176,6 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         renderAll();
         if (!silent) toast("Расписание обновлено");
       } catch (e) {
-        if (Date.now() >= _schedBackoffUntil) _schedBackoffUntil = Date.now() + Math.min(30 * 60 * 1000, 15000 * 2 ** Math.min(++_schedFails, 7));
         const hasCache = schedule.length > 0 || loadFromCache();
         $("sourceState").textContent = hasCache ? "офлайн-кэш" : "ошибка";
         setStatus(hasCache ? "Показан офлайн-кэш" : "Нет связи с источником", true, hasCache ? "Офлайн" : "Ошибка");
@@ -3214,17 +3221,8 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     return false;
   }
 
-  const TEACH_TTL = 6 * 3600 * 1000, TEACH_TS_KEY = "is2125-teachers-cache-ts-v1";
-  let teachersBusy = false, teachersLastTry = 0;
   async function loadTeachers(silent = false) {
     teachersLoaded = true;
-    const nowT = Date.now();
-    if (silent === true && teachers.length && nowT - store.get(TEACH_TS_KEY, 0) < TEACH_TTL) return;
-    if (teachersBusy || nowT - teachersLastTry < 60000) {
-      if (silent !== true) toast("Список уже обновляется — повторите через минуту");
-      return;
-    }
-    teachersBusy = true; teachersLastTry = nowT;
     if (!teachers.length) $("teacherListStatus").textContent = "Загружаем преподавателей…";
     try {
       const res = await fetch("https://schedule-teachers-test.volshebnikeldar3.workers.dev/teachers", {cache:"no-store"});
@@ -3233,13 +3231,10 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       if (!data.ok || !Array.isArray(data.teachers) || !data.teachers.length) throw new Error("Источник не вернул список преподавателей");
       teachers = data.teachers;
       store.set("is2125-teachers-cache-v1", teachers);
-      store.set(TEACH_TS_KEY, Date.now());
       renderTeacherList();
     } catch (e) {
       if (!teachers.length) $("teacherListStatus").textContent = e.message;
       if (!silent) toast("Не удалось загрузить список преподавателей");
-    } finally {
-      teachersBusy = false;
     }
   }
 
@@ -3255,8 +3250,6 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       </section>`).join("");
   }
 
-  const teacherHtmlCache = new Map();
-  let teacherAbort = null;
   async function openTeacher(name) {
     selectedTeacher = name;
     renderTeacherList();
@@ -3264,16 +3257,10 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("teacherSchedule").innerHTML = `<div class="empty">Загружаем расписание ${esc(name)}…</div>`;
     try {
       const url = "https://schedule-teachers-test.volshebnikeldar3.workers.dev/?teacher=" + encodeURIComponent(name);
-      let hit = teacherHtmlCache.get(name);
-      if (!hit || Date.now() - hit.ts > 30 * 60 * 1000) {
-        if (teacherAbort) teacherAbort.abort();
-        teacherAbort = new AbortController();
-        const res = await fetch(url, {cache:"no-store", signal: teacherAbort.signal});
-        if (!res.ok) throw new Error(res.status === 429 ? "Слишком много запросов, попробуйте через минуту" : "Ошибка Worker: " + res.status);
-        hit = { ts: Date.now(), text: await res.text() };
-        teacherHtmlCache.set(name, hit);
-      }
-      const data = parseHtml(hit.text);
+      const res = await fetch(url, {cache:"no-store"});
+      if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
+      const html = await res.text();
+      const data = parseHtml(html);
       if (requestId !== teacherRequestId) return;
       renderTeacherSchedule(data, name);
     } catch (e) {
@@ -4158,7 +4145,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("pomoDisplay").textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
     $("pomoStartBtn").textContent = pomoInterval ? "⏸ Пауза" : "▶ Старт";
   }
-  if ($("pomoOpenBtn")) $("pomoOpenBtn").onclick = () => { renderPomo(); openModal("pomoModal"); };
+  $("pomoOpenBtn").onclick = () => { renderPomo(); openModal("pomoModal"); };
   document.querySelectorAll("[data-pomo]").forEach(b => {
     b.onclick = () => {
       clearInterval(pomoInterval); pomoInterval = null;
@@ -4250,21 +4237,27 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     }
   });
 
+
+  (() => {
+    let scrollTimer = null;
+    window.addEventListener("scroll", () => {
+      if (!document.body.classList.contains("is-scrolling")) {
+        document.body.classList.add("is-scrolling");
+      }
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        document.body.classList.remove("is-scrolling");
+      }, 140);
+    }, { passive: true });
+  })();
+
   /* Boot */
   applySettingsUI();
   updateHeroHeader();
   renderBells();
   renderHomework();
-  const _hadCache = loadFromCache();
-  if (_hadCache && Date.now() - lastUpdated.getTime() < 5 * 60 * 1000) {
-    $("sourceState").textContent = "кэш";
-    setStatus("Расписание актуально", false, "Кэш");
-  } else loadSchedule(false);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden || !(settings.refreshMin > 0)) return;
-    const age = lastUpdated ? Date.now() - lastUpdated.getTime() : Infinity;
-    if (age > settings.refreshMin * 60 * 1000) loadSchedule(true);
-  });
+  loadFromCache();
+  loadSchedule(false);
   loadTeachersFromCache();
   const _tSec = $("teachersSection");
   if (_tSec && "IntersectionObserver" in window) {
@@ -4297,7 +4290,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
       if (t.accent) document.documentElement.style.setProperty("--accent", t.accent);
       if (t.bg) document.documentElement.style.setProperty("--bg", t.bg);
-      if (t.glass !== undefined && t.glass !== "") document.documentElement.style.setProperty("--glass-alpha", (Number(t.glass)/100).toFixed(2));
+      if (t.glass) document.documentElement.style.setProperty("--glass-alpha", (Number(t.glass)/100).toFixed(2));
       if (t.wallpaper) {
         document.body.classList.add("custom-wallpaper");
         document.body.style.setProperty("--wallpaper", `url("${t.wallpaper}")`);
@@ -4377,11 +4370,6 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("customGlass").addEventListener("input", () => {
       const alpha = (Number($("customGlass").value) / 100).toFixed(2);
       document.documentElement.style.setProperty("--glass-alpha", alpha);
-      try {
-        const st = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
-        st.glass = $("customGlass").value;
-        localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(st));
-      } catch {}
     });
   }
 
@@ -4463,7 +4451,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     }
     localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(t)); applyUserTheme(); toast("Обои убраны");
   };
-  $("wallDim").oninput=()=>{document.body.style.setProperty("--wall-dim",(Number($("wallDim").value)/100).toFixed(2));try{const st=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}");st.dim=$("wallDim").value;localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(st));}catch{}};
+  $("wallDim").oninput=()=>{document.body.style.setProperty("--wall-dim",(Number($("wallDim").value)/100).toFixed(2));};
 
   /* Online Durak client — interactive drag & drop, 24/36/54 decks, throw-in & transfer modes */
   const DURAK_WS_ENDPOINT = localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws";
@@ -5166,32 +5154,41 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   })();
 
 
-  /* Realistic Potato-to-Puree Simulator */
+  /* Realistic Potato-to-Puree Simulator PRO */
   (() => {
-    const STORAGE_KEY = "is2125-potato-sim-v1";
+    const STORAGE_KEY = "is2125-potato-sim-v2";
     const VARIETIES = {
-      nevsky:     { name: "Невский",     growRate: 1.0,  yieldMin: 3, yieldMax: 4, priceMult: 1.0 },
-      gala:       { name: "Гала",        growRate: 0.95, yieldMin: 3, yieldMax: 4, priceMult: 1.25 },
-      sineglazka: { name: "Синеглазка",  growRate: 0.85, yieldMin: 4, yieldMax: 5, priceMult: 1.15 }
+      nevsky:     { name: "Невский",    growRate: 1.0,  yieldMin: 3, yieldMax: 4, priceMult: 1.0 },
+      gala:       { name: "Гала",       growRate: 0.95, yieldMin: 3, yieldMax: 4, priceMult: 1.25 },
+      sineglazka: { name: "Синеглазка", growRate: 0.85, yieldMin: 4, yieldMax: 5, priceMult: 1.15 },
+      udacha:     { name: "Удача",      growRate: 1.25, yieldMin: 3, yieldMax: 4, priceMult: 1.05 },
+      skarb:      { name: "Скарб",      growRate: 0.9,  yieldMin: 4, yieldMax: 6, priceMult: 1.2 }
     };
     const WEATHERS = [
-      { id: "sun",     label: "☀️ Солнечно",   evap: 2.2, growth: 1.1 },
-      { id: "cloudy",  label: "⛅ Облачно",    evap: 1.2, growth: 1.0 },
-      { id: "rain",    label: "🌧 Дождь",      evap: -3.5, growth: 1.05 },
-      { id: "drought", label: "🔥 Засуха",     evap: 3.8, growth: 0.85 }
+      { id: "sun",     label: "☀️ Солнечно", evap: 2.0,  growth: 1.12 },
+      { id: "cloudy",  label: "⛅ Облачно",  evap: 1.1,  growth: 1.0 },
+      { id: "rain",    label: "🌧 Дождь",    evap: -3.5, growth: 1.08 },
+      { id: "drought", label: "🔥 Засуха",   evap: 3.5,  growth: 0.88 }
     ];
 
     function defaultPlot() {
       return {
-        stage: "empty", // empty | dug | growing | ready
+        stage: "empty",
         variety: "nevsky",
-        progress: 0,    // 0..100
-        water: 65,      // 0..100
-        hilled: false,  // окучивание
+        progress: 0,
+        water: 65,
+        hilled: false,
         fertilized: false,
         weeds: false,
         beetle: false
       };
+    }
+
+    function genOrders(day) {
+      return [
+        { id: "o1-" + day, title: "Обед в столовой", need: 2, reward: 140 + day * 15, done: false },
+        { id: "o2-" + day, title: "Ужин с друзьями", need: 4, reward: 290 + day * 25, done: false }
+      ];
     }
 
     function defaultState() {
@@ -5202,17 +5199,22 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         puree: 0,
         pureeValue: 0,
         totalServed: 0,
+        xp: 0,
         butter: 2,
         milk: 2,
+        herbs: 1,
+        garlic: 1,
         fert: 1,
         sprinkler: false,
         pot2x: false,
         day: 1,
         ticksInDay: 0,
         weatherIdx: 0,
+        dishMode: "puree",
         plots: Array.from({ length: 6 }, defaultPlot),
+        orders: genOrders(1),
         kitchen: {
-          step: 0, // 0: idle/peel, 1: boil, 2: mash, 3: done
+          step: 0,
           peeled: 0,
           boilProgress: 0,
           salted: false,
@@ -5220,22 +5222,32 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
           mashProgress: 0,
           addedButter: false,
           addedMilk: false,
+          addedHerbs: false,
+          addedGarlic: false,
           variety: "nevsky",
           lastStars: 5,
           lastBatchPrice: 0
         },
-        log: ["Добро пожаловать на участок! Вскопай лунку и посади первый клубень."]
+        log: ["Добро пожаловать на ферму! Сажай, ухаживай, готовь блюда и выполняй заказы."]
       };
     }
 
     let st = Object.assign(defaultState(), store.get(STORAGE_KEY, {}));
     if (!Array.isArray(st.plots) || st.plots.length !== 6) st.plots = Array.from({ length: 6 }, defaultPlot);
+    if (!Array.isArray(st.orders) || !st.orders.length) st.orders = genOrders(st.day || 1);
     if (!st.kitchen) st.kitchen = defaultState().kitchen;
+    if ($("potDishMode")) $("potDishMode").value = st.dishMode || "puree";
 
     function save() { store.set(STORAGE_KEY, st); }
     function addLog(msg) {
       st.log.unshift(`День ${st.day}: ${msg}`);
       if (st.log.length > 18) st.log.length = 18;
+    }
+    function gainXp(pts) {
+      st.xp = (st.xp || 0) + pts;
+    }
+    function calcLevel() {
+      return 1 + Math.floor((st.xp || 0) / 100);
     }
 
     function plotVisual(p) {
@@ -5248,21 +5260,65 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       return { ico: "🌼", label: "Цветение" };
     }
 
+    function advanceDay() {
+      st.day++;
+      st.ticksInDay = 0;
+      st.weatherIdx = Math.floor(Math.random() * WEATHERS.length);
+      st.orders = genOrders(st.day);
+      const w = WEATHERS[st.weatherIdx];
+      st.plots.forEach(p => {
+        if (p.stage !== "growing") return;
+        if (st.sprinkler) p.water = Math.max(p.water, 70);
+        else p.water = Math.max(0, Math.min(100, p.water - w.evap * 4));
+        const v = VARIETIES[p.variety] || VARIETIES.nevsky;
+        const speed = 28 * v.growRate * w.growth * (p.fertilized ? 1.3 : 1) * (p.weeds ? 0.7 : 1) * (p.beetle ? 0.5 : 1);
+        p.progress = Math.min(100, p.progress + speed);
+        if (p.progress >= 100) {
+          p.stage = "ready";
+          p.beetle = false;
+          p.weeds = false;
+        } else {
+          if (Math.random() < 0.35) p.weeds = true;
+          if (p.progress > 25 && Math.random() < 0.25) p.beetle = true;
+        }
+      });
+      addLog(`Наступил день ${st.day} (${w.label}). Обновлены заказы покупателей.`);
+    }
+
+    function renderOrders() {
+      const box = $("potOrdersList");
+      if (!box) return;
+      box.innerHTML = (st.orders || []).map((o, idx) => {
+        const canFulfill = !o.done && st.puree >= o.need;
+        return `
+          <div style="padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <b style="font-size:12.5px">${esc(o.title)}</b>
+              <span style="font-size:11px;font-weight:800;color:var(--mint)">+${o.reward} ₽</span>
+            </div>
+            <div class="date-small">Нужно готовых порций: ${o.need} (у тебя: ${st.puree})</div>
+            <button type="button" class="btn sm ${canFulfill ? "primary" : ""}" data-order-idx="${idx}" ${canFulfill ? "" : "disabled"}>
+              ${o.done ? "✓ Выполнено" : "📦 Сдать заказ"}
+            </button>
+          </div>`;
+      }).join("");
+    }
+
     function renderPotato() {
       const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
-      $("potatoWeatherBadge").textContent = `${w.label} · День ${st.day}`;
+      const lvl = calcLevel();
+      $("potatoWeatherBadge").textContent = `${w.label} · День ${st.day} · Ур. ${lvl}`;
       $("potMoney").textContent = `${st.money} ₽`;
       $("potSeeds").textContent = `${st.seeds} шт.`;
       $("potHarvest").textContent = `${st.harvest} шт.`;
       $("potPuree").textContent = `${st.puree} порц.`;
-      $("potTotalServed").textContent = String(st.totalServed);
-      $("potPantryInfo").textContent = `🧈 Масло: ${st.butter} · 🥛 Молоко: ${st.milk} · 🌿 Перегной: ${st.fert}`;
+      $("potLevel").textContent = `Ур. ${lvl} (${st.xp || 0} XP)`;
+      $("potPantryInfo").textContent = `🧈 Масло: ${st.butter} · 🥛 Молоко: ${st.milk} · 🌿 Зелень: ${st.herbs} · 🧄 Чеснок: ${st.garlic} · 🌾 Перегной: ${st.fert}`;
 
       const sellBtn = $("potSellPureeBtn");
       sellBtn.disabled = st.puree <= 0;
-      sellBtn.textContent = st.puree > 0 ? `💰 Продать пюре (+${st.pureeValue} ₽)` : "💰 Продать пюре";
+      sellBtn.textContent = st.puree > 0 ? `💰 Продать всё (+${st.pureeValue} ₽)` : "💰 Продать всё";
 
-      // Shop upgrades state
       const spBtn = $("shopSprinkler");
       if (spBtn) {
         spBtn.disabled = st.sprinkler || st.money < 220;
@@ -5271,10 +5327,9 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       const p2Btn = $("shopPot2x");
       if (p2Btn) {
         p2Btn.disabled = st.pot2x || st.money < 300;
-        p2Btn.querySelector("small").textContent = st.pot2x ? "✓ Куплено (×2 порции)" : "300 ₽ · ×2 порции пюре";
+        p2Btn.querySelector("small").textContent = st.pot2x ? "✓ Куплено (×2 порции)" : "300 ₽ · ×2 порции";
       }
 
-      // Render plots
       $("potatoPlots").innerHTML = st.plots.map((p, i) => {
         const vis = plotVisual(p);
         const vName = VARIETIES[p.variety]?.name || "Невский";
@@ -5283,22 +5338,22 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
           if (p.beetle) tags.push('<span class="potato-tag warn">🪲 Жук!</span>');
           if (p.weeds) tags.push('<span class="potato-tag warn">🌾 Сорняки</span>');
           if (p.hilled) tags.push('<span class="potato-tag ok">⛰ Окучено</span>');
-          if (p.fertilized) tags.push('<span class="potato-tag ok">🌿 Удобрено</span>');
+          if (p.fertilized) tags.push('<span class="potato-tag ok">🌾 Удобрено</span>');
         }
 
         let btns = "";
         if (p.stage === "empty") {
-          btns = `<button class="btn sm" data-p-act="dig" data-i="${i}">⛏ Вскопать</button>`;
+          btns = `<button type="button" class="btn sm" data-p-act="dig" data-i="${i}">⛏ Вскопать</button>`;
         } else if (p.stage === "dug") {
-          btns = `<button class="btn sm primary" data-p-act="plant" data-i="${i}">🌱 Посадить</button>`;
+          btns = `<button type="button" class="btn sm primary" data-p-act="plant" data-i="${i}">🌱 Посадить</button>`;
         } else if (p.stage === "ready") {
-          btns = `<button class="btn sm primary" data-p-act="harvest" data-i="${i}">🧺 Выкопать</button>`;
+          btns = `<button type="button" class="btn sm primary" data-p-act="harvest" data-i="${i}">🧺 Выкопать</button>`;
         } else {
-          if (p.beetle) btns += `<button class="btn sm danger" data-p-act="bug" data-i="${i}">🪲 Убрать</button>`;
-          if (p.weeds) btns += `<button class="btn sm" data-p-act="weed" data-i="${i}">✂ Прополоть</button>`;
-          if (!p.hilled && p.progress >= 30) btns += `<button class="btn sm" data-p-act="hill" data-i="${i}">⛰ Окучить</button>`;
-          if (p.water < 75) btns += `<button class="btn sm" data-p-act="water" data-i="${i}">💧 Полить</button>`;
-          if (!p.fertilized && st.fert > 0) btns += `<button class="btn sm" data-p-act="fert" data-i="${i}">🌿 Удобрить</button>`;
+          if (p.beetle) btns += `<button type="button" class="btn sm danger" data-p-act="bug" data-i="${i}">🪲 Убрать</button>`;
+          if (p.weeds) btns += `<button type="button" class="btn sm" data-p-act="weed" data-i="${i}">✂ Прополоть</button>`;
+          if (!p.hilled && p.progress >= 30) btns += `<button type="button" class="btn sm" data-p-act="hill" data-i="${i}">⛰ Окучить</button>`;
+          if (p.water < 75) btns += `<button type="button" class="btn sm" data-p-act="water" data-i="${i}">💧 Полить</button>`;
+          if (!p.fertilized && st.fert > 0) btns += `<button type="button" class="btn sm" data-p-act="fert" data-i="${i}">🌾 Удобрить</button>`;
         }
 
         return `
@@ -5316,12 +5371,14 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
           </div>`;
       }).join("");
 
+      renderOrders();
       renderKitchen();
       $("potatoLog").innerHTML = st.log.map(l => `<div>• ${esc(l)}</div>`).join("");
     }
 
     function renderKitchen() {
       const k = st.kitchen;
+      const isBaked = (st.dishMode || "puree") === "baked";
       document.querySelectorAll("#potKitchenSteps .k-step").forEach(el => {
         const idx = Number(el.dataset.ks);
         el.classList.toggle("active", idx === k.step);
@@ -5333,12 +5390,11 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         const need = 3;
         const canStart = st.harvest >= need || k.peeled > 0;
         box.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔪 Шаг 1: Чистка картофеля (${k.peeled}/${need})</div>
-          <div class="date-small" style="margin-bottom:8px">${k.peeled === 0 ? "Возьми 3 свежие картофелины с огорода и сними кожуру." : "Отлично! Очисти оставшиеся клубни и отправляй в кастрюлю."}</div>
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔪 Шаг 1: ${isBaked ? "Мойка и подготовка клубней" : "Чистка картофеля"} (${k.peeled}/${need})</div>
+          <div class="date-small" style="margin-bottom:8px">${k.peeled === 0 ? "Возьми 3 свежие картофелины с огорода и подготовь к готовке." : "Отлично! Подготовь оставшиеся клубни и переходи к готовке."}</div>
           <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${Math.round((k.peeled / need) * 100)}%"></div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn primary sm" id="kPeelBtn" ${canStart ? "" : "disabled"}>🔪 Почистить клубень (${k.peeled}/${need})</button>
-            ${st.harvest < need && k.peeled === 0 ? '<span class="date-small">Собери минимум 3 шт. с грядки</span>' : ""}
+            <button type="button" class="btn primary sm" id="kPeelBtn" ${canStart ? "" : "disabled"}>🔪 Обработать клубень (${k.peeled}/${need})</button>
           </div>`;
         $("kPeelBtn").onclick = () => {
           if (k.peeled === 0) {
@@ -5347,13 +5403,14 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
             k.variety = $("potVarietySelect").value || "nevsky";
           }
           k.peeled++;
+          gainXp(5);
           beep(560 + k.peeled * 70, 0.07);
           if (k.peeled >= 3) {
             k.step = 1;
             k.boilProgress = 0;
             k.salted = false;
             k.boilQuality = 100;
-            addLog("Картофель очищен и поставлен на плиту.");
+            addLog(isBaked ? "Картофель подготовлен для запекания." : "Картофель очищен и поставлен в кастрюлю.");
           }
           save(); renderPotato();
         };
@@ -5362,15 +5419,15 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         const inZone = pct >= 68 && pct <= 88;
         const overcooked = pct > 88;
         box.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔥 Шаг 2: Варка в кастрюле (${pct}%)</div>
-          <div class="date-small" style="margin-bottom:8px">Посоли воду и сними кастрюлю с огня в зелёной зоне (68–88%), чтобы картошка не разварилась!</div>
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔥 Шаг 2: ${isBaked ? "Запекание" : "Варка"} (${pct}%)</div>
+          <div class="date-small" style="margin-bottom:8px">Посоли и останови процесс в зелёной зоне (68–88%) для лучшего качества!</div>
           <div class="kitchen-meter">
             <div class="kitchen-meter-zone"></div>
             <div class="kitchen-meter-fill" style="width:${pct}%;background:${overcooked ? "var(--red)" : inZone ? "var(--mint)" : "var(--gold)"}"></div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn sm ${k.salted ? "mint" : ""}" id="kSaltBtn" ${k.salted ? "disabled" : ""}>🧂 ${k.salted ? "Посолено" : "Посолить"}</button>
-            <button class="btn primary sm" id="kDrainBtn" ${pct < 45 ? "disabled" : ""}>💨 Слить воду</button>
+            <button type="button" class="btn sm ${k.salted ? "mint" : ""}" id="kSaltBtn" ${k.salted ? "disabled" : ""}>🧂 ${k.salted ? "Посолено" : "Посолить"}</button>
+            <button type="button" class="btn primary sm" id="kDrainBtn" ${pct < 45 ? "disabled" : ""}>💨 Завершить этап</button>
           </div>`;
         $("kSaltBtn").onclick = () => {
           k.salted = true;
@@ -5382,64 +5439,66 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
           else if (pct > 88) k.boilQuality = 70;
           else k.boilQuality = 65;
           k.step = 2;
-          k.mashProgress = 0;
+          k.mashProgress = isBaked ? 70 : 0;
           k.addedButter = false;
           k.addedMilk = false;
+          k.addedHerbs = false;
+          k.addedGarlic = false;
+          gainXp(10);
           beep(780, 0.1);
-          addLog(pct >= 68 && pct <= 88 ? "Картофель сварен идеально!" : pct > 88 ? "Картошка чуть разварилась, но пойдёт." : "Снято чуть раньше времени.");
           save(); renderPotato();
         };
       } else if (k.step === 2) {
         const pct = Math.min(100, Math.round(k.mashProgress));
         box.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🥣 Шаг 3: Толкушка — воздушность ${pct}%</div>
-          <div class="date-small" style="margin-bottom:8px">Добавь масло и тёплое молоко для нежного вкуса и разомни все комочки!</div>
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🥣 Шаг 3: ${isBaked ? "Сборка блюда" : "Толкушка"} — готовность ${pct}%</div>
+          <div class="date-small" style="margin-bottom:8px">Добавь масло, молоко, зелень или чеснок и доведи до 100%!</div>
           <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${pct}%"></div></div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn primary sm" id="kMashBtn">🥣 Толочь!</button>
-            <button class="btn sm ${k.addedButter ? "mint" : ""}" id="kButterBtn" ${k.addedButter || st.butter <= 0 ? "disabled" : ""}>🧈 ${k.addedButter ? "Масло в пюре" : `Масло (${st.butter})`}</button>
-            <button class="btn sm ${k.addedMilk ? "mint" : ""}" id="kMilkBtn" ${k.addedMilk || st.milk <= 0 ? "disabled" : ""}>🥛 ${k.addedMilk ? "Молоко в пюре" : `Молоко (${st.milk})`}</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            <button type="button" class="btn primary sm" id="kMashBtn">${isBaked ? "🧀 Допечь" : "🥣 Толочь!"}</button>
+            <button type="button" class="btn sm ${k.addedButter ? "mint" : ""}" id="kButterBtn" ${k.addedButter || st.butter <= 0 ? "disabled" : ""}>🧈 Масло (${st.butter})</button>
+            <button type="button" class="btn sm ${k.addedMilk ? "mint" : ""}" id="kMilkBtn" ${k.addedMilk || st.milk <= 0 ? "disabled" : ""}>🥛 Молоко (${st.milk})</button>
+            <button type="button" class="btn sm ${k.addedHerbs ? "mint" : ""}" id="kHerbsBtn" ${k.addedHerbs || st.herbs <= 0 ? "disabled" : ""}>🌿 Зелень (${st.herbs})</button>
+            <button type="button" class="btn sm ${k.addedGarlic ? "mint" : ""}" id="kGarlicBtn" ${k.addedGarlic || st.garlic <= 0 ? "disabled" : ""}>🧄 Чеснок (${st.garlic})</button>
           </div>`;
-        $("kButterBtn").onclick = () => {
-          if (st.butter <= 0 || k.addedButter) return;
-          st.butter--; k.addedButter = true; beep(660, 0.08);
-          save(); renderPotato();
-        };
-        $("kMilkBtn").onclick = () => {
-          if (st.milk <= 0 || k.addedMilk) return;
-          st.milk--; k.addedMilk = true; beep(680, 0.08);
-          save(); renderPotato();
-        };
+        $("kButterBtn").onclick = () => { if (st.butter > 0 && !k.addedButter) { st.butter--; k.addedButter = true; save(); renderPotato(); } };
+        $("kMilkBtn").onclick = () => { if (st.milk > 0 && !k.addedMilk) { st.milk--; k.addedMilk = true; save(); renderPotato(); } };
+        $("kHerbsBtn").onclick = () => { if (st.herbs > 0 && !k.addedHerbs) { st.herbs--; k.addedHerbs = true; save(); renderPotato(); } };
+        $("kGarlicBtn").onclick = () => { if (st.garlic > 0 && !k.addedGarlic) { st.garlic--; k.addedGarlic = true; save(); renderPotato(); } };
         $("kMashBtn").onclick = () => {
-          k.mashProgress += 20;
+          k.mashProgress += 25;
           beep(480 + k.mashProgress * 3, 0.06);
           if (k.mashProgress >= 100) {
             const portions = st.pot2x ? 4 : 2;
             let score = 2;
             if (k.salted) score += 0.5;
-            if (k.boilQuality >= 95) score += 1;
-            if (k.addedButter) score += 0.75;
-            if (k.addedMilk) score += 0.75;
+            if (k.boilQuality >= 95) score += 0.8;
+            if (k.addedButter) score += 0.6;
+            if (k.addedMilk) score += 0.6;
+            if (k.addedHerbs) score += 0.5;
+            if (k.addedGarlic) score += 0.5;
             const stars = Math.min(5, Math.max(1, Math.round(score)));
             const vMult = VARIETIES[k.variety]?.priceMult || 1;
-            const batchPrice = Math.round(portions * (32 + stars * 14) * vMult);
+            const dishBonus = isBaked ? 1.2 : 1.0;
+            const batchPrice = Math.round(portions * (34 + stars * 14) * vMult * dishBonus);
 
             st.puree += portions;
             st.pureeValue += batchPrice;
             st.totalServed += portions;
+            gainXp(25 * stars);
             k.lastStars = stars;
             k.lastBatchPrice = batchPrice;
             k.step = 3;
-            addLog(`Приготовлено ${portions} порц. пюре (${"★".repeat(stars)}) на ${batchPrice} ₽!`);
+            addLog(`Приготовлено ${portions} порц. (${isBaked ? "запечённый картофель" : "пюре"}, ${"★".repeat(stars)}) на ${batchPrice} ₽!`);
             beep(880, 0.14);
           }
           save(); renderPotato();
         };
       } else {
         box.innerHTML = `
-          <div style="font-weight:750;font-size:14px;color:var(--mint);margin-bottom:4px">🍽 Пюре готово! ${"★".repeat(k.lastStars)}</div>
-          <div class="date-small" style="margin-bottom:10px">Партия оценена в ${k.lastBatchPrice} ₽. Продай готовое пюре или сразу готовь новую порцию!</div>
-          <button class="btn primary sm" id="kNextBatchBtn">🥔 Готовить новую партию</button>`;
+          <div style="font-weight:750;font-size:14px;color:var(--mint);margin-bottom:4px">🍽 Блюдо готово! ${"★".repeat(k.lastStars)}</div>
+          <div class="date-small" style="margin-bottom:10px">Партия оценена в ${k.lastBatchPrice} ₽. Продай, сдай по заказу или готовь следующую!</div>
+          <button type="button" class="btn primary sm" id="kNextBatchBtn">🥔 Новая партия</button>`;
         $("kNextBatchBtn").onclick = () => {
           k.step = 0;
           k.peeled = 0;
@@ -5448,7 +5507,85 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       }
     }
 
-    // Plot click actions
+    if ($("potDishMode")) {
+      $("potDishMode").onchange = e => {
+        st.dishMode = e.target.value;
+        st.kitchen.step = 0;
+        st.kitchen.peeled = 0;
+        save(); renderPotato();
+      };
+    }
+
+    $("potatoNextDayBtn").onclick = () => {
+      advanceDay();
+      beep(660, 0.08);
+      save(); renderPotato();
+      toast(`День ${st.day}`);
+    };
+
+    $("potPlantAllBtn").onclick = () => {
+      const vKey = $("potVarietySelect").value || "nevsky";
+      let planted = 0;
+      st.plots.forEach((p, idx) => {
+        if (st.seeds <= 0) return;
+        if (p.stage === "empty") { p.stage = "dug"; p.water = 60; }
+        if (p.stage === "dug") {
+          st.seeds--;
+          p.stage = "growing";
+          p.variety = vKey;
+          p.progress = 5;
+          p.hilled = false; p.fertilized = false; p.weeds = false; p.beetle = false;
+          planted++;
+        }
+      });
+      if (planted > 0) {
+        addLog(`Посажено ${planted} лунок («${VARIETIES[vKey].name}»).`);
+        beep(540, 0.08);
+        save(); renderPotato();
+        toast(`Посажено: ${planted}`);
+      } else toast("Недостаточно семян или нет свободных лунок");
+    };
+
+    $("potHarvestAllBtn").onclick = () => {
+      let harvestedPlots = 0, totalQty = 0;
+      st.plots.forEach((p, i) => {
+        if (p.stage !== "ready") return;
+        const v = VARIETIES[p.variety] || VARIETIES.nevsky;
+        let qty = v.yieldMin + Math.floor(Math.random() * (v.yieldMax - v.yieldMin + 1));
+        if (p.hilled) qty += 1;
+        if (p.fertilized) qty += 1;
+        st.harvest += qty;
+        totalQty += qty;
+        harvestedPlots++;
+        st.plots[i] = defaultPlot();
+      });
+      if (harvestedPlots > 0) {
+        gainXp(harvestedPlots * 15);
+        addLog(`Собрано ${harvestedPlots} грядок (+${totalQty} картофелин).`);
+        beep(840, 0.12);
+        save(); renderPotato();
+        toast(`Собрано +${totalQty} шт.`);
+      } else toast("Пока нет созревших грядок");
+    };
+
+    $("potOrdersList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-order-idx]");
+      if (!btn || btn.disabled) return;
+      const o = st.orders[Number(btn.dataset.orderIdx)];
+      if (!o || o.done || st.puree < o.need) return;
+      const ratio = o.need / Math.max(1, st.puree);
+      const deductedValue = Math.min(st.pureeValue, Math.round(st.pureeValue * ratio));
+      st.puree -= o.need;
+      st.pureeValue = Math.max(0, st.pureeValue - deductedValue);
+      st.money += o.reward;
+      o.done = true;
+      gainXp(40);
+      addLog(`Выполнен заказ «${o.title}»: +${o.reward} ₽!`);
+      beep(960, 0.14);
+      save(); renderPotato();
+      toast(`Заказ сдан! +${o.reward} ₽`);
+    });
+
     $("potatoPlots").addEventListener("click", e => {
       const btn = e.target.closest("[data-p-act]");
       if (!btn) return;
@@ -5458,53 +5595,36 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       if (!p) return;
 
       if (act === "dig") {
-        p.stage = "dug";
-        p.water = Math.max(p.water, 55);
-        beep(380, 0.06);
+        p.stage = "dug"; p.water = Math.max(p.water, 55); beep(380, 0.06);
       } else if (act === "plant") {
-        if (st.seeds <= 0) { toast("Нет семенных клубней — купи в лавке!"); return; }
+        if (st.seeds <= 0) { toast("Нет семян — купи в лавке!"); return; }
         st.seeds--;
         p.stage = "growing";
         p.variety = $("potVarietySelect").value || "nevsky";
         p.progress = 4;
-        p.hilled = false;
-        p.fertilized = false;
-        p.weeds = false;
-        p.beetle = false;
+        p.hilled = false; p.fertilized = false; p.weeds = false; p.beetle = false;
         addLog(`Посажен сорт «${VARIETIES[p.variety].name}» в лунку #${i + 1}.`);
         beep(520, 0.07);
       } else if (act === "water") {
-        p.water = 100;
-        beep(620, 0.07);
+        p.water = 100; beep(620, 0.07);
       } else if (act === "weed") {
-        p.weeds = false;
-        beep(540, 0.06);
+        p.weeds = false; beep(540, 0.06);
       } else if (act === "bug") {
-        p.beetle = false;
-        addLog(`Колорадский жук прогнан с лунки #${i + 1}!`);
-        beep(740, 0.08);
+        p.beetle = false; addLog(`Жук убран с лунки #${i + 1}.`); beep(740, 0.08);
       } else if (act === "hill") {
-        p.hilled = true;
-        addLog(`Куст в лунке #${i + 1} окучен (+35% к урожаю).`);
-        beep(580, 0.07);
+        p.hilled = true; addLog(`Лунка #${i + 1} окучена.`); beep(580, 0.07);
       } else if (act === "fert") {
         if (st.fert <= 0) return;
-        st.fert--;
-        p.fertilized = true;
-        p.progress = Math.min(99, p.progress + 12);
-        beep(680, 0.08);
+        st.fert--; p.fertilized = true; p.progress = Math.min(99, p.progress + 12); beep(680, 0.08);
       } else if (act === "harvest") {
         const v = VARIETIES[p.variety] || VARIETIES.nevsky;
         let qty = v.yieldMin + Math.floor(Math.random() * (v.yieldMax - v.yieldMin + 1));
         if (p.hilled) qty += 1;
         if (p.fertilized) qty += 1;
-        if (p.water < 25) qty = Math.max(2, qty - 1);
-
         st.harvest += qty;
-        // 1 small tuber automatically saved as seed if seeds are low
-        let bonusSeed = 0;
-        if (st.seeds < 3) { st.seeds += 1; bonusSeed = 1; }
-        addLog(`Собран куст «${v.name}»: +${qty} картофелин${bonusSeed ? " и +1 на семена" : ""}!`);
+        if (st.seeds < 3) st.seeds += 1;
+        gainXp(15);
+        addLog(`Собран куст «${v.name}»: +${qty} шт.`);
         st.plots[i] = defaultPlot();
         beep(840, 0.12);
       }
@@ -5513,9 +5633,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
     $("potWaterAllBtn").onclick = () => {
       st.plots.forEach(p => { if (p.stage === "growing" || p.stage === "dug") p.water = 100; });
-      beep(620, 0.08);
-      save(); renderPotato();
-      toast("Все грядки политы");
+      beep(620, 0.08); save(); renderPotato(); toast("Все грядки политы");
     };
 
     $("potSellPureeBtn").onclick = () => {
@@ -5525,17 +5643,15 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       st.money += earned;
       st.puree = 0;
       st.pureeValue = 0;
-      addLog(`Продано ${count} порц. горячего пюре за ${earned} ₽!`);
-      beep(920, 0.14);
-      save(); renderPotato();
-      toast(`Продано за +${earned} ₽`);
+      addLog(`Продано ${count} порц. за ${earned} ₽!`);
+      beep(920, 0.14); save(); renderPotato(); toast(`Продано за +${earned} ₽`);
     };
 
     $("potShop").addEventListener("click", e => {
       const btn = e.target.closest("[data-buy]");
       if (!btn || btn.disabled) return;
       const item = btn.dataset.buy;
-      const prices = { seeds: 40, butter: 35, milk: 30, fert: 45, sprinkler: 220, pot2x: 300 };
+      const prices = { seeds: 40, butter: 35, milk: 30, herbs: 30, garlic: 32, fert: 45, sprinkler: 220, pot2x: 300 };
       const cost = prices[item];
       if (!cost || st.money < cost) { toast("Недостаточно средств"); return; }
 
@@ -5543,78 +5659,52 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       if (item === "seeds") st.seeds += 4;
       else if (item === "butter") st.butter += 3;
       else if (item === "milk") st.milk += 3;
+      else if (item === "herbs") st.herbs += 3;
+      else if (item === "garlic") st.garlic += 3;
       else if (item === "fert") st.fert += 3;
-      else if (item === "sprinkler") { st.sprinkler = true; addLog("Установлен автополив грядок!"); }
-      else if (item === "pot2x") { st.pot2x = true; addLog("Куплена большая кастрюля (×2 порции пюре)!"); }
+      else if (item === "sprinkler") { st.sprinkler = true; addLog("Установлен автополив!"); }
+      else if (item === "pot2x") { st.pot2x = true; addLog("Куплена большая кастрюля (×2 порции)!"); }
 
-      beep(720, 0.08);
-      save(); renderPotato();
+      beep(720, 0.08); save(); renderPotato();
     });
 
     $("potatoResetBtn").onclick = () => {
       if (!confirm("Сбросить прогресс симулятора картошки?")) return;
       st = defaultState();
-      save(); renderPotato();
-      toast("Участок сброшен");
+      if ($("potDishMode")) $("potDishMode").value = st.dishMode;
+      save(); renderPotato(); toast("Участок сброшен");
     };
 
-    // Simulation tick (1 second)
     setInterval(() => {
       let changed = false;
-
-      // Boiling timer advances when on step 1
       if (st.kitchen.step === 1 && st.kitchen.boilProgress < 100) {
         st.kitchen.boilProgress = Math.min(100, st.kitchen.boilProgress + 3.2);
         changed = true;
       }
-
-      // Day & weather cycle
       st.ticksInDay++;
       if (st.ticksInDay >= 25) {
-        st.ticksInDay = 0;
-        st.day++;
-        const nextW = Math.floor(Math.random() * WEATHERS.length);
-        if (nextW !== st.weatherIdx) {
-          st.weatherIdx = nextW;
-          addLog(`Погода сменилась: ${WEATHERS[nextW].label}.`);
-        }
+        advanceDay();
         changed = true;
       }
-
       const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
-
-      // Grow plots
       st.plots.forEach(p => {
         if (p.stage !== "growing") return;
         changed = true;
-
-        // Water change
-        if (st.sprinkler && p.water < 65) {
-          p.water = Math.min(100, p.water + 5);
-        } else {
-          p.water = Math.max(0, Math.min(100, p.water - w.evap * 0.5));
-        }
-
-        // Random events
+        if (st.sprinkler && p.water < 65) p.water = Math.min(100, p.water + 5);
+        else p.water = Math.max(0, Math.min(100, p.water - w.evap * 0.5));
         if (!p.weeds && Math.random() < 0.015) p.weeds = true;
         if (!p.beetle && p.progress > 25 && Math.random() < 0.012) p.beetle = true;
-
-        // Growth speed
         const v = VARIETIES[p.variety] || VARIETIES.nevsky;
         let speed = 2.4 * v.growRate * w.growth;
         if (p.water < 20) speed *= 0.3;
         if (p.weeds) speed *= 0.55;
         if (p.beetle) speed *= 0.15;
         if (p.fertilized) speed *= 1.35;
-
         p.progress = Math.min(100, p.progress + speed);
         if (p.progress >= 100) {
-          p.stage = "ready";
-          p.beetle = false;
-          p.weeds = false;
+          p.stage = "ready"; p.beetle = false; p.weeds = false;
         }
       });
-
       if (changed) {
         save();
         if (activeView === "games" && activeMiniGame === "potato") renderPotato();
@@ -5845,7 +5935,12 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     };
 
     const pourBtn = $("sodaPourBtn");
-    const startPour = e => { e.preventDefault(); if (opened && !finished) pouring = true; };
+    const startPour = e => {
+      e.preventDefault();
+      window.getSelection?.()?.removeAllRanges?.();
+      if (opened && !finished) pouring = true;
+    };
+    pourBtn.addEventListener("selectstart", e => e.preventDefault());
     const stopPour = () => {
       if (pouring) {
         pouring = false;
