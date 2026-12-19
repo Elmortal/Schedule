@@ -262,6 +262,18 @@ export class DurakRoom extends DurableObject {
       if (reqMode) this.state.mode = normalizeMode(reqMode);
     }
 
+    const nameTakenByActive = this.state.players.some(
+      p => p.connected && p.name.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+    if (nameTakenByActive) {
+      server.send(JSON.stringify({
+        type: "error",
+        message: "Игрок с таким ником уже есть в комнате"
+      }));
+      server.close(1008, "Nickname taken");
+      return new Response(null, { status: 101, webSocket: client });
+    }
+
     const playerId = crypto.randomUUID();
     const existing = this.state.players.find(
       p => p.name.toLowerCase() === name.toLowerCase() && !p.connected
@@ -1044,7 +1056,16 @@ export class DurakRoom extends DurableObject {
     }
 
     const clientId = crypto.randomUUID();
-    const user = { id: clientId, name, socket: server, lastMsgAt: 0, isAdmin: false };
+    let finalChatName = name;
+    const existingChatNames = new Set(
+      [...this.chatClients.values()].map(u => String(u.name || "").trim().toLowerCase())
+    );
+    if (existingChatNames.has(finalChatName.toLowerCase())) {
+      let suffix = 2;
+      while (existingChatNames.has(`${finalChatName.slice(0, 16)}#${suffix}`.toLowerCase())) suffix++;
+      finalChatName = `${finalChatName.slice(0, 16)}#${suffix}`;
+    }
+    const user = { id: clientId, name: finalChatName, socket: server, lastMsgAt: 0, isAdmin: false };
     this.chatClients.set(clientId, user);
 
     server.addEventListener("message", event => {
@@ -1116,6 +1137,12 @@ export class DurakRoom extends DurableObject {
     if (msg.type === "chat_rename") {
       const nextName = String(msg.name || "").trim().slice(0, 20);
       if (nextName) {
+        const dup = [...this.chatClients.values()].some(
+          u => u.id !== clientId && String(u.name || "").trim().toLowerCase() === nextName.toLowerCase()
+        );
+        if (dup) {
+          return this.sendChatTo(clientId, { type: "chat_error", message: "Этот ник уже занят" });
+        }
         user.name = nextName;
         this.broadcastChatUsers();
       }
