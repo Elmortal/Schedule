@@ -1678,6 +1678,22 @@ body.low-power .pill{
 .skin-chip{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:5px 8px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px}
 .skin-chip.equipped{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--surface))}
 
+
+/* Prevent accidental text selection on all blocks and buttons */
+body, .card, .stat, .pair, .btn, .iconbtn, button, .tab, .daytab, .pill, .m-nav-btn,
+.game-pick, .potato-box, .snake-box, .soda-box, .lb-box, .adm-section, .side-card,
+.week-col, .chart-card, .teacher-panel, .teacher-day, .chat-side-box, .topbar, .hero-main, .clock-card {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, select, [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.adm-lb-list{display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto;margin-top:8px}
+.adm-lb-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:12px}
+
 </style>
 </head>
 <body>
@@ -1694,7 +1710,6 @@ body.low-power .pill{
     </div>
     <div class="top-actions">
       <button class="btn hide-sm" id="cmdBtn" title="Быстрые команды (Ctrl+K)">⌘ Команды <span class="kbd">Ctrl K</span></button>
-      <button class="btn" id="pomoOpenBtn" title="Учебный таймер Pomodoro">⏱ <span class="hide-sm">Таймер</span></button>
       <button class="btn" id="zenOpenBtn" title="Режим фокуса и звуки для учёбы">🎧 <span class="hide-sm">Фокус</span></button>
       <button class="btn" id="refreshBtn" title="Обновить расписание (R)">↻ <span class="hide-sm">Обновить</span></button>
       <button class="iconbtn" id="quickThemeBtn" title="Переключить тему">◐</button>
@@ -2837,8 +2852,11 @@ body.low-power .pill{
       </div>
 
       <div class="adm-section">
-        <h4>👤 Удаление ников других</h4>
-        <div class="date-small" style="margin-bottom:8px">Удаляет ник из общей таблицы лидеров и отключает игрока из чата.</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <h4 style="margin:0">🏆 Таблица лидеров и участники</h4>
+          <button type="button" class="btn sm" id="admRefreshLbBtn">↻ Обновить</button>
+        </div>
+        <div class="date-small" style="margin-bottom:8px">Обновляй общий топ с сервера и удаляй участников по клику или по нику.</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <input type="text" class="input" id="admDelNickInput" maxlength="20" placeholder="Введи ник для удаления…" style="flex:1;min-width:140px;padding:7px 10px">
           <select class="select" id="admDelNickScope" style="width:145px;padding:7px 8px">
@@ -2850,6 +2868,7 @@ body.low-power .pill{
           </select>
         </div>
         <button type="button" class="btn sm danger" id="admDelNickBtn" style="width:100%">🗑 Удалить ник</button>
+        <div class="adm-lb-list" id="admLbList"></div>
       </div>
 
       <div class="adm-section">
@@ -4286,7 +4305,7 @@ body.low-power .pill{
     $("pomoDisplay").textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
     $("pomoStartBtn").textContent = pomoInterval ? "⏸ Пауза" : "▶ Старт";
   }
-  $("pomoOpenBtn").onclick = () => { renderPomo(); openModal("pomoModal"); };
+  if ($("pomoOpenBtn")) $("pomoOpenBtn").onclick = () => { renderPomo(); openModal("pomoModal"); };
   document.querySelectorAll("[data-pomo]").forEach(b => {
     b.onclick = () => {
       clearInterval(pomoInterval); pomoInterval = null;
@@ -4562,6 +4581,8 @@ body.low-power .pill{
   window._recordGameScore = recordGameScore;
   window._renderAllLeaderboards = renderAllLeaderboards;
   window._adminDeleteNickFromLb = adminDeleteNickFromLb;
+  window._fetchGlobalLeaderboard = fetchGlobalLeaderboard;
+  window._getPermLb = () => permLb;
   setTimeout(fetchGlobalLeaderboard, 500);
   setInterval(fetchGlobalLeaderboard, 25000);
 
@@ -8118,6 +8139,7 @@ body.low-power .pill{
         $("admCustomAllowed").value = cCfg.allowedText ?? " ";
         $("admCustomAllowMedia").checked = Boolean(cCfg.allowMedia);
         syncAdminWpStatus();
+        renderAdminLbList();
       }
     }
 
@@ -8230,6 +8252,62 @@ body.low-power .pill{
       switchView("chat");
     };
 
+    const GAME_LABELS_ADM = { potato: "🥔 Картошка", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Газировка" };
+
+    function renderAdminLbList() {
+      const box = $("admLbList");
+      if (!box) return;
+      const scope = $("admDelNickScope")?.value || "all";
+      const lb = window._getPermLb?.() || {};
+      const games = scope === "all" ? ["potato", "durak", "snake", "soda"] : [scope];
+      const rows = [];
+      for (const g of games) {
+        (lb[g] || []).forEach(r => {
+          if (r?.name) rows.push({ game: g, name: r.name, label: r.label || String(r.score || "") });
+        });
+      }
+      if (!rows.length) {
+        box.innerHTML = '<div class="date-small" style="text-align:center;padding:6px 0">Список участников пуст</div>';
+        return;
+      }
+      box.innerHTML = rows.map(r => `
+        <div class="adm-lb-row">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            <b>${esc(r.name)}</b> <small style="color:var(--muted)">· ${GAME_LABELS_ADM[r.game] || r.game} (${esc(r.label)})</small>
+          </span>
+          <button type="button" class="btn sm danger" data-adm-del-name="${esc(r.name)}" data-adm-del-game="${esc(r.game)}" style="padding:3px 8px;font-size:11px">🗑</button>
+        </div>`).join("");
+    }
+
+    if ($("admDelNickScope")) $("admDelNickScope").onchange = renderAdminLbList;
+
+    if ($("admRefreshLbBtn")) {
+      $("admRefreshLbBtn").onclick = async () => {
+        $("admRefreshLbBtn").disabled = true;
+        await window._fetchGlobalLeaderboard?.();
+        renderAdminLbList();
+        $("admRefreshLbBtn").disabled = false;
+        toast("Таблица лидеров обновлена");
+      };
+    }
+
+    if ($("admLbList")) {
+      $("admLbList").addEventListener("click", async e => {
+        const btn = e.target.closest("[data-adm-del-name]");
+        if (!btn) return;
+        const nick = btn.dataset.admDelName;
+        const game = btn.dataset.admDelGame || "all";
+        if (!confirm(`Удалить участника «${nick}» из ${GAME_LABELS_ADM[game] || game}?`)) return;
+        try {
+          const res = await window._adminDeleteNickFromLb?.(nick, game, activeAdminKey);
+          renderAdminLbList();
+          toast(`Удалён «${nick}» (записей: ${res?.removedCount ?? 0})`);
+        } catch (err) {
+          toast(err.message || "Не удалось удалить участника");
+        }
+      });
+    }
+
     if ($("admDelNickBtn")) {
       $("admDelNickBtn").onclick = async () => {
         const nick = $("admDelNickInput").value.trim();
@@ -8240,6 +8318,7 @@ body.low-power .pill{
           const res = await window._adminDeleteNickFromLb?.(nick, scope, activeAdminKey);
           if (scope === "all") window._chatAdminKickNick?.(nick);
           $("admDelNickInput").value = "";
+          renderAdminLbList();
           toast(`Ник «${nick}» удалён (записей: ${res?.removedCount ?? 0})`);
         } catch (err) {
           toast(err.message || "Не удалось удалить ник");
