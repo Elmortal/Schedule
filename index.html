@@ -1090,11 +1090,12 @@ body::before{
   font-weight:800;
 }
 
-/* M3E Tonal Cards (Flat, Crisp, High-Radius) */
+/* M3E Tonal Cards with live --glass-alpha transparency support */
 .card{
-  background:var(--m3-surface);
+  background:color-mix(in srgb, var(--m3-surface) calc(var(--glass-alpha, 1) * 100%), transparent);
   border:1px solid var(--m3-outline);
-  backdrop-filter:none;
+  backdrop-filter:blur(calc((1 - var(--glass-alpha, 1)) * 18px));
+  -webkit-backdrop-filter:blur(calc((1 - var(--glass-alpha, 1)) * 18px));
   border-radius:32px;
   box-shadow:none;
 }
@@ -1599,6 +1600,19 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 /* Custom space-only chat channel support */
 .chat-ch-btn span,#chatChannelTitle{white-space:pre;min-height:1.25em;display:inline-block}
 .chat-bubble{white-space:pre-wrap}
+
+
+/* Desktop & Multi-Platform Layout Polish */
+@media(min-width:1025px){
+  .topbar{flex-wrap:nowrap;padding:10px 16px 10px 14px;gap:12px}
+  .top-actions{flex-wrap:nowrap;gap:7px}
+  .btn{padding:9px 14px;font-size:12.5px}
+  .iconbtn{width:38px;height:38px;font-size:15px}
+  .hero{grid-template-columns:1.42fr .88fr;gap:16px;margin-bottom:16px}
+  .status-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .content{grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+  .side{gap:14px}
+}
 
 </style>
 </head>
@@ -3067,50 +3081,90 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     return true;
   }
 
+  let _schedInFlight = null;
+  let _lastSchedFetchAt = 0;
+  let _schedBackoffUntil = 0;
+  const MIN_SCHED_INTERVAL_MS = 25000; // Anti-IP-ban cooldown (25s between requests)
+
   async function loadSchedule(silent = false) {
-    $("loader").classList.remove("hidden");
-    if (!silent) setStatus("Синхронизация с источником…");
-    try {
-      const res = await fetch(WORKER_URL + "?group=" + encodeURIComponent(settings.group), { cache: "no-store" });
-      if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
-      const html = await res.text();
-      if (html.length < 100) throw new Error("Источник вернул пустой ответ");
-      const data = parseHtml(html);
-      if (!data.length) throw new Error("Не удалось распознать дни расписания");
+    if (_schedInFlight) return _schedInFlight;
 
-      schedule = data;
-      lastUpdated = new Date();
-      store.set("is2125-cache-" + settings.group, { html, ts: lastUpdated.toISOString() });
-      $("sourceState").textContent = res.headers.get("X-Schedule-Cache") || "активен";
-      $("sideCache").textContent = "свежий";
-      setStatus("Расписание актуально", false, "Онлайн");
-
-      const stillExists = selectedDate && data.some(x => dateKey(x.date) === dateKey(selectedDate));
-      if (!stillExists) {
-        const today = data.find(x => dateKey(x.date) === dateKey(new Date()));
-        selectedDate = (today || data[0]).date;
-      }
-      renderAll();
-      if (!silent) toast("Расписание обновлено");
-    } catch (e) {
-      const hasCache = schedule.length > 0 || loadFromCache();
-      $("sourceState").textContent = hasCache ? "офлайн-кэш" : "ошибка";
-      setStatus(hasCache ? "Показан офлайн-кэш" : "Нет связи с источником", true, hasCache ? "Офлайн" : "Ошибка");
-      if (!hasCache) {
-        $("schedule").innerHTML = `
-          <div class="empty">
-            <b>Не удалось загрузить расписание</b>
-            ${esc(e.message)}<br>
-            <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
-              <button class="btn primary" id="retryBtn">Повторить</button>
-            </div>
-          </div>`;
-        $("retryBtn").onclick = () => loadSchedule(false);
-      }
-      if (!silent) toast(e.message);
-    } finally {
-      $("loader").classList.add("hidden");
+    const now = Date.now();
+    if (now < _schedBackoffUntil) {
+      const waitSec = Math.ceil((_schedBackoffUntil - now) / 1000);
+      if (!silent) toast(`Защита от бана IP: подожди ${waitSec} сек`);
+      return;
     }
+
+    if (!silent && schedule.length > 0 && now - _lastSchedFetchAt < MIN_SCHED_INTERVAL_MS) {
+      const waitSec = Math.ceil((MIN_SCHED_INTERVAL_MS - (now - _lastSchedFetchAt)) / 1000);
+      toast(`Анти-бан: обновление доступно через ${waitSec} сек`);
+      return;
+    }
+
+    _schedInFlight = (async () => {
+      $("loader").classList.remove("hidden");
+      if (!silent) setStatus("Синхронизация с источником…");
+      _lastSchedFetchAt = Date.now();
+      try {
+        // Small random jitter (150-650ms) to avoid synchronized request spikes
+        await new Promise(r => setTimeout(r, 150 + Math.floor(Math.random() * 500)));
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 12000);
+        const res = await fetch(WORKER_URL + "?group=" + encodeURIComponent(settings.group), {
+          cache: "no-store",
+          signal: ctrl.signal
+        });
+        clearTimeout(tid);
+
+        if (res.status === 429 || res.status === 503) {
+          _schedBackoffUntil = Date.now() + 90000;
+          throw new Error("Источник ограничил частоту запросов (защита IP)");
+        }
+        if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
+        const html = await res.text();
+        if (html.length < 100) throw new Error("Источник вернул пустой ответ");
+        const data = parseHtml(html);
+        if (!data.length) throw new Error("Не удалось распознать дни расписания");
+
+        schedule = data;
+        lastUpdated = new Date();
+        _schedBackoffUntil = 0;
+        store.set("is2125-cache-" + settings.group, { html, ts: lastUpdated.toISOString() });
+        $("sourceState").textContent = res.headers.get("X-Schedule-Cache") || "активен";
+        $("sideCache").textContent = "свежий";
+        setStatus("Расписание актуально", false, "Онлайн");
+
+        const stillExists = selectedDate && data.some(x => dateKey(x.date) === dateKey(selectedDate));
+        if (!stillExists) {
+          const today = data.find(x => dateKey(x.date) === dateKey(new Date()));
+          selectedDate = (today || data[0]).date;
+        }
+        renderAll();
+        if (!silent) toast("Расписание обновлено");
+      } catch (e) {
+        const hasCache = schedule.length > 0 || loadFromCache();
+        $("sourceState").textContent = hasCache ? "офлайн-кэш" : "ошибка";
+        setStatus(hasCache ? "Показан офлайн-кэш" : "Нет связи с источником", true, hasCache ? "Офлайн" : "Ошибка");
+        if (!hasCache) {
+          $("schedule").innerHTML = `
+            <div class="empty">
+              <b>Не удалось загрузить расписание</b>
+              ${esc(e.message)}<br>
+              <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+                <button class="btn primary" id="retryBtn">Повторить</button>
+              </div>
+            </div>`;
+          $("retryBtn").onclick = () => loadSchedule(false);
+        }
+        if (!silent) toast(e.message);
+      } finally {
+        $("loader").classList.add("hidden");
+        _schedInFlight = null;
+      }
+    })();
+
+    return _schedInFlight;
   }
 
   /* Teacher directory and schedules */
@@ -4253,6 +4307,32 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     return globalDefaultWp;
   };
 
+  function syncCustomThemeControls() {
+    try {
+      const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
+      if (t.accent && $("customAccent")) $("customAccent").value = t.accent;
+      if (t.bg && $("customBg")) $("customBg").value = t.bg;
+      if ($("customGlass")) $("customGlass").value = String(t.glass ?? 100);
+      if ($("wallDim")) $("wallDim").value = String(t.dim ?? 45);
+      const alphaVal = t.glass !== undefined ? (Number(t.glass) / 100).toFixed(2) : "1";
+      document.documentElement.style.setProperty("--glass-alpha", alphaVal);
+    } catch {}
+  }
+
+  if ($("customGlass")) {
+    $("customGlass").addEventListener("input", () => {
+      const alpha = (Number($("customGlass").value) / 100).toFixed(2);
+      document.documentElement.style.setProperty("--glass-alpha", alpha);
+    });
+  }
+
+  const _origOpenSettings = $("settingsBtn").onclick;
+  $("settingsBtn").onclick = () => {
+    syncCustomThemeControls();
+    _origOpenSettings?.();
+  };
+
+  syncCustomThemeControls();
   applyUserTheme();
   fetchDefaultWallpaper();
   $("applyCustomTheme").onclick = () => {
