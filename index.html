@@ -1625,6 +1625,11 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 @media(min-width:6000px){.app{zoom:5}}
 @media(min-width:1600px){.app{max-width:1400px}.content{grid-template-columns:minmax(0,1fr) 360px}}
 @media print{.app{zoom:1!important}}
+
+/* Widgets in a responsive row on all devices */
+.content{grid-template-columns:minmax(0,1fr)!important}
+.side{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))!important;align-items:start;gap:14px}
+.side>.side-card{min-width:0}
 </style>
 </head>
 <body>
