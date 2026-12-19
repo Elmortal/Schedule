@@ -1614,6 +1614,17 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   .side{gap:14px}
 }
 
+
+/* Large-screen scaling (PC / 2K / 4K): blocks and icons fill the screen */
+@media(min-width:1600px){.app{zoom:1.25}}
+@media(min-width:1900px){.app{zoom:1.45}}
+@media(min-width:2400px){.app{zoom:1.9}}
+@media(min-width:3000px){.app{zoom:2.4}}
+@media(min-width:3600px){.app{zoom:2.9}}
+@media(min-width:4600px){.app{zoom:3.8}}
+@media(min-width:6000px){.app{zoom:5}}
+@media(min-width:1600px){.app{max-width:1400px}.content{grid-template-columns:minmax(0,1fr) 360px}}
+@media print{.app{zoom:1!important}}
 </style>
 </head>
 <body>
@@ -1630,7 +1641,6 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     </div>
     <div class="top-actions">
       <button class="btn hide-sm" id="cmdBtn" title="Быстрые команды (Ctrl+K)">⌘ Команды <span class="kbd">Ctrl K</span></button>
-      <button class="btn" id="pomoOpenBtn" title="Учебный таймер Pomodoro">⏱ <span class="hide-sm">Таймер</span></button>
       <button class="btn" id="zenOpenBtn" title="Режим фокуса и звуки для учёбы">🎧 <span class="hide-sm">Фокус</span></button>
       <button class="btn" id="refreshBtn" title="Обновить расписание (R)">↻ <span class="hide-sm">Обновить</span></button>
       <button class="iconbtn" id="quickThemeBtn" title="Переключить тему">◐</button>
@@ -4112,7 +4122,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("pomoDisplay").textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
     $("pomoStartBtn").textContent = pomoInterval ? "⏸ Пауза" : "▶ Старт";
   }
-  $("pomoOpenBtn").onclick = () => { renderPomo(); openModal("pomoModal"); };
+  if ($("pomoOpenBtn")) $("pomoOpenBtn").onclick = () => { renderPomo(); openModal("pomoModal"); };
   document.querySelectorAll("[data-pomo]").forEach(b => {
     b.onclick = () => {
       clearInterval(pomoInterval); pomoInterval = null;
@@ -4243,7 +4253,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
       if (t.accent) document.documentElement.style.setProperty("--accent", t.accent);
       if (t.bg) document.documentElement.style.setProperty("--bg", t.bg);
-      if (t.glass) document.documentElement.style.setProperty("--glass-alpha", (Number(t.glass)/100).toFixed(2));
+      if (t.glass !== undefined && t.glass !== "") document.documentElement.style.setProperty("--glass-alpha", (Number(t.glass)/100).toFixed(2));
       if (t.wallpaper) {
         document.body.classList.add("custom-wallpaper");
         document.body.style.setProperty("--wallpaper", `url("${t.wallpaper}")`);
@@ -4323,6 +4333,11 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("customGlass").addEventListener("input", () => {
       const alpha = (Number($("customGlass").value) / 100).toFixed(2);
       document.documentElement.style.setProperty("--glass-alpha", alpha);
+      try {
+        const st = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
+        st.glass = $("customGlass").value;
+        localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(st));
+      } catch {}
     });
   }
 
@@ -4404,7 +4419,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     }
     localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(t)); applyUserTheme(); toast("Обои убраны");
   };
-  $("wallDim").oninput=()=>{document.body.style.setProperty("--wall-dim",(Number($("wallDim").value)/100).toFixed(2));};
+  $("wallDim").oninput=()=>{document.body.style.setProperty("--wall-dim",(Number($("wallDim").value)/100).toFixed(2));try{const st=JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY)||"{}");st.dim=$("wallDim").value;localStorage.setItem(CUSTOM_THEME_KEY,JSON.stringify(st));}catch{}};
 
   /* Online Durak client — interactive drag & drop, 24/36/54 decks, throw-in & transfer modes */
   const DURAK_WS_ENDPOINT = localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws";
