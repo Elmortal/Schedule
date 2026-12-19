@@ -4429,19 +4429,46 @@ body.low-power .pill{
   }
   let permLb = loadPermLb();
 
+  const PLACEHOLDER_NICKS = new Set([
+    "игрок", "фермер", "студент", "гость", "аноним",
+    "player", "user", "guest", "anon", "anonymous"
+  ]);
+
+  function getRealPlayerNick(explicitName = "") {
+    const candidates = [
+      explicitName,
+      $("chatNameInput")?.value,
+      $("durakName")?.value,
+      localStorage.getItem("is2125-chat-name-v1")
+    ];
+    for (const raw of candidates) {
+      const n = String(raw || "").trim().slice(0, 18);
+      if (n.length >= 2 && !PLACEHOLDER_NICKS.has(n.toLowerCase()) && !isForbiddenNick(n)) {
+        return n;
+      }
+    }
+    return "";
+  }
+
   function renderAllLeaderboards() {
+    const hasNick = Boolean(getRealPlayerNick());
     document.querySelectorAll("[data-lb-game]").forEach(el => {
       const g = el.dataset.lbGame;
-      const rows = (permLb[g] || []).slice(0, 5);
+      const rows = (permLb[g] || [])
+        .filter(r => r?.name && !PLACEHOLDER_NICKS.has(String(r.name).trim().toLowerCase()) && !isForbiddenNick(r.name))
+        .slice(0, 5);
+      const hint = hasNick
+        ? ""
+        : '<div class="date-small" style="margin-top:6px;color:var(--gold)">Укажи свой реальный ник в чате или Дураке, чтобы попасть в общий топ</div>';
       if (!rows.length) {
-        el.innerHTML = '<div class="date-small">Пока нет записей — сыграй партию, чтобы попасть в топ</div>';
+        el.innerHTML = '<div class="date-small">Пока нет реальных игроков в топе</div>' + hint;
         return;
       }
       el.innerHTML = rows.map((r, i) => `
         <div class="lb-row">
           <span>#${i + 1} <b>${esc(r.name)}</b> <small style="color:var(--muted)">${esc(r.meta || "")}</small></span>
           <b>${esc(r.label)}</b>
-        </div>`).join("");
+        </div>`).join("") + hint;
     });
   }
 
@@ -4512,7 +4539,11 @@ body.low-power .pill{
   }
 
   function recordGameScore(game, name, scoreNum, label, meta = "") {
-    const cleanName = (isForbiddenNick(name) ? "Игрок" : (String(name || "").trim().slice(0, 18) || "Игрок"));
+    const cleanName = getRealPlayerNick(name);
+    if (!cleanName || !Number.isFinite(scoreNum) || scoreNum <= 0) {
+      renderAllLeaderboards();
+      return;
+    }
     if (!permLb[game]) permLb[game] = [];
     const existingIdx = permLb[game].findIndex(x => x.name.toLowerCase() === cleanName.toLowerCase());
     if (existingIdx >= 0) {
@@ -5292,8 +5323,7 @@ body.low-power .pill{
         store.set("is2125-snake-best", best);
       }
       if (score > 0) {
-        const nick = ($("chatNameInput")?.value || $("durakName")?.value || "Игрок").trim() || "Игрок";
-        recordGameScore("snake", nick, Math.max(best, score), `${Math.max(best, score)} очков`, `длина ${snake.length}`);
+        recordGameScore("snake", "", Math.max(best, score), `${Math.max(best, score)} очков`, `длина ${snake.length}`);
       }
       beep(won ? 880 : 220, 0.24);
       $("snakeOverlayTitle").textContent = won ? "🏆 Победа!" : "💥 Игра окончена";
@@ -6007,10 +6037,9 @@ body.low-power .pill{
       renderSkinUpgrader();
       renderKitchen();
       $("potatoLog").innerHTML = st.log.map(l => `<div>• ${esc(l)}</div>`).join("");
-      const pNick = ($("chatNameInput")?.value || $("durakName")?.value || "Фермер").trim() || "Фермер";
       const pScore = Number(st.money || 0) + Number(st.xp || 0) * 2 + Number(st.goldenCount || 0) * 250;
       if (pScore > 150) {
-        recordGameScore("potato", pNick, pScore, `${st.money} ₽ · Ур.${lvl}`, `${st.xp || 0} XP`);
+        recordGameScore("potato", "", pScore, `${st.money} ₽ · Ур.${lvl}`, `${st.xp || 0} XP`);
       } else {
         renderAllLeaderboards();
       }
@@ -6554,9 +6583,8 @@ body.low-power .pill{
         msg = "🥤 Неплохо, но можно налить побольше и добавить чуть больше пенной шапки.";
       }
 
-      const sNick = ($("chatNameInput")?.value || $("durakName")?.value || "Игрок").trim() || "Игрок";
       const sPts = stats.perfect * 100 + stats.opened * 10 + stars * 5;
-      recordGameScore("soda", sNick, sPts, `${sPts} очк. (${stars}★)`, `идеальных: ${stats.perfect}`);
+      recordGameScore("soda", "", sPts, `${sPts} очк. (${stars}★)`, `идеальных: ${stats.perfect}`);
       $("sodaResult").innerHTML = `<b>Оценка: ${"★".repeat(stars)}${"☆".repeat(5 - stars)}</b><br>${msg}`;
       beep(stars === 5 ? 920 : 640, 0.14);
       syncSodaUI();
@@ -8003,6 +8031,7 @@ body.low-power .pill{
       if (chatSocket?.readyState === WebSocket.OPEN) {
         chatSocket.send(JSON.stringify({ type: "chat_rename", name: chatName }));
       }
+      renderAllLeaderboards();
       toast("Ник обновлён: " + chatName);
     };
 
