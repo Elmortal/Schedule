@@ -1627,6 +1627,13 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
 
+
+.lb-box{margin-top:16px;padding:15px;border-radius:18px;background:var(--surface2);border:1px solid var(--line)}
+.lb-box h4{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lb-list{display:flex;flex-direction:column;gap:6px}
+.lb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:12.5px}
+.lb-row b{font-variant-numeric:tabular-nums;color:var(--mint)}
+
 </style>
 </head>
 <body>
@@ -2182,6 +2189,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
             </div>
           </div>
         </div>
+<div class="lb-box"><h4><span>🏆 Таблица лидеров (не сбрасывается)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="potato"></div></div>
       </div>
     </div>
 
@@ -2260,6 +2268,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
           <button class="btn" id="durakPass">Бито / закончить ход</button>
         </div>
       </div>
+<div class="lb-box"><h4><span>🏆 Таблица лидеров (не сбрасывается)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="durak"></div></div>
     </div>
     </div>
 
@@ -2327,6 +2336,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
           </div>
         </div>
       </div>
+<div class="lb-box"><h4><span>🏆 Таблица лидеров (не сбрасывается)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="snake"></div></div>
     </div>
     </div>
     <div id="gamePanel-soda" class="hidden">
@@ -2390,6 +2400,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
             </div>
           </div>
         </div>
+<div class="lb-box"><h4><span>🏆 Таблица лидеров (не сбрасывается)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="soda"></div></div>
       </div>
     </div>
   </section>
@@ -4251,6 +4262,72 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     }, { passive: true });
   })();
 
+
+  /* Forbidden nickname check ("эльдар" / "eldar" and variants) */
+  const FORBIDDEN_NICK_RE = /(эльдар|элдар|eldar|e1dar|3льдар|3лдар|eлдар|эльд[ао]р)/i;
+  function isForbiddenNick(raw) {
+    const s = String(raw || "").toLowerCase().replace(/[^a-zа-яё0-9]/gi, "");
+    if (!s) return false;
+    const normalized = s
+      .replace(/0/g, "о")
+      .replace(/1/g, "и")
+      .replace(/3/g, "з")
+      .replace(/4/g, "а")
+      .replace(/6/g, "б")
+      .replace(/7/g, "т")
+      .replace(/8/g, "в")
+      .replace(/9/g, "д");
+    return FORBIDDEN_NICK_RE.test(s) || FORBIDDEN_NICK_RE.test(normalized);
+  }
+
+  /* Permanent Leaderboards across all games (never cleared by resets) */
+  const PERM_LB_KEY = "is2125-permanent-leaderboards-v1";
+  function loadPermLb() {
+    const base = { potato: [], durak: [], snake: [], soda: [] };
+    const saved = store.get(PERM_LB_KEY, null);
+    if (!saved || typeof saved !== "object") return base;
+    for (const k of Object.keys(base)) {
+      if (Array.isArray(saved[k])) base[k] = saved[k];
+    }
+    return base;
+  }
+  let permLb = loadPermLb();
+
+  function renderAllLeaderboards() {
+    document.querySelectorAll("[data-lb-game]").forEach(el => {
+      const g = el.dataset.lbGame;
+      const rows = (permLb[g] || []).slice(0, 5);
+      if (!rows.length) {
+        el.innerHTML = '<div class="date-small">Пока нет записей — сыграй партию, чтобы попасть в топ</div>';
+        return;
+      }
+      el.innerHTML = rows.map((r, i) => `
+        <div class="lb-row">
+          <span>#${i + 1} <b>${esc(r.name)}</b> <small style="color:var(--muted)">${esc(r.meta || "")}</small></span>
+          <b>${esc(r.label)}</b>
+        </div>`).join("");
+    });
+  }
+
+  function recordGameScore(game, name, scoreNum, label, meta = "") {
+    const cleanName = (isForbiddenNick(name) ? "Игрок" : (String(name || "").trim().slice(0, 18) || "Игрок"));
+    if (!permLb[game]) permLb[game] = [];
+    const existingIdx = permLb[game].findIndex(x => x.name.toLowerCase() === cleanName.toLowerCase());
+    if (existingIdx >= 0) {
+      if (scoreNum >= permLb[game][existingIdx].score) {
+        permLb[game][existingIdx] = { name: cleanName, score: scoreNum, label, meta, ts: Date.now() };
+      }
+    } else {
+      permLb[game].push({ name: cleanName, score: scoreNum, label, meta, ts: Date.now() });
+    }
+    permLb[game].sort((a, b) => b.score - a.score || b.ts - a.ts);
+    permLb[game] = permLb[game].slice(0, 10);
+    store.set(PERM_LB_KEY, permLb);
+    renderAllLeaderboards();
+  }
+  window._recordGameScore = recordGameScore;
+  window._renderAllLeaderboards = renderAllLeaderboards;
+
   /* Boot */
   applySettingsUI();
   updateHeroHeader();
@@ -4573,6 +4650,11 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         : "Всё готово! Нажмите «Начать игру».";
     } else if (s.status === "finished") {
       const loser = s.players.find(p => p.id === s.winnerId);
+      const meP = s.players.find(p => p.id === durakToken);
+      if (meP && meP.id !== s.winnerId) {
+        const curWins = (permLb.durak.find(x => x.name.toLowerCase() === meP.name.toLowerCase())?.score || 0) + 1;
+        recordGameScore("durak", meP.name, curWins, `${curWins} побед`, `колода ${s.deckSize}`);
+      }
       $("durakBannerText").textContent = loser
         ? `Партия завершена! В дураках остался: ${loser.name}`
         : "Партия завершена! Ничья.";
@@ -4757,7 +4839,12 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   }
 
   $("durakJoin").onclick = () => {
-    const name = $("durakName").value.trim().slice(0, 18) || "Игрок";
+    const rawDName = $("durakName").value.trim().slice(0, 18);
+    if (rawDName && isForbiddenNick(rawDName)) {
+      toast("Этот ник запрещён");
+      return;
+    }
+    const name = rawDName || "Игрок";
     const room = $("durakRoom").value.trim().toUpperCase() || Math.random().toString(36).slice(2, 7).toUpperCase();
     $("durakRoom").value = room;
     const endpoint = localStorage.getItem("is2125-durak-endpoint-v2") || DURAK_WS_ENDPOINT;
@@ -4997,6 +5084,10 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       if (score > best) {
         best = score;
         store.set("is2125-snake-best", best);
+      }
+      if (score > 0) {
+        const nick = ($("chatNameInput")?.value || $("durakName")?.value || "Игрок").trim() || "Игрок";
+        recordGameScore("snake", nick, Math.max(best, score), `${Math.max(best, score)} очков`, `длина ${snake.length}`);
       }
       beep(won ? 880 : 220, 0.24);
       $("snakeOverlayTitle").textContent = won ? "🏆 Победа!" : "💥 Игра окончена";
@@ -5374,6 +5465,13 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       renderOrders();
       renderKitchen();
       $("potatoLog").innerHTML = st.log.map(l => `<div>• ${esc(l)}</div>`).join("");
+      const pNick = ($("chatNameInput")?.value || $("durakName")?.value || "Фермер").trim() || "Фермер";
+      const pScore = Number(st.money || 0) + Number(st.xp || 0) * 2;
+      if (pScore > 150) {
+        recordGameScore("potato", pNick, pScore, `${st.money} ₽ · Ур.${lvl}`, `${st.xp || 0} XP`);
+      } else {
+        renderAllLeaderboards();
+      }
     }
 
     function renderKitchen() {
@@ -5712,6 +5810,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     }, 1000);
 
     renderPotato();
+    renderAllLeaderboards();
   })();
 
 
@@ -5868,6 +5967,9 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         msg = "🥤 Неплохо, но можно налить побольше и добавить чуть больше пенной шапки.";
       }
 
+      const sNick = ($("chatNameInput")?.value || $("durakName")?.value || "Игрок").trim() || "Игрок";
+      const sPts = stats.perfect * 100 + stats.opened * 10 + stars * 5;
+      recordGameScore("soda", sNick, sPts, `${sPts} очк. (${stars}★)`, `идеальных: ${stats.perfect}`);
       $("sodaResult").innerHTML = `<b>Оценка: ${"★".repeat(stars)}${"☆".repeat(5 - stars)}</b><br>${msg}`;
       beep(stars === 5 ? 920 : 640, 0.14);
       syncSodaUI();
@@ -7305,6 +7407,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("chatSaveNameBtn").onclick = () => {
       const next = $("chatNameInput").value.trim().slice(0, 20);
       if (!next) { toast("Введи ник"); return; }
+      if (isForbiddenNick(next)) { toast("Этот ник запрещён"); return; }
       const taken = chatUsers.some(u => u.id !== chatClientId && String(u.name || "").trim().toLowerCase() === next.toLowerCase());
       if (taken) { toast("Этот ник уже занят — выбери другой"); return; }
       chatName = next;
