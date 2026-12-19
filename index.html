@@ -934,7 +934,7 @@ body.custom-wallpaper .card,body.custom-wallpaper .modal{
 .chat-composer{display:flex;align-items:center;gap:8px;padding:8px 12px 12px;background:var(--surface)}
 .chat-composer .input{flex:1;min-width:0;min-height:44px;padding:10px 14px;font-size:14px}
 .chat-composer #chatSendBtn{min-height:44px;padding:0 16px;flex-shrink:0}
-@media(max-width:860px){.chat-shell{grid-template-columns:1fr}.chat-main{min-height:480px;max-height:74dvh}.chat-msg{max-width:88%}}
+@media(max-width:860px){.chat-shell{grid-template-columns:1fr}.chat-main{min-height:560px;max-height:82dvh}.chat-msg{max-width:90%}}
 
 /* Private Admin Mode */
 .chat-del-trigger{display:none;border:0;background:transparent;color:var(--red);font-size:11px;padding:0 4px;font-weight:700}
@@ -1464,7 +1464,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   }
   .modal-backdrop{padding:12px}
   .modal{padding:20px;border-radius:26px;max-height:90dvh}
-  .chat-main{min-height:380px;max-height:68dvh}
+  .chat-main{min-height:540px;max-height:82dvh}
   .mobile-nav{
     padding:6px 4px calc(6px + env(safe-area-inset-bottom));
     gap:2px;
@@ -7151,6 +7151,8 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("chatSaveNameBtn").onclick = () => {
       const next = $("chatNameInput").value.trim().slice(0, 20);
       if (!next) { toast("Введи ник"); return; }
+      const taken = chatUsers.some(u => u.id !== chatClientId && String(u.name || "").trim().toLowerCase() === next.toLowerCase());
+      if (taken) { toast("Этот ник уже занят — выбери другой"); return; }
       chatName = next;
       localStorage.setItem(CHAT_NAME_KEY, chatName);
       if (chatSocket?.readyState === WebSocket.OPEN) {
