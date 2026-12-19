@@ -98,7 +98,26 @@ export default {
         "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
       };
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-      if (request.method === "POST") {
+      if (request.method === "DELETE") {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const targetName = String(body.name || "").trim().toLowerCase();
+      const targetGame = String(body.game || "all").trim().toLowerCase();
+      if (!targetName) {
+        return Response.json({ ok: false, error: "Укажи ник для удаления" }, { status: 400, headers: cors });
+      }
+      const gamesToClean = targetGame === "all" ? Object.keys(base) : (Object.prototype.hasOwnProperty.call(base, targetGame) ? [targetGame] : []);
+      let removedCount = 0;
+      for (const g of gamesToClean) {
+        const before = boards[g].length;
+        boards[g] = boards[g].filter(x => String(x.name || "").trim().toLowerCase() !== targetName);
+        removedCount += (before - boards[g].length);
+      }
+      await this.ctx.storage.put("global_lb_v1", boards);
+      return Response.json({ ok: true, removedCount, boards }, { status: 200, headers: cors });
+    }
+
+    if (request.method === "POST") {
         const adminKey = String(env.ADMIN_KEY || "").trim();
         if (!adminKey) {
           return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере" }, { status: 503, headers: cors });
@@ -111,6 +130,29 @@ export default {
       const id = env.DURAK_ROOMS.idFromName("CHAT:CUSTOM");
       const headers = new Headers(request.headers);
       headers.set("x-chat-config", "1");
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers });
+    }
+
+    if (url.pathname === "/leaderboard") {
+      const cors = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      if (request.method === "DELETE") {
+        const adminKey = String(env.ADMIN_KEY || "").trim();
+        if (!adminKey) {
+          return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере" }, { status: 503, headers: cors });
+        }
+        const provided = String(request.headers.get("x-admin-key") || "").trim();
+        if (!provided || provided !== adminKey) {
+          return Response.json({ ok: false, error: "Неверный админ-ключ" }, { status: 403, headers: cors });
+        }
+      }
+      const id = env.DURAK_ROOMS.idFromName("GLOBAL:LEADERBOARD");
+      const headers = new Headers(request.headers);
+      headers.set("x-global-leaderboard", "1");
       return env.DURAK_ROOMS.get(id).fetch(request, { headers });
     }
 
@@ -254,7 +296,57 @@ export class DurakRoom extends DurableObject {
     };
   }
 
+  async handleGlobalLeaderboardFetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+    };
+    const base = { potato: [], durak: [], snake: [], soda: [] };
+    const saved = (await this.ctx.storage.get("global_lb_v1")) || {};
+    const boards = {
+      potato: Array.isArray(saved.potato) ? saved.potato : [],
+      durak: Array.isArray(saved.durak) ? saved.durak : [],
+      snake: Array.isArray(saved.snake) ? saved.snake : [],
+      soda: Array.isArray(saved.soda) ? saved.soda : []
+    };
+
+    if (request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const game = String(body.game || "");
+      const score = Number(body.score || 0);
+      const rawName = String(body.name || "Игрок").trim().slice(0, 18) || "Игрок";
+      if (!Object.prototype.hasOwnProperty.call(base, game) || !Number.isFinite(score) || score <= 0) {
+        return Response.json({ ok: false, error: "Invalid payload" }, { status: 400, headers: cors });
+      }
+      const cleanName = isForbiddenNick(rawName) ? "Игрок" : rawName;
+      const label = String(body.label || `${score}`).slice(0, 32);
+      const meta = String(body.meta || "").slice(0, 32);
+      const now = Date.now();
+
+      const idx = boards[game].findIndex(x => String(x.name || "").toLowerCase() === cleanName.toLowerCase());
+      if (idx >= 0) {
+        if (score >= Number(boards[game][idx].score || 0)) {
+          boards[game][idx] = { name: cleanName, score, label, meta, ts: now };
+        }
+      } else {
+        boards[game].push({ name: cleanName, score, label, meta, ts: now });
+      }
+      boards[game].sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || Number(b.ts || 0) - Number(a.ts || 0));
+      boards[game] = boards[game].slice(0, 15);
+      await this.ctx.storage.put("global_lb_v1", boards);
+      return Response.json({ ok: true, boards }, { status: 200, headers: cors });
+    }
+
+    return Response.json({ ok: true, boards }, { status: 200, headers: cors });
+  }
+
   async fetch(request) {
+    if (request.headers.get("x-global-leaderboard") === "1") {
+      return this.handleGlobalLeaderboardFetch(request);
+    }
+
     if (request.headers.get("x-default-wallpaper") === "1") {
       return this.handleDefaultWallpaperFetch(request);
     }
@@ -1209,6 +1301,25 @@ export class DurakRoom extends DurableObject {
       }
       await this.persistChatMessages();
       this.broadcastChat({ type: "chat_deleted", id: targetId });
+      return;
+    }
+
+    if (msg.type === "chat_kick_nick") {
+      if (!user.isAdmin) {
+        return this.sendChatTo(clientId, { type: "chat_error", message: "Нет прав администратора" });
+      }
+      const target = String(msg.name || "").trim().toLowerCase();
+      if (!target) return;
+      let kicked = 0;
+      for (const [id, u] of this.chatClients) {
+        if (String(u.name || "").trim().toLowerCase() === target) {
+          this.sendChatTo(id, { type: "chat_error", message: "Ваш ник удалён администратором" });
+          try { u.socket.close(1008, "Nickname removed by admin"); } catch {}
+          this.chatClients.delete(id);
+          kicked++;
+        }
+      }
+      if (kicked > 0) this.broadcastChatUsers();
       return;
     }
 
