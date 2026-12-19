@@ -153,7 +153,11 @@ export default {
         return new Response("WebSocket upgrade required", { status: 426 });
       }
       const channel = (url.searchParams.get("channel") || "GENERAL").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) || "GENERAL";
-      const name = (url.searchParams.get("name") || "Студент").trim().slice(0, 20) || "Студент";
+      const rawChatName = (url.searchParams.get("name") || "Студент").trim().slice(0, 20) || "Студент";
+      if (isForbiddenNick(rawChatName)) {
+        return new Response("Forbidden nickname", { status: 403 });
+      }
+      const name = rawChatName;
       const id = env.DURAK_ROOMS.idFromName("CHAT:" + channel);
       const headers = new Headers(request.headers);
       headers.set("x-chat-mode", "1");
@@ -173,7 +177,11 @@ export default {
     }
 
     const room = (url.searchParams.get("room") || "").trim().toUpperCase();
-    const name = (url.searchParams.get("name") || "Игрок").trim().slice(0, 20) || "Игрок";
+    const rawWsName = (url.searchParams.get("name") || "Игрок").trim().slice(0, 20) || "Игрок";
+    if (isForbiddenNick(rawWsName)) {
+      return new Response("Forbidden nickname", { status: 403 });
+    }
+    const name = rawWsName;
     const deckSize = url.searchParams.get("deckSize") || "";
     const mode = url.searchParams.get("mode") || "";
 
@@ -190,6 +198,22 @@ export default {
     return env.DURAK_ROOMS.get(id).fetch(request, { headers });
   }
 };
+
+const FORBIDDEN_NICK_RE = /(эльдар|элдар|eldar|e1dar|3льдар|3лдар|eлдар|эльд[ао]р)/i;
+function isForbiddenNick(raw) {
+  const s = String(raw || "").toLowerCase().replace(/[^a-zа-яё0-9]/gi, "");
+  if (!s) return false;
+  const normalized = s
+    .replace(/0/g, "о")
+    .replace(/1/g, "и")
+    .replace(/3/g, "з")
+    .replace(/4/g, "а")
+    .replace(/6/g, "б")
+    .replace(/7/g, "т")
+    .replace(/8/g, "в")
+    .replace(/9/g, "д");
+  return FORBIDDEN_NICK_RE.test(s) || FORBIDDEN_NICK_RE.test(normalized);
+}
 
 const ROOM_RE = /^[A-Z0-9_-]{1,8}$/;
 
@@ -1137,6 +1161,9 @@ export class DurakRoom extends DurableObject {
     if (msg.type === "chat_rename") {
       const nextName = String(msg.name || "").trim().slice(0, 20);
       if (nextName) {
+        if (isForbiddenNick(nextName)) {
+          return this.sendChatTo(clientId, { type: "chat_error", message: "Этот ник запрещён" });
+        }
         const dup = [...this.chatClients.values()].some(
           u => u.id !== clientId && String(u.name || "").trim().toLowerCase() === nextName.toLowerCase()
         );
