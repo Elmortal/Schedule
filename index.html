@@ -1615,27 +1615,29 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 }
 
 
-/* Large-screen scaling (PC / 2K / 4K): blocks and icons fill the screen */
-@media(min-width:1600px){.app{zoom:1.25}}
-@media(min-width:1900px){.app{zoom:1.45}}
-@media(min-width:2400px){.app{zoom:1.9}}
-@media(min-width:3000px){.app{zoom:2.4}}
-@media(min-width:3600px){.app{zoom:2.9}}
-@media(min-width:4600px){.app{zoom:3.8}}
-@media(min-width:6000px){.app{zoom:5}}
-@media(min-width:1600px){.app{max-width:1400px}.content{grid-template-columns:minmax(0,1fr) 360px}}
+/* Раскладка для ПК: колонка расписания + колонка виджетов, без пустот и гигантских блоков */
+.app{--z:1}
+.side{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start;gap:14px}
+.side>.side-card{min-width:0}
+@media(min-width:1025px) and (max-width:1099px){.content{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1100px){
+  .app{max-width:1480px;padding-left:clamp(24px,3vw,48px);padding-right:clamp(24px,3vw,48px)}
+  .content{grid-template-columns:minmax(0,1fr) 350px;gap:18px}
+  .side{grid-template-columns:minmax(0,1fr);position:sticky;top:16px;max-height:calc((100dvh - 32px) / var(--z));overflow-y:auto;scrollbar-width:thin;padding-right:2px}
+  .tabs{flex-wrap:wrap;border-radius:26px}
+  .days{flex-wrap:wrap;overflow:visible;padding-bottom:6px}
+}
+@media(min-width:1700px){
+  .app{max-width:1800px}
+  .content{grid-template-columns:minmax(0,1fr) 700px}
+  .side{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:2300px){.app{zoom:1.2;--z:1.2}}
+@media(min-width:3000px){.app{zoom:1.6;--z:1.6}}
+@media(min-width:3800px){.app{zoom:2;--z:2}}
+@media(min-width:5000px){.app{zoom:2.6;--z:2.6}}
 @media print{.app{zoom:1!important}}
 
-/* Widgets in a responsive row on all devices */
-.content{grid-template-columns:minmax(0,1fr)!important}
-.side{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))!important;align-items:start;gap:14px}
-.side>.side-card{min-width:0}
-
-/* Desktop side gutters and full-width widget distribution */
-@media(min-width:1025px){
-  .app{max-width:none!important;padding-left:clamp(24px,4vw,96px)!important;padding-right:clamp(24px,4vw,96px)!important}
-  .side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important;align-items:stretch;width:100%}
-}
 </style>
 </head>
 <body>
@@ -2991,7 +2993,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
     clearInterval(refreshTimer);
     if (settings.refreshMin > 0) {
-      refreshTimer = setInterval(() => loadSchedule(true), settings.refreshMin * 60 * 1000);
+      refreshTimer = setInterval(() => { if (!document.hidden) loadSchedule(true); }, settings.refreshMin * 60 * 1000 + Math.floor(Math.random() * 20000));
     }
   }
 
@@ -3105,6 +3107,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   let _schedInFlight = null;
   let _lastSchedFetchAt = 0;
   let _schedBackoffUntil = 0;
+  let _schedFails = 0;
   const MIN_SCHED_INTERVAL_MS = 25000; // Anti-IP-ban cooldown (25s between requests)
 
   async function loadSchedule(silent = false) {
@@ -3139,7 +3142,8 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         clearTimeout(tid);
 
         if (res.status === 429 || res.status === 503) {
-          _schedBackoffUntil = Date.now() + 90000;
+          const ra = Number(res.headers.get("Retry-After")) || 0;
+          _schedBackoffUntil = Date.now() + Math.max(90000, ra * 1000);
           throw new Error("Источник ограничил частоту запросов (защита IP)");
         }
         if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
@@ -3150,7 +3154,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
         schedule = data;
         lastUpdated = new Date();
-        _schedBackoffUntil = 0;
+        _schedBackoffUntil = 0; _schedFails = 0;
         store.set("is2125-cache-" + settings.group, { html, ts: lastUpdated.toISOString() });
         $("sourceState").textContent = res.headers.get("X-Schedule-Cache") || "активен";
         $("sideCache").textContent = "свежий";
@@ -3164,6 +3168,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
         renderAll();
         if (!silent) toast("Расписание обновлено");
       } catch (e) {
+        if (Date.now() >= _schedBackoffUntil) _schedBackoffUntil = Date.now() + Math.min(30 * 60 * 1000, 15000 * 2 ** Math.min(++_schedFails, 7));
         const hasCache = schedule.length > 0 || loadFromCache();
         $("sourceState").textContent = hasCache ? "офлайн-кэш" : "ошибка";
         setStatus(hasCache ? "Показан офлайн-кэш" : "Нет связи с источником", true, hasCache ? "Офлайн" : "Ошибка");
@@ -3209,8 +3214,17 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     return false;
   }
 
+  const TEACH_TTL = 6 * 3600 * 1000, TEACH_TS_KEY = "is2125-teachers-cache-ts-v1";
+  let teachersBusy = false, teachersLastTry = 0;
   async function loadTeachers(silent = false) {
     teachersLoaded = true;
+    const nowT = Date.now();
+    if (silent === true && teachers.length && nowT - store.get(TEACH_TS_KEY, 0) < TEACH_TTL) return;
+    if (teachersBusy || nowT - teachersLastTry < 60000) {
+      if (silent !== true) toast("Список уже обновляется — повторите через минуту");
+      return;
+    }
+    teachersBusy = true; teachersLastTry = nowT;
     if (!teachers.length) $("teacherListStatus").textContent = "Загружаем преподавателей…";
     try {
       const res = await fetch("https://schedule-teachers-test.volshebnikeldar3.workers.dev/teachers", {cache:"no-store"});
@@ -3219,10 +3233,13 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       if (!data.ok || !Array.isArray(data.teachers) || !data.teachers.length) throw new Error("Источник не вернул список преподавателей");
       teachers = data.teachers;
       store.set("is2125-teachers-cache-v1", teachers);
+      store.set(TEACH_TS_KEY, Date.now());
       renderTeacherList();
     } catch (e) {
       if (!teachers.length) $("teacherListStatus").textContent = e.message;
       if (!silent) toast("Не удалось загрузить список преподавателей");
+    } finally {
+      teachersBusy = false;
     }
   }
 
@@ -3238,6 +3255,8 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
       </section>`).join("");
   }
 
+  const teacherHtmlCache = new Map();
+  let teacherAbort = null;
   async function openTeacher(name) {
     selectedTeacher = name;
     renderTeacherList();
@@ -3245,10 +3264,16 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
     $("teacherSchedule").innerHTML = `<div class="empty">Загружаем расписание ${esc(name)}…</div>`;
     try {
       const url = "https://schedule-teachers-test.volshebnikeldar3.workers.dev/?teacher=" + encodeURIComponent(name);
-      const res = await fetch(url, {cache:"no-store"});
-      if (!res.ok) throw new Error("Ошибка Worker: " + res.status);
-      const html = await res.text();
-      const data = parseHtml(html);
+      let hit = teacherHtmlCache.get(name);
+      if (!hit || Date.now() - hit.ts > 30 * 60 * 1000) {
+        if (teacherAbort) teacherAbort.abort();
+        teacherAbort = new AbortController();
+        const res = await fetch(url, {cache:"no-store", signal: teacherAbort.signal});
+        if (!res.ok) throw new Error(res.status === 429 ? "Слишком много запросов, попробуйте через минуту" : "Ошибка Worker: " + res.status);
+        hit = { ts: Date.now(), text: await res.text() };
+        teacherHtmlCache.set(name, hit);
+      }
+      const data = parseHtml(hit.text);
       if (requestId !== teacherRequestId) return;
       renderTeacherSchedule(data, name);
     } catch (e) {
@@ -4230,8 +4255,16 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
   updateHeroHeader();
   renderBells();
   renderHomework();
-  loadFromCache();
-  loadSchedule(false);
+  const _hadCache = loadFromCache();
+  if (_hadCache && Date.now() - lastUpdated.getTime() < 5 * 60 * 1000) {
+    $("sourceState").textContent = "кэш";
+    setStatus("Расписание актуально", false, "Кэш");
+  } else loadSchedule(false);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden || !(settings.refreshMin > 0)) return;
+    const age = lastUpdated ? Date.now() - lastUpdated.getTime() : Infinity;
+    if (age > settings.refreshMin * 60 * 1000) loadSchedule(true);
+  });
   loadTeachersFromCache();
   const _tSec = $("teachersSection");
   if (_tSec && "IntersectionObserver" in window) {
