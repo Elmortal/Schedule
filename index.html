@@ -1668,6 +1668,16 @@ body.low-power .pill{
   .card,.stat,.pair,.modal{box-shadow:none!important}
 }
 
+
+/* Potato Skin Upgrader (CS-style, lightweight) */
+.skin-upg-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.skin-bar-wrap{position:relative;height:22px;border-radius:999px;background:var(--surface);border:1px solid var(--line);overflow:hidden;margin:8px 0}
+.skin-bar-win{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(52,211,153,.45),rgba(16,185,129,.7));transition:width .2s ease}
+.skin-bar-needle{position:absolute;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 8px #fff;left:0%;transform:translateX(-50%)}
+.skin-inv{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:132px;overflow-y:auto}
+.skin-chip{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:5px 8px;font-size:11.5px;display:inline-flex;align-items:center;gap:5px}
+.skin-chip.equipped{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--surface))}
+
 </style>
 </head>
 <body>
@@ -2242,6 +2252,39 @@ body.low-power .pill{
                 <button type="button" class="shop-btn" data-upg="stove" id="upgStoveBtn"><b>🔥 Турбо-плита (Ур. 0)</b><small>320 ₽ · +40% скорость готовки</small></button>
                 <button type="button" class="shop-btn" data-upg="magnet" id="upgMagnetBtn"><b>💎 Магнит золота (Ур. 0)</b><small>450 ₽ · выше шанс и награда</small></button>
               </div>
+            </div>
+
+            <div class="potato-box">
+              <h4>
+                <span>🎨 Upgrader скинов картошки</span>
+                <span class="date-small" id="skinEquippedBadge">Надет: 🥔 Классическая</span>
+              </h4>
+              <div class="date-small">Покупай базовые скины и апгрейди их в редкие с шансом! Надетый скин меняет вид картошки на грядках и даёт бонус к цене блюд.</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                <button type="button" class="btn sm" id="skinBuyBaseBtn">🥔 Купить скин (50 ₽)</button>
+                <button type="button" class="btn sm" id="skinBuyUncommonBtn">🍠 Купить скин (100 ₽)</button>
+              </div>
+              <div class="skin-upg-row">
+                <div>
+                  <div class="date-small" style="margin-bottom:3px">Твой скин (ставка)</div>
+                  <select class="select" id="skinFromSelect" style="padding:6px 8px;font-size:12px"></select>
+                </div>
+                <div>
+                  <div class="date-small" style="margin-bottom:3px">Цель апгрейда</div>
+                  <select class="select" id="skinToSelect" style="padding:6px 8px;font-size:12px"></select>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
+                <span id="skinChanceText">Шанс успеха: —</span>
+                <span id="skinStatusText" style="color:var(--muted)">Выбери скины</span>
+              </div>
+              <div class="skin-bar-wrap">
+                <div class="skin-bar-win" id="skinBarWin" style="width:0%"></div>
+                <div class="skin-bar-needle" id="skinBarNeedle" style="left:0%"></div>
+              </div>
+              <button type="button" class="btn primary sm" id="skinUpgradeBtn" style="width:100%" disabled>🚀 Апгрейд скина!</button>
+              <div class="date-small" style="margin-top:9px">🎒 Инвентарь скинов (нажми чтобы надеть или продать):</div>
+              <div class="skin-inv" id="skinInvList"></div>
             </div>
 
             <div class="potato-box">
@@ -5413,6 +5456,190 @@ body.low-power .pill{
     const STORAGE_KEY = "is2125-potato-sim-permanent";
     const LEGACY_KEYS = ["is2125-potato-sim-v3", "is2125-potato-sim-v2", "is2125-potato-sim-v1"];
     const MAX_PLOTS = 12;
+
+    const POTATO_SKINS = [
+      { id: "classic", ico: "🥔", name: "Классическая",  rarity: "Обычная",     color: "#94a3b8", price: 50,    bonus: 0.00 },
+      { id: "rustic",  ico: "🍠", name: "Деревенская",   rarity: "Необычная",   color: "#38bdf8", price: 100,   bonus: 0.05 },
+      { id: "cyber",   ico: "🤖", name: "Кибер-клубень", rarity: "Редкая",      color: "#818cf8", price: 220,   bonus: 0.10 },
+      { id: "neon",    ico: "🟣", name: "Неоновая",      rarity: "Эпическая",   color: "#c084fc", price: 480,   bonus: 0.18 },
+      { id: "lava",    ico: "🔥", name: "Лавовая",       rarity: "Легендарная", color: "#fb923c", price: 1000,  bonus: 0.28 },
+      { id: "gold",    ico: "✨", name: "Золотой слиток",rarity: "Мифическая",  color: "#fbbf24", price: 2200,  bonus: 0.40 },
+      { id: "diamond", ico: "💎", name: "Алмазная",      rarity: "Тайная",      color: "#22d3ee", price: 5000,  bonus: 0.55 },
+      { id: "cosmic",  ico: "🌌", name: "Космическая",   rarity: "Аркана",      color: "#f472b6", price: 12000, bonus: 0.75 }
+    ];
+    let _skinRolling = false;
+
+    function getSkinById(id) {
+      return POTATO_SKINS.find(s => s.id === id) || POTATO_SKINS[0];
+    }
+
+    function calcSkinChance(fromId, toId) {
+      const f = getSkinById(fromId);
+      const t = getSkinById(toId);
+      if (!f || !t || t.price <= f.price) return 0;
+      return Math.min(85, Math.max(5, Math.round((f.price / t.price) * 90)));
+    }
+
+    function renderSkinUpgrader() {
+      const eq = getSkinById(st.equippedSkin);
+      if ($("skinEquippedBadge")) {
+        $("skinEquippedBadge").textContent = `Надет: ${eq.ico} ${eq.name} (+${Math.round(eq.bonus * 100)}%)`;
+      }
+      if ($("skinBuyBaseBtn")) $("skinBuyBaseBtn").disabled = st.money < 50;
+      if ($("skinBuyUncommonBtn")) $("skinBuyUncommonBtn").disabled = st.money < 100;
+
+      const inv = st.skinsInv || {};
+      const ownedIds = POTATO_SKINS.filter(s => (inv[s.id] || 0) > 0).map(s => s.id);
+
+      const fromSel = $("skinFromSelect");
+      const toSel = $("skinToSelect");
+      if (!fromSel || !toSel) return;
+
+      const prevFrom = fromSel.value;
+      const prevTo = toSel.value;
+
+      fromSel.innerHTML = ownedIds.length
+        ? ownedIds.map(id => {
+            const s = getSkinById(id);
+            return `<option value="${s.id}">${s.ico} ${s.name} (${s.price} ₽) ×${inv[id]}</option>`;
+          }).join("")
+        : '<option value="">Нет скинов</option>';
+      if (ownedIds.includes(prevFrom)) fromSel.value = prevFrom;
+
+      const curFrom = fromSel.value ? getSkinById(fromSel.value) : null;
+      const targets = curFrom ? POTATO_SKINS.filter(s => s.price > curFrom.price) : [];
+
+      toSel.innerHTML = targets.length
+        ? targets.map(s => `<option value="${s.id}">${s.ico} ${s.name} (${s.price} ₽)</option>`).join("")
+        : '<option value="">Макс. скин</option>';
+      if (targets.some(t => t.id === prevTo)) toSel.value = prevTo;
+
+      const chance = (curFrom && toSel.value) ? calcSkinChance(curFrom.id, toSel.value) : 0;
+      if ($("skinChanceText")) $("skinChanceText").textContent = chance ? `Шанс успеха: ${chance}%` : "Шанс успеха: —";
+      if ($("skinBarWin")) $("skinBarWin").style.width = `${chance}%`;
+      if ($("skinUpgradeBtn")) $("skinUpgradeBtn").disabled = _skinRolling || chance <= 0;
+
+      const invEl = $("skinInvList");
+      if (invEl) {
+        if (!ownedIds.length) {
+          invEl.innerHTML = '<span class="date-small">Инвентарь пуст — купи базовый скин выше!</span>';
+        } else {
+          invEl.innerHTML = ownedIds.map(id => {
+            const s = getSkinById(id);
+            const cnt = inv[id];
+            const isEq = st.equippedSkin === id;
+            const sellPrice = Math.round(s.price * 0.85);
+            return `
+              <div class="skin-chip ${isEq ? "equipped" : ""}" style="border-color:${isEq ? "var(--mint)" : s.color}">
+                <span>${s.ico} <b style="color:${s.color}">${esc(s.name)}</b> ×${cnt}</span>
+                <button type="button" class="btn sm" data-skin-eq="${s.id}" style="padding:2px 6px;font-size:10px">${isEq ? "✓" : "Надеть"}</button>
+                <button type="button" class="btn sm" data-skin-sell="${s.id}" style="padding:2px 6px;font-size:10px" title="Продать за ${sellPrice} ₽">💰${sellPrice}</button>
+              </div>`;
+          }).join("");
+        }
+      }
+    }
+
+    if ($("skinFromSelect")) $("skinFromSelect").onchange = renderSkinUpgrader;
+    if ($("skinToSelect")) $("skinToSelect").onchange = renderSkinUpgrader;
+
+    if ($("skinBuyBaseBtn")) $("skinBuyBaseBtn").onclick = () => {
+      if (st.money < 50) { toast("Недостаточно средств"); return; }
+      st.money -= 50;
+      st.skinsInv.classic = (st.skinsInv.classic || 0) + 1;
+      beep(620, 0.06); save(); renderPotato();
+    };
+    if ($("skinBuyUncommonBtn")) $("skinBuyUncommonBtn").onclick = () => {
+      if (st.money < 100) { toast("Недостаточно средств"); return; }
+      st.money -= 100;
+      st.skinsInv.rustic = (st.skinsInv.rustic || 0) + 1;
+      beep(660, 0.06); save(); renderPotato();
+    };
+
+    if ($("skinInvList")) {
+      $("skinInvList").addEventListener("click", e => {
+        const eqBtn = e.target.closest("[data-skin-eq]");
+        if (eqBtn) {
+          const id = eqBtn.dataset.skinEq;
+          if ((st.skinsInv?.[id] || 0) > 0) {
+            st.equippedSkin = id;
+            beep(740, 0.07); save(); renderPotato();
+            toast(`Надет скин: ${getSkinById(id).name}`);
+          }
+          return;
+        }
+        const sellBtn = e.target.closest("[data-skin-sell]");
+        if (sellBtn) {
+          const id = sellBtn.dataset.skinSell;
+          if ((st.skinsInv?.[id] || 0) <= 0) return;
+          const s = getSkinById(id);
+          const earned = Math.round(s.price * 0.85);
+          st.skinsInv[id]--;
+          if (st.skinsInv[id] <= 0) {
+            delete st.skinsInv[id];
+            if (st.equippedSkin === id) st.equippedSkin = Object.keys(st.skinsInv)[0] || "classic";
+          }
+          st.money += earned;
+          addLog(`Продан скин ${s.ico} «${s.name}» за +${earned} ₽.`);
+          beep(820, 0.08); save(); renderPotato(); toast(`+${earned} ₽`);
+        }
+      });
+    }
+
+    if ($("skinUpgradeBtn")) {
+      $("skinUpgradeBtn").onclick = () => {
+        if (_skinRolling) return;
+        const fromId = $("skinFromSelect")?.value;
+        const toId = $("skinToSelect")?.value;
+        if (!fromId || !toId || (st.skinsInv?.[fromId] || 0) <= 0) return;
+        const chance = calcSkinChance(fromId, toId);
+        if (chance <= 0) return;
+
+        _skinRolling = true;
+        $("skinUpgradeBtn").disabled = true;
+        $("skinStatusText").textContent = "Крутим…";
+
+        const roll = Math.random() * 100;
+        const won = roll < chance;
+        const needle = $("skinBarNeedle");
+        const dur = document.body.classList.contains("low-power") ? 450 : 850;
+        if (needle) {
+          needle.style.transition = "none";
+          needle.style.left = "0%";
+          void needle.offsetWidth;
+          needle.style.transition = `left ${dur}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
+          needle.style.left = `${Math.min(99, Math.max(1, roll)).toFixed(1)}%`;
+        }
+
+        setTimeout(() => {
+          _skinRolling = false;
+          const fromSkin = getSkinById(fromId);
+          const toSkin = getSkinById(toId);
+          st.skinsInv[fromId]--;
+          if (st.skinsInv[fromId] <= 0) {
+            delete st.skinsInv[fromId];
+            if (st.equippedSkin === fromId) st.equippedSkin = won ? toId : (Object.keys(st.skinsInv)[0] || "classic");
+          }
+          if (won) {
+            st.skinsInv[toId] = (st.skinsInv[toId] || 0) + 1;
+            st.equippedSkin = toId;
+            gainXp(35);
+            $("skinStatusText").textContent = `🎉 Успех! ${toSkin.ico} ${toSkin.name}`;
+            addLog(`🎨 АПГРЕЙД УСПЕШЕН! ${fromSkin.ico} → ${toSkin.ico} «${toSkin.name}»!`);
+            beep(1040, 0.16);
+            toast(`Успешный апгрейд: ${toSkin.ico} ${toSkin.name}!`);
+          } else {
+            $("skinStatusText").textContent = "💥 Не повезло — скин сгорел";
+            addLog(`💥 Апгрейд ${fromSkin.ico} → ${toSkin.ico} не удался.`);
+            beep(220, 0.16);
+            toast("Не повезло — попробуй ещё!");
+          }
+          save();
+          renderPotato();
+        }, dur + 40);
+      };
+    }
+
     const GOLDEN_DROP_CHANCE = 0.015;
     const VARIETIES = {
       nevsky:      { name: "Невский",      growRate: 1.0,  yieldMin: 3, yieldMax: 4, priceMult: 1.0 },
@@ -5469,6 +5696,8 @@ body.low-power .pill{
         spentSkillPts: 0,
         skills: { grow: 0, yield: 0, chef: 0 },
         upgraders: { autoharvest: 0, soil: 0, stove: 0, magnet: 0 },
+        skinsInv: { classic: 1 },
+        equippedSkin: "classic",
         compost: 0,
         compostReady: 0,
         butter: 2,
@@ -5521,6 +5750,8 @@ body.low-power .pill{
     }
     let st = loadMigratedPotatoState();
     if (!st.upgraders) st.upgraders = { autoharvest: 0, soil: 0, stove: 0, magnet: 0 };
+    if (!st.skinsInv || typeof st.skinsInv !== "object") st.skinsInv = { classic: 1 };
+    if (!st.equippedSkin) st.equippedSkin = "classic";
     if (!Array.isArray(st.plots) || st.plots.length < 6) st.plots = Array.from({ length: 6 }, defaultPlot);
     if (st.plots.length > MAX_PLOTS) st.plots = st.plots.slice(0, MAX_PLOTS);
     if (!Array.isArray(st.orders) || !st.orders.length) st.orders = genOrders(st.day || 1);
@@ -5547,7 +5778,7 @@ body.low-power .pill{
     function plotVisual(p) {
       if (p.stage === "empty") return { ico: "🟫", label: "Целина" };
       if (p.stage === "dug") return { ico: "🕳️", label: "Лунка готова" };
-      if (p.stage === "ready") return { ico: "🥔", label: "Пора копать!" };
+      if (p.stage === "ready") return { ico: (POTATO_SKINS.find(s => s.id === st.equippedSkin)?.ico || "🥔"), label: "Пора копать!" };
       if (p.beetle) return { ico: "🪲", label: "Колорадский жук!" };
       if (p.progress < 30) return { ico: "🌱", label: "Всходы" };
       if (p.progress < 65) return { ico: "🌿", label: "Ботва растёт" };
@@ -5773,6 +6004,7 @@ body.low-power .pill{
       renderOrders();
       renderSkills();
       renderUpgraders();
+      renderSkinUpgrader();
       renderKitchen();
       $("potatoLog").innerHTML = st.log.map(l => `<div>• ${esc(l)}</div>`).join("");
       const pNick = ($("chatNameInput")?.value || $("durakName")?.value || "Фермер").trim() || "Фермер";
@@ -5881,7 +6113,8 @@ body.low-power .pill{
             const vMult = VARIETIES[k.variety]?.priceMult || 1;
             const chefMult = 1 + Number(st.skills?.chef || 0) * 0.15;
             const marketMult = WEATHERS[st.weatherIdx]?.market || 1;
-            const batchPrice = Math.round(portions * (34 + stars * 14) * vMult * dm.mult * chefMult * marketMult);
+            const skinBonus = 1 + (POTATO_SKINS.find(s => s.id === st.equippedSkin)?.bonus || 0);
+            const batchPrice = Math.round(portions * (34 + stars * 14) * vMult * dm.mult * chefMult * marketMult * skinBonus);
 
             st.puree += portions;
             st.pureeValue += batchPrice;
