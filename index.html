@@ -1630,6 +1630,12 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 .content{grid-template-columns:minmax(0,1fr)!important}
 .side{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))!important;align-items:start;gap:14px}
 .side>.side-card{min-width:0}
+
+/* Desktop side gutters and full-width widget distribution */
+@media(min-width:1025px){
+  .app{max-width:none!important;padding-left:clamp(24px,4vw,96px)!important;padding-right:clamp(24px,4vw,96px)!important}
+  .side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important;align-items:stretch;width:100%}
+}
 </style>
 </head>
 <body>
