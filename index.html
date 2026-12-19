@@ -1637,8 +1637,10 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 
 /* Ultra-Low-Power & Old Phone Performance Mode */
 body.low-power::before{
-  background:var(--bg)!important;
   will-change:auto!important;
+}
+body.low-power:not(.custom-wallpaper)::before{
+  background:var(--bg)!important;
 }
 body.low-power .card,
 body.low-power .stat,
