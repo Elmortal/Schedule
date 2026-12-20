@@ -2053,6 +2053,98 @@ input, textarea, select, [contenteditable], [contenteditable="true"] {
 .adm-lb-list{display:flex;flex-direction:column;gap:5px;max-height:190px;overflow-y:auto;margin-top:8px}
 .adm-lb-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:12px}
 
+/* ===== RESPONSIVE HARDENING: nothing overflows on any viewport ===== */
+
+/* A. auto-fill grids with px minimums → min(Xpx,100%) so they never exceed the container */
+.week-kanban{grid-template-columns:repeat(auto-fill,minmax(min(265px,100%),1fr))}
+.analytics-grid{grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
+.achv-grid{grid-template-columns:repeat(auto-fill,minmax(min(155px,100%),1fr))}
+.adm-quick{grid-template-columns:repeat(auto-fill,minmax(min(128px,100%),1fr))}
+.adm-stat-grid{grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr))}
+.potato-hud{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
+
+/* B. fr tracks → minmax(0,…): tracks may shrink below content min-size */
+.hero{grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr)}
+.status-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.games-meta{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+.potato-grid-layout{grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr)}
+.gpa-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
+.skin-upg-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.rate-conv{grid-template-columns:minmax(0,1fr) 92px}
+.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.soda-flavors{grid-template-columns:repeat(2,minmax(0,1fr))}
+.theme-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.weather-meta,.weather-days{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hw-form{grid-template-columns:minmax(0,1fr) 160px 135px auto}
+.bar-row{grid-template-columns:minmax(0,110px) minmax(0,1fr) 38px}
+.potato-plots{grid-template-columns:repeat(3,minmax(0,1fr))}
+.potato-shop{grid-template-columns:repeat(2,minmax(0,1fr))}
+.snake-hud,.soda-hud{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* C. form controls may shrink inside flex/grid (select intrinsic width = widest option) */
+.input,.select,.textarea{min-width:0}
+.skin-upg-row>div{min-width:0}
+.hw-form>*{min-width:0}
+.rate-conv>*{min-width:0}
+.hw-form .btn{flex-shrink:0}
+.adm-login-row .btn{flex-shrink:0}
+.tool-grid .btn{min-width:0;white-space:normal}
+
+/* D. rows that must wrap instead of overflowing */
+.setting-row{flex-wrap:wrap}
+.setting-row .input,.setting-row .select{min-width:0}
+.adm-head-row{flex-wrap:wrap}
+.adm-head-row h4{min-width:0}
+.day-head-right{flex-wrap:wrap}
+.pomo-modes,.pomo-controls{flex-wrap:wrap}
+.modal-head{flex-wrap:wrap}
+.modal-head h3{min-width:0}
+.lb-box h4{flex-wrap:wrap}
+.lb-box h4>span:first-child{min-width:0}
+.soda-box h4{flex-wrap:wrap}
+.potato-plot-top{flex-wrap:wrap;gap:2px 6px}
+.count{display:inline-block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.stat>div{min-width:0}
+.stat span{overflow-wrap:anywhere}
+.m-nav-btn span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-note code{overflow-wrap:anywhere}
+
+/* E. leaderboards: long nick → ellipsis, score/delete never shrink */
+.lb-row>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-row>b{flex-shrink:0}
+.adm-lb-row>.btn{flex-shrink:0}
+
+/* F. inline-styled widgets */
+#sfcQtyBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+input[style*="width"],select[style*="width"]{max-width:100%}
+img,video,canvas{max-width:100%}
+
+/* G. re-declare responsive collapses after the plain overrides above */
+@media(max-width:1024px){
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .content{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:960px){
+  .status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1025px){
+  .hero{grid-template-columns:minmax(0,1.42fr) minmax(0,.88fr)}
+}
+@media(max-width:920px){.potato-grid-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.snake-wrap,.soda-layout,.chat-shell{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.games-meta{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hw-form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.side,.hw-form,.teacher-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .potato-plots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .potato-shop{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:430px){
+  .theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sfcSkillGrid,#potUpgraderGrid{grid-template-columns:1fr!important}
+}
+@media(max-width:400px){.pair{grid-template-columns:minmax(0,1fr) auto}}
+
 </style>
 </head>
 <body>
@@ -2611,7 +2703,7 @@ input, textarea, select, [contenteditable], [contenteditable="true"] {
                 <span id="sfcRentInfo"></span>
                 <span id="sfcQuickSummary"></span>
               </div>
-              <div id="potOrdersList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px"></div>
+              <div id="potOrdersList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px"></div>
             </div>
           </div>
 
@@ -2651,7 +2743,7 @@ input, textarea, select, [contenteditable], [contenteditable="true"] {
                 </span>
               </h4>
               <div class="date-small">Очки навыков тратятся на любой из пяти навыков: жми +1, +5 или «все» — можно свободно перераспределять</div>
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px" id="sfcSkillGrid">
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px" id="sfcSkillGrid">
                 <div class="shop-btn" style="cursor:default">
                   <b>⚡ Скорость роста</b><small id="skGrowDesc">Ур. 0 · +10% рост</small>
                   <span style="display:flex;gap:4px;margin-top:5px">
@@ -2697,7 +2789,7 @@ input, textarea, select, [contenteditable], [contenteditable="true"] {
 
             <div class="potato-box">
               <h4><span>🚀 Upgrader (Апгрейдер ресторана)</span><span class="date-small">Постоянные улучшения</span></h4>
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px" id="potUpgraderGrid">
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px" id="potUpgraderGrid">
                 <button type="button" class="shop-btn" data-upg="autoharvest" id="upgAutoHarvestBtn"><b>🚜 Автосборщик (Ур. 0)</b><small>400 ₽ · сам собирает и сажает</small></button>
                 <button type="button" class="shop-btn" data-upg="soil" id="upgSoilBtn"><b>🧪 Супер-почва (Ур. 0)</b><small>280 ₽ · +20% рост и шанс золота</small></button>
                 <button type="button" class="shop-btn" data-upg="stove" id="upgStoveBtn"><b>🔥 Турбо-плита (Ур. 0)</b><small>320 ₽ · +40% скорость готовки</small></button>
@@ -3130,7 +3222,7 @@ input, textarea, select, [contenteditable], [contenteditable="true"] {
 
     <div style="margin-bottom:14px">
       <div class="tiny-label" style="margin-bottom:8px">Посещаемость</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px" id="pmAttBtns">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px" id="pmAttBtns">
         <button class="btn sm" data-att="present">✓ Был</button>
         <button class="btn sm" data-att="absent">✕ Пропуск</button>
         <button class="btn sm" data-att="online">💻 Онлайн</button>
@@ -3601,9 +3693,9 @@ input, textarea, select, [contenteditable], [contenteditable="true"] {
       <textarea class="textarea" id="randListInput" rows="4" placeholder="Введи имена или варианты (каждый с новой строки)…"></textarea>
     </div>
     <div id="randPanel-num" class="hidden">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <div><div class="tiny-label" style="margin-bottom:4px">От</div><input type="number" class="input" id="randMin" value="1"></div>
-        <div><div class="tiny-label" style="margin-bottom:4px">До</div><input type="number" class="input" id="randMax" value="30"></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+        <div style="min-width:0"><div class="tiny-label" style="margin-bottom:4px">От</div><input type="number" class="input" id="randMin" value="1"></div>
+        <div style="min-width:0"><div class="tiny-label" style="margin-bottom:4px">До</div><input type="number" class="input" id="randMax" value="30"></div>
       </div>
     </div>
     <div id="randPanel-coin" class="hidden">
