@@ -98,7 +98,26 @@ export default {
         "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
       };
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-      if (request.method === "POST") {
+      if (request.method === "DELETE") {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const targetName = String(body.name || "").trim().toLowerCase();
+      const targetGame = String(body.game || "all").trim().toLowerCase();
+      if (!targetName) {
+        return Response.json({ ok: false, error: "Укажи ник для удаления" }, { status: 400, headers: cors });
+      }
+      const gamesToClean = targetGame === "all" ? Object.keys(base) : (Object.prototype.hasOwnProperty.call(base, targetGame) ? [targetGame] : []);
+      let removedCount = 0;
+      for (const g of gamesToClean) {
+        const before = boards[g].length;
+        boards[g] = boards[g].filter(x => String(x.name || "").trim().toLowerCase() !== targetName);
+        removedCount += (before - boards[g].length);
+      }
+      await this.ctx.storage.put("global_lb_v1", boards);
+      return Response.json({ ok: true, removedCount, boards }, { status: 200, headers: cors });
+    }
+
+    if (request.method === "POST") {
         const adminKey = String(env.ADMIN_KEY || "").trim();
         if (!adminKey) {
           return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере" }, { status: 503, headers: cors });
@@ -277,15 +296,6 @@ export class DurakRoom extends DurableObject {
     };
   }
 
-  isPlaceholderNick(name) {
-    const n = String(name || "").trim().toLowerCase();
-    if (n.length < 2) return true;
-    return [
-      "игрок", "фермер", "студент", "гость", "аноним",
-      "player", "user", "guest", "anon", "anonymous"
-    ].includes(n);
-  }
-
   async handleGlobalLeaderboardFetch(request) {
     const cors = {
       "Access-Control-Allow-Origin": "*",
@@ -301,63 +311,27 @@ export class DurakRoom extends DurableObject {
       soda: Array.isArray(saved.soda) ? saved.soda : []
     };
 
-    // Clean out placeholder / forbidden nicknames so only real users remain
-    let cleaned = false;
-    for (const g of Object.keys(base)) {
-      const before = boards[g].length;
-      boards[g] = boards[g].filter(x => !this.isPlaceholderNick(x?.name) && !isForbiddenNick(x?.name));
-      if (boards[g].length !== before) cleaned = true;
-    }
-    if (cleaned) {
-      await this.ctx.storage.put("global_lb_v1", boards);
-    }
-
-    if (request.method === "DELETE") {
-      let body = {};
-      try { body = await request.json(); } catch {}
-      const targetName = String(body.name || "").trim().toLowerCase();
-      const targetGame = String(body.game || "all").trim().toLowerCase();
-      if (!targetName) {
-        return Response.json({ ok: false, error: "Укажи ник для удаления" }, { status: 400, headers: cors });
-      }
-      const gamesToClean = targetGame === "all"
-        ? Object.keys(base)
-        : (Object.prototype.hasOwnProperty.call(base, targetGame) ? [targetGame] : []);
-      let removedCount = 0;
-      for (const g of gamesToClean) {
-        const before = boards[g].length;
-        boards[g] = boards[g].filter(x => String(x.name || "").trim().toLowerCase() !== targetName);
-        removedCount += (before - boards[g].length);
-      }
-      await this.ctx.storage.put("global_lb_v1", boards);
-      return Response.json({ ok: true, removedCount, boards }, { status: 200, headers: cors });
-    }
-
     if (request.method === "POST") {
       let body = {};
       try { body = await request.json(); } catch {}
       const game = String(body.game || "");
       const score = Number(body.score || 0);
-      const rawName = String(body.name || "").trim().slice(0, 18);
-
+      const rawName = String(body.name || "Игрок").trim().slice(0, 18) || "Игрок";
       if (!Object.prototype.hasOwnProperty.call(base, game) || !Number.isFinite(score) || score <= 0) {
         return Response.json({ ok: false, error: "Invalid payload" }, { status: 400, headers: cors });
       }
-      if (this.isPlaceholderNick(rawName) || isForbiddenNick(rawName)) {
-        return Response.json({ ok: false, error: "Нужен реальный ник" }, { status: 400, headers: cors });
-      }
-
+      const cleanName = isForbiddenNick(rawName) ? "Игрок" : rawName;
       const label = String(body.label || `${score}`).slice(0, 32);
       const meta = String(body.meta || "").slice(0, 32);
       const now = Date.now();
 
-      const idx = boards[game].findIndex(x => String(x.name || "").toLowerCase() === rawName.toLowerCase());
+      const idx = boards[game].findIndex(x => String(x.name || "").toLowerCase() === cleanName.toLowerCase());
       if (idx >= 0) {
         if (score >= Number(boards[game][idx].score || 0)) {
-          boards[game][idx] = { name: rawName, score, label, meta, ts: now };
+          boards[game][idx] = { name: cleanName, score, label, meta, ts: now };
         }
       } else {
-        boards[game].push({ name: rawName, score, label, meta, ts: now });
+        boards[game].push({ name: cleanName, score, label, meta, ts: now });
       }
       boards[game].sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || Number(b.ts || 0) - Number(a.ts || 0));
       boards[game] = boards[game].slice(0, 15);
