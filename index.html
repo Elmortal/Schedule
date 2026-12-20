@@ -1984,7 +1984,7 @@ button,a,.tab,.daytab,.pill,.m-nav-btn,.act-btn,.game-pick,.chat-ch-btn,.teacher
 }
 
 
-#gamePanel-soda button,#gamePanel-soda .soda-actions .btn,#gamePanel-soda .soda-flav{
+#gamePanel-potato .soda-actions .btn,#gamePanel-potato .soda-flav,#gamePanel-potato .soda-canvas-box canvas{
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
 
@@ -2040,15 +2040,13 @@ body.low-power .pill{
 .skin-chip.equipped{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--surface))}
 
 
-/* Prevent accidental text selection on all blocks and buttons */
-body, .card, .stat, .pair, .btn, .iconbtn, button, .tab, .daytab, .pill, .m-nav-btn,
-.game-pick, .potato-box, .snake-box, .soda-box, .lb-box, .adm-section, .side-card,
-.week-col, .chart-card, .teacher-panel, .teacher-day, .chat-side-box, .topbar, .hero-main, .clock-card {
+/* Prevent accidental text selection on all blocks and buttons — везде, кроме полей ввода */
+body, body *:not(input):not(textarea):not(select):not([contenteditable]):not([contenteditable="true"]) {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-input, textarea, select, [contenteditable="true"] {
+input, textarea, select, [contenteditable], [contenteditable="true"] {
   user-select: text;
   -webkit-user-select: text;
 }
@@ -2503,8 +2501,8 @@ input, textarea, select, [contenteditable="true"] {
   <section id="gamesView" class="view-hidden">
     <div class="games-switcher" id="gamesSwitcher">
       <button type="button" class="game-pick active" data-game="potato">
-        <div class="game-pick-ico">🥔</div>
-        <div><b>Симулятор картошки</b><small>Грядка → варка → пюре</small></div>
+        <div class="game-pick-ico">🍔</div>
+        <div><b>Ресторан SFC</b><small>Ферма → кухня → бар</small></div>
       </button>
       <button type="button" class="game-pick" data-game="durak">
         <div class="game-pick-ico">🃏</div>
@@ -2513,10 +2511,6 @@ input, textarea, select, [contenteditable="true"] {
       <button type="button" class="game-pick" data-game="snake">
         <div class="game-pick-ico">🐍</div>
         <div><b>Змейка</b><small>Классическая аркада</small></div>
-      </button>
-      <button type="button" class="game-pick" data-game="soda">
-        <div class="game-pick-ico">🍺</div>
-        <div><b>Пенная газировка</b><small>Открой и налей б/а эль</small></div>
       </button>
     </div>
 
@@ -2550,8 +2544,9 @@ input, textarea, select, [contenteditable="true"] {
       <div class="card day-card">
         <div class="day-head">
           <div>
-            <h3>🥔 Симулятор картошки ULTRA</h3>
-            <p>Выращивай урожай, качай навыки, перерабатывай в чипсы, драники, пюре и запечённый картофель, торгуй на рынке и выполняй заказы</p>
+            <h3>🍔 Ресторан SFC</h3>
+            <p>Быстрое питание полного цикла: ферма, кухня и бар в одном ресторане — выращивай, жарь, разливай газировку и выполняй заказы</p>
+            <span class="date-small" id="sfcRankSubtitle"></span>
           </div>
           <div class="day-head-right">
             <span class="count" id="potatoWeatherBadge">☀️ Солнечно · День 1 · Ур. 1</span>
@@ -2561,11 +2556,14 @@ input, textarea, select, [contenteditable="true"] {
         </div>
 
         <div class="potato-hud">
-          <div class="potato-stat"><b id="potMoney">150 ₽</b><span>Бюджет</span></div>
-          <div class="potato-stat"><b id="potSeeds">6 шт.</b><span>Семенные клубни</span></div>
+          <div class="potato-stat"><b id="potMoney">75 ₽</b><span>Бюджет</span></div>
+          <div class="potato-stat"><b id="potSeeds">4 шт.</b><span>Семенные клубни</span></div>
           <div class="potato-stat"><b id="potHarvest">0 шт.</b><span>Свежая картошка</span></div>
           <div class="potato-stat"><b id="potPuree">0 порц.</b><span>Готовые блюда</span></div>
+          <div class="potato-stat"><b id="sfcDrinks">0 шт.</b><span>🍺 Напитки бара</span></div>
+          <div class="potato-stat"><b id="potBottles">2 шт.</b><span>🍾 Заготовки бара</span></div>
           <div class="potato-stat"><b id="potGolden">0 шт.</b><span>✨ Золотая картошка</span></div>
+          <div class="potato-stat"><b id="sfcRating">⭐ 3.0</b><span>⭐ Рейтинг SFC</span></div>
           <div class="potato-stat"><b id="potLevel">Ур. 1 (0 XP)</b><span>Уровень и опыт</span></div>
         </div>
 
@@ -2608,7 +2606,11 @@ input, textarea, select, [contenteditable="true"] {
                   <button type="button" class="btn sm" id="potSellRawBtn">📦 Продать сырую (-5 шт.)</button>
                 </div>
               </div>
-              <div class="date-small" style="margin-bottom:6px">📋 Заказы покупателей:</div>
+              <div class="date-small" style="margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span>📋 Заказы покупателей:</span>
+                <span id="sfcRentInfo"></span>
+                <span id="sfcQuickSummary"></span>
+              </div>
               <div id="potOrdersList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px"></div>
             </div>
           </div>
@@ -2640,22 +2642,67 @@ input, textarea, select, [contenteditable="true"] {
               </div>
             </div>
 
+
             <div class="potato-box">
-              <h4><span>⭐ Навыки фермера (очки навыков: <span id="potSkillPts">0</span>)</span></h4>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px">
-                <button type="button" class="shop-btn" id="skGrowBtn"><b>⚡ Скорость роста</b><small id="skGrowDesc">Ур. 0 · +10% рост</small></button>
-                <button type="button" class="shop-btn" id="skYieldBtn"><b>🧺 Урожайность</b><small id="skYieldDesc">Ур. 0 · +1 клубень</small></button>
-                <button type="button" class="shop-btn" id="skChefBtn"><b>👨‍🍳 Мастер кухни</b><small id="skChefDesc">Ур. 0 · +15% цена блюд</small></button>
+              <h4>
+                <span>⭐ Навыки ресторана (очки: <span id="potSkillPts">0</span>)</span>
+                <span class="date-small" id="skResetWrap" style="display:none">
+                  <button type="button" class="btn sm" id="potRespecBtn">♻️ Сбросить распределение</button>
+                </span>
+              </h4>
+              <div class="date-small">Очки навыков тратятся на любой из пяти навыков: жми +1, +5 или «все» — можно свободно перераспределять</div>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px" id="sfcSkillGrid">
+                <div class="shop-btn" style="cursor:default">
+                  <b>⚡ Скорость роста</b><small id="skGrowDesc">Ур. 0 · +10% рост</small>
+                  <span style="display:flex;gap:4px;margin-top:5px">
+                    <button type="button" class="btn sm" data-sk="grow" data-skamt="1" style="flex:1">+1</button>
+                    <button type="button" class="btn sm" data-sk="grow" data-skamt="5" style="flex:1">+5</button>
+                    <button type="button" class="btn sm" data-sk="grow" data-skamt="all" style="flex:1">ВСЕ</button>
+                  </span>
+                </div>
+                <div class="shop-btn" style="cursor:default">
+                  <b>🧺 Урожайность</b><small id="skYieldDesc">Ур. 0 · +1 клубень</small>
+                  <span style="display:flex;gap:4px;margin-top:5px">
+                    <button type="button" class="btn sm" data-sk="yield" data-skamt="1" style="flex:1">+1</button>
+                    <button type="button" class="btn sm" data-sk="yield" data-skamt="5" style="flex:1">+5</button>
+                    <button type="button" class="btn sm" data-sk="yield" data-skamt="all" style="flex:1">ВСЕ</button>
+                  </span>
+                </div>
+                <div class="shop-btn" style="cursor:default">
+                  <b>👨‍🍳 Мастер кухни</b><small id="skChefDesc">Ур. 0 · +12% цена блюд</small>
+                  <span style="display:flex;gap:4px;margin-top:5px">
+                    <button type="button" class="btn sm" data-sk="chef" data-skamt="1" style="flex:1">+1</button>
+                    <button type="button" class="btn sm" data-sk="chef" data-skamt="5" style="flex:1">+5</button>
+                    <button type="button" class="btn sm" data-sk="chef" data-skamt="all" style="flex:1">ВСЕ</button>
+                  </span>
+                </div>
+                <div class="shop-btn" style="cursor:default">
+                  <b>🍺 Мастер бара</b><small id="skBarDesc">Ур. 0 · +15% цена напитков</small>
+                  <span style="display:flex;gap:4px;margin-top:5px">
+                    <button type="button" class="btn sm" data-sk="bar" data-skamt="1" style="flex:1">+1</button>
+                    <button type="button" class="btn sm" data-sk="bar" data-skamt="5" style="flex:1">+5</button>
+                    <button type="button" class="btn sm" data-sk="bar" data-skamt="all" style="flex:1">ВСЕ</button>
+                  </span>
+                </div>
+                <div class="shop-btn" style="cursor:default;grid-column:span 2">
+                  <b>👔 Менеджер ресторана</b><small id="skMgrDesc">Ур. 0 · -0% аренда, +0% комбо</small>
+                  <span style="display:flex;gap:4px;margin-top:5px">
+                    <button type="button" class="btn sm" data-sk="manager" data-skamt="1" style="flex:1">+1</button>
+                    <button type="button" class="btn sm" data-sk="manager" data-skamt="5" style="flex:1">+5</button>
+                    <button type="button" class="btn sm" data-sk="manager" data-skamt="all" style="flex:1">ВСЕ</button>
+                  </span>
+                </div>
               </div>
             </div>
 
             <div class="potato-box">
-              <h4><span>🚀 Upgrader (Апгрейдер фермы)</span><span class="date-small">Постоянные улучшения</span></h4>
+              <h4><span>🚀 Upgrader (Апгрейдер ресторана)</span><span class="date-small">Постоянные улучшения</span></h4>
               <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px" id="potUpgraderGrid">
                 <button type="button" class="shop-btn" data-upg="autoharvest" id="upgAutoHarvestBtn"><b>🚜 Автосборщик (Ур. 0)</b><small>400 ₽ · сам собирает и сажает</small></button>
                 <button type="button" class="shop-btn" data-upg="soil" id="upgSoilBtn"><b>🧪 Супер-почва (Ур. 0)</b><small>280 ₽ · +20% рост и шанс золота</small></button>
                 <button type="button" class="shop-btn" data-upg="stove" id="upgStoveBtn"><b>🔥 Турбо-плита (Ур. 0)</b><small>320 ₽ · +40% скорость готовки</small></button>
                 <button type="button" class="shop-btn" data-upg="magnet" id="upgMagnetBtn"><b>💎 Магнит золота (Ур. 0)</b><small>450 ₽ · выше шанс и награда</small></button>
+                <button type="button" class="shop-btn" data-upg="cooler" id="upgCoolerBtn" style="grid-column:span 2"><b>🧊 Холодильник бара (Ур. 0)</b><small>300 ₽ · +1 б/а зелья и +10% газировка</small></button>
               </div>
             </div>
 
@@ -2666,8 +2713,8 @@ input, textarea, select, [contenteditable="true"] {
               </h4>
               <div class="date-small">Покупай базовые скины и апгрейди их в редкие с шансом! Надетый скин меняет вид картошки на грядках и даёт бонус к цене блюд.</div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-                <button type="button" class="btn sm" id="skinBuyBaseBtn">🥔 Купить скин (50 ₽)</button>
-                <button type="button" class="btn sm" id="skinBuyUncommonBtn">🍠 Купить скин (100 ₽)</button>
+                <button type="button" class="btn sm" id="skinBuyBaseBtn">🥔 Купить скин (150 ₽)</button>
+                <button type="button" class="btn sm" id="skinBuyUncommonBtn">🍠 Купить скин (350 ₽)</button>
               </div>
               <div class="skin-upg-row">
                 <div>
@@ -2693,20 +2740,96 @@ input, textarea, select, [contenteditable="true"] {
             </div>
 
             <div class="potato-box">
-              <h4><span>🛒 Сельская лавка и улучшения</span><span class="date-small">Пополняй запасы</span></h4>
+              <h4><span>🛒 Склад и снабжение SFC</span><span class="date-small" id="sfcShopBalance">Касса: 75 ₽</span></h4>
+              <div class="date-small" style="margin-bottom:6px" id="sfcQtyBar">
+                <span>Купить:</span>
+                <button type="button" class="pill active" data-qty="1">×1</button>
+                <button type="button" class="pill" data-qty="5">×5</button>
+                <button type="button" class="pill" data-qty="10">×10</button>
+                <button type="button" class="pill" data-qty="max">💰 На все</button>
+                <input type="number" id="sfcCustomQty" class="input" min="1" max="9999" value="25" style="width:74px;padding:3px 7px;font-size:12px" title="Своё количество">
+                <button type="button" class="pill" data-qty="custom">✍️ Своё</button>
+              </div>
               <div class="potato-shop" id="potShop">
-                <button type="button" class="shop-btn" data-buy="seeds"><b>🌱 Семена (+4 шт.)</b><small>40 ₽ · для посадки</small></button>
-                <button type="button" class="shop-btn" data-buy="butter"><b>🧈 Сливочное масло (+3)</b><small>35 ₽ · нежность и вкус</small></button>
-                <button type="button" class="shop-btn" data-buy="milk"><b>🥛 Тёплое молоко (+3)</b><small>30 ₽ · кремовость</small></button>
-                <button type="button" class="shop-btn" data-buy="herbs"><b>🌿 Свежая зелень (+3)</b><small>30 ₽ · аромат блюду</small></button>
-                <button type="button" class="shop-btn" data-buy="garlic"><b>🧄 Чеснок (+3)</b><small>32 ₽ · пикантность</small></button>
-                <button type="button" class="shop-btn" data-buy="fert"><b>🌾 Перегной (+3)</b><small>45 ₽ · +рост и урожай</small></button>
-                <button type="button" class="shop-btn" data-buy="sprinkler" id="shopSprinkler"><b>🚿 Автополив</b><small>220 ₽ · держит влагу</small></button>
-                <button type="button" class="shop-btn" data-buy="pot2x" id="shopPot2x"><b>🍲 Купить кастрюлю (всего: 1)</b><small>250 ₽ · +2 порции за варку</small></button>
+                <button type="button" class="shop-btn" data-buy="seeds"><b data-lbl="seeds">🌱 Семена</b><small data-sub="seeds">+4 шт. · 34 ₽/шт</small></button>
+                <button type="button" class="shop-btn" data-buy="bottles"><b data-lbl="bottles">🍾 Заготовки</b><small data-sub="bottles">+2 шт. · 30 ₽/шт</small></button>
+                <button type="button" class="shop-btn" data-buy="butter"><b data-lbl="butter">🧈 Масло</b><small data-sub="butter">+3 шт. · 38 ₽/шт</small></button>
+                <button type="button" class="shop-btn" data-buy="milk"><b data-lbl="milk">🥛 Молоко и сыр</b><small data-sub="milk">+3 шт. · 34 ₽/шт</small></button>
+                <button type="button" class="shop-btn" data-buy="herbs"><b data-lbl="herbs">🌿 Специи</b><small data-sub="herbs">+3 шт. · 34 ₽/шт</small></button>
+                <button type="button" class="shop-btn" data-buy="garlic"><b data-lbl="garlic">🧄 Чесночный соус</b><small data-sub="garlic">+3 шт. · 42 ₽/шт</small></button>
+                <button type="button" class="shop-btn" data-buy="fert"><b data-lbl="fert">🌾 Перегной</b><small data-sub="fert">+3 шт. · 50 ₽/шт</small></button>
+              </div>
+              <div class="potato-shop" id="sfcEquipShop" style="grid-column:1/-1;margin-top:7px">
+                <button type="button" class="shop-btn" data-equip="sprinkler" id="shopSprinkler"><b>🚿 Автополив</b><small>1 200 ₽ · держит влагу</small></button>
+                <button type="button" class="shop-btn" data-equip="pot2x" id="shopPot2x"><b>🍟 Фритюрница (всего: 1)</b><small>900 ₽ · +2 порции за варку</small></button>
               </div>
             </div>
           </div>
         </div>
+            <div class="potato-box">
+              <h4>
+                <span>🍺 Бар SFC — пенная газировка</span>
+                <span class="date-small" id="sfcBarStats">Налито: 0 · Идеал: 0</span>
+              </h4>
+              <div class="date-small" id="sodaPhaseBadge" style="margin-bottom:7px">Закрыта · Заготовок: 2</div>
+              <div class="soda-layout">
+                <div class="soda-stage">
+                  <div class="soda-hud">
+                    <div class="soda-stat"><b id="sodaOpened">0</b><span>Открыто</span></div>
+                    <div class="soda-stat"><b id="sodaPerfect">0</b><span>Идеальных</span></div>
+                    <div class="soda-stat"><b id="sodaFountains">0</b><span>Фонтанов</span></div>
+                  </div>
+                  <div class="soda-canvas-box">
+                    <canvas id="sodaCanvas" width="440" height="440"></canvas>
+                  </div>
+                </div>
+
+                <div class="soda-panel">
+                  <div class="soda-box">
+                    <h4><span>🍾 Выбери безалкогольный сорт</span></h4>
+                    <div class="soda-flavors" id="sodaFlavors">
+                      <button type="button" class="soda-flav active" data-soda="amber"><b>🍺 Янтарная крем-сода</b><small>Золотистая · мягкая пена</small></button>
+                      <button type="button" class="soda-flav" data-soda="ginger"><b>🫚 Имбирный эль (б/а)</b><small>Сильная газация · остро</small></button>
+                      <button type="button" class="soda-flav" data-soda="kvass"><b>🍞 Хлебный квас</b><small>Тёмный янтарь · классика</small></button>
+                      <button type="button" class="soda-flav" data-soda="butter"><b>🧈 Сливочная сода</b><small>Карамель · густая шапка</small></button>
+                      <button type="button" class="soda-flav" data-soda="cranberry"><b>🫐 Клюквенный морс (б/а)</b><small>Кисло-сладкий · яркий цвет</small></button>
+                      <button type="button" class="soda-flav" data-soda="citrus"><b>🍋 Цитрусовый сидр (б/а)</b><small>Лимон и апельсин · искристый</small></button>
+                    </div>
+                  </div>
+
+                  <div class="soda-box">
+                    <h4><span>🌡 Состояние бутылки</span><span class="date-small" id="sodaTempLabel">+18°C</span></h4>
+                    <div class="soda-meter-row">
+                      <div class="soda-meter-head"><span>Давление газа</span><b id="sodaPressVal">35%</b></div>
+                      <div class="soda-bar"><i id="sodaPressBar" style="width:35%;background:linear-gradient(90deg,var(--mint),var(--gold))"></i></div>
+                    </div>
+                    <div class="soda-meter-row" style="margin-bottom:12px">
+                      <div class="soda-meter-head"><span>Угол наклона кружки</span><b id="sodaTiltVal">35°</b></div>
+                      <input type="range" id="sodaTilt" min="0" max="45" value="35" style="width:100%">
+                    </div>
+
+                    <div class="soda-actions" style="margin-bottom:8px">
+                      <button type="button" class="btn sm" id="sodaChillBtn">❄️ Охладить</button>
+                      <button type="button" class="btn sm" id="sodaShakeBtn">📳 Потрясти</button>
+                      <button type="button" class="btn sm" id="sodaTapBtn">👆 Постучать</button>
+                    </div>
+                    <div class="soda-actions">
+                      <button type="button" class="btn primary" id="sodaOpenBtn">🍾 Открыть крышку!</button>
+                      <button type="button" class="btn mint hidden" id="sodaPourBtn">🍺 Удерживай: Налить</button>
+                      <button type="button" class="btn sm" id="sodaNewBtn">↺ Новая бутылка</button>
+                    </div>
+                  </div>
+
+                  <div class="soda-result" id="sodaResult">
+                    💡 Совет: охлади бутылку до <b>4–8°C</b>, открой крышку и удерживай <b>«Налить»</b> с наклоном кружки <b>35–45°</b> для идеальной пенной шапки!
+                  </div>
+                  <div style="display:flex;gap:7px;margin-top:9px">
+                    <button type="button" class="btn mint" id="sfcSellDrinksBtn" style="flex:1" disabled>🍺 Продать напитки</button>
+                  </div>
+                </div>
+              </div>
+<div class="lb-box"><h4><span>🌍 Топ бара SFC (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="soda"></div></div>
+            </div>
 <div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="potato"></div></div>
       </div>
     </div>
@@ -2861,72 +2984,6 @@ input, textarea, select, [contenteditable="true"] {
       </div>
 <div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="snake"></div></div>
     </div>
-    </div>
-    <div id="gamePanel-soda" class="hidden">
-      <div class="card day-card">
-        <div class="day-head">
-          <div>
-            <h3>🍺 Симулятор пенной газировки</h3>
-            <p>Безалкогольная янтарная газировка с реалистичной пеной: охлади, открой с «пшш-чпок!» и налей идеальную шапку</p>
-          </div>
-          <span class="count" id="sodaPhaseBadge">Закрыта</span>
-        </div>
-
-        <div class="soda-layout">
-          <div class="soda-stage">
-            <div class="soda-hud">
-              <div class="soda-stat"><b id="sodaOpened">0</b><span>Открыто</span></div>
-              <div class="soda-stat"><b id="sodaPerfect">0</b><span>Идеальных</span></div>
-              <div class="soda-stat"><b id="sodaFountains">0</b><span>Фонтанов</span></div>
-            </div>
-            <div class="soda-canvas-box">
-              <canvas id="sodaCanvas" width="440" height="440"></canvas>
-            </div>
-          </div>
-
-          <div class="soda-panel">
-            <div class="soda-box">
-              <h4><span>🍾 Выбери безалкогольный сорт</span></h4>
-              <div class="soda-flavors" id="sodaFlavors">
-                <button type="button" class="soda-flav active" data-soda="amber"><b>🍺 Янтарная крем-сода</b><small>Золотистая · мягкая пена</small></button>
-                <button type="button" class="soda-flav" data-soda="ginger"><b>🫚 Имбирный эль (б/а)</b><small>Сильная газация · остро</small></button>
-                <button type="button" class="soda-flav" data-soda="kvass"><b>🍞 Хлебный квас</b><small>Тёмный янтарь · классика</small></button>
-                <button type="button" class="soda-flav" data-soda="butter"><b>🧈 Сливочная сода</b><small>Карамель · густая шапка</small></button>
-                <button type="button" class="soda-flav" data-soda="cranberry"><b>🫐 Клюквенный морс (б/а)</b><small>Кисло-сладкий · яркий цвет</small></button>
-                <button type="button" class="soda-flav" data-soda="citrus"><b>🍋 Цитрусовый сидр (б/а)</b><small>Лимон и апельсин · искристый</small></button>
-              </div>
-            </div>
-
-            <div class="soda-box">
-              <h4><span>🌡 Состояние бутылки</span><span class="date-small" id="sodaTempLabel">+18°C</span></h4>
-              <div class="soda-meter-row">
-                <div class="soda-meter-head"><span>Давление газа</span><b id="sodaPressVal">35%</b></div>
-                <div class="soda-bar"><i id="sodaPressBar" style="width:35%;background:linear-gradient(90deg,var(--mint),var(--gold))"></i></div>
-              </div>
-              <div class="soda-meter-row" style="margin-bottom:12px">
-                <div class="soda-meter-head"><span>Угол наклона кружки</span><b id="sodaTiltVal">35°</b></div>
-                <input type="range" id="sodaTilt" min="0" max="45" value="35" style="width:100%">
-              </div>
-
-              <div class="soda-actions" style="margin-bottom:8px">
-                <button type="button" class="btn sm" id="sodaChillBtn">❄️ Охладить</button>
-                <button type="button" class="btn sm" id="sodaShakeBtn">📳 Потрясти</button>
-                <button type="button" class="btn sm" id="sodaTapBtn">👆 Постучать</button>
-              </div>
-              <div class="soda-actions">
-                <button type="button" class="btn primary" id="sodaOpenBtn">🍾 Открыть крышку!</button>
-                <button type="button" class="btn mint hidden" id="sodaPourBtn">🍺 Удерживай: Налить</button>
-                <button type="button" class="btn sm" id="sodaNewBtn">↺ Новая бутылка</button>
-              </div>
-            </div>
-
-            <div class="soda-result" id="sodaResult">
-              💡 Совет: охлади бутылку до <b>4–8°C</b>, открой крышку и удерживай <b>«Налить»</b> с наклоном кружки <b>35–45°</b> для идеальной пенной шапки!
-            </div>
-          </div>
-        </div>
-<div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="soda"></div></div>
-      </div>
     </div>
   </section>
 
@@ -3345,6 +3402,64 @@ input, textarea, select, [contenteditable="true"] {
             <option value="10">×10</option>
           </select>
         </div>
+        <div class="adm-quick" style="margin-top:6px">
+          <button type="button" class="btn sm" id="admSnakeModeClassic">🐍 Классика</button>
+          <button type="button" class="btn sm" id="admSnakeModeTunnel">🕳 Тоннель</button>
+          <button type="button" class="btn sm" id="admSnakeModeObstacles">🧱 Препятствия</button>
+          <button type="button" class="btn sm mint" id="admSnakeBonusBtn">🍎 +5 золотых яблок</button>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <div class="adm-head-row">
+          <h4><span class="adm-sec-ico">🎮</span><span>Игры: полный контроль</span></h4>
+        </div>
+        <div class="adm-note">Дни, уровни, погода, заказы, бар, навыки, достижения, подарки и посещения игр — всё из одной панели.</div>
+
+        <div class="adm-note" style="margin-bottom:5px"><b>🍔 Ресторан SFC</b></div>
+        <div class="adm-form-row">
+          <input type="number" class="input" id="admSfcDayInput" min="1" step="1" placeholder="День…" style="max-width:110px">
+          <button type="button" class="btn sm primary" id="admSfcSetDayBtn">Установить день</button>
+          <select class="select" id="admSfcWeatherSel" style="flex:1;max-width:150px">
+            <option value="0">☀️ Солнечно</option>
+            <option value="1">⛅ Облачно</option>
+            <option value="2">🌧 Дождь</option>
+            <option value="3">🔥 Засуха</option>
+          </select>
+          <button type="button" class="btn sm" id="admSfcSetWeatherBtn">Погода</button>
+        </div>
+        <div class="adm-form-row">
+          <input type="number" class="input" id="admSfcLvlInput" min="1" step="1" placeholder="Уровень…" style="max-width:110px">
+          <button type="button" class="btn sm primary" id="admSfcSetLvlBtn">Уровень SFC</button>
+          <button type="button" class="btn sm mint" id="admSfcOrdersBtn">💰 Выполнить все заказы</button>
+        </div>
+        <div class="adm-quick" style="margin-bottom:8px">
+          <button type="button" class="btn sm" data-adm-gm="bottles10">🍾 +10 заготовок</button>
+          <button type="button" class="btn sm" data-adm-gm="golden5">✨ +5 золотых</button>
+          <button type="button" class="btn sm" data-adm-gm="combos10">🎫 +10 комбо-выдач</button>
+          <button type="button" class="btn sm" data-adm-gm="bar10">🍺 +10 наливов/идей</button>
+          <button type="button" class="btn sm" data-adm-gm="refill">🛒 Пополнить все склады</button>
+          <button type="button" class="btn sm" data-adm-gm="maxskills">⭐ Все навыки ур. 10</button>
+          <button type="button" class="btn sm" data-adm-gm="resetskills">♻️ Сбросить навыки</button>
+          <button type="button" class="btn sm" data-adm-gm="pts50">＋50 очков навыков</button>
+        </div>
+
+        <div class="adm-note" style="margin-bottom:5px"><b>🏆 Достижения, подарки и игры</b></div>
+        <div class="adm-quick" style="margin-bottom:8px">
+          <button type="button" class="btn sm mint" id="admAchvAllBtn">🏆 Открыть все достижения</button>
+          <button type="button" class="btn sm danger" id="admAchvResetBtn">↺ Сбросить достижения</button>
+          <button type="button" class="btn sm" id="admGiftResetBtn">🎁 Сбросить кулдаун подарка</button>
+          <button type="button" class="btn sm" id="admGiftClaimBtn">🎁 Забрать подарок сейчас</button>
+          <button type="button" class="btn sm" id="admVisitsResetBtn">🎮 Сбросить посещения игр</button>
+        </div>
+        <div class="adm-form-row">
+          <span class="adm-note" style="margin:0">Серия подарка:</span>
+          <input type="number" class="input" id="admGiftStreakInput" min="0" step="1" placeholder="0…" style="max-width:90px">
+          <button type="button" class="btn sm" id="admGiftStreakBtn">Установить</button>
+        </div>
+
+        <div class="adm-note" style="margin-bottom:5px"><b>🃏 Дурак · 🐍 Змейка</b></div>
+        <div class="adm-note" style="margin:0">Дурак играется на сервере: счётчики побед обновляются только честной игрой. Рекорд и режим змейки — в секции выше.</div>
       </div>
 
       <div class="adm-section">
@@ -4401,12 +4516,15 @@ input, textarea, select, [contenteditable="true"] {
 
   /* View & Mini-game Switching */
   let activeMiniGame = store.get("is2125-minigame", "potato");
-  if (!["potato","durak","snake","soda"].includes(activeMiniGame)) activeMiniGame = "potato";
+  if (activeMiniGame === "soda") activeMiniGame = "potato"; /* старый сейв: газировка слита в ресторан */
+  if (!["potato","durak","snake"].includes(activeMiniGame)) activeMiniGame = "potato";
 
   function switchMiniGame(game) {
+    if (game === "soda") game = "potato"; /* газировка слита в ресторан SFC */
+    if (!["potato","durak","snake"].includes(game)) game = "potato";
     activeMiniGame = game;
     store.set("is2125-minigame", game);
-    ["potato","durak","snake","soda"].forEach(g => {
+    ["potato","durak","snake"].forEach(g => {
       $("gamePanel-" + g)?.classList.toggle("hidden", g !== game);
     });
     document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
@@ -4849,7 +4967,7 @@ input, textarea, select, [contenteditable="true"] {
     { label:"🥔 Мини-игра: Симулятор картошки", run:() => { switchView("games"); switchMiniGame("potato"); } },
     { label:"🃏 Мини-игра: Дурак онлайн", run:() => { switchView("games"); switchMiniGame("durak"); } },
     { label:"🐍 Мини-игра: Змейка", run:() => { switchView("games"); switchMiniGame("snake"); } },
-    { label:"🍺 Мини-игра: Пенная газировка", run:() => { switchView("games"); switchMiniGame("soda"); } },
+    { label:"🍺 Бар SFC: пенная газировка", run:() => { switchView("games"); switchMiniGame("potato"); } },
     { label:"👨‍🏫 Перейти: Преподаватели", run:() => { switchView("schedule"); $("teachersSection")?.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => $("teacherSearch")?.focus(), 200); } },
     { label:"↻ Обновить расписание", run:() => loadSchedule(false) },
     { label:"⏱ Открыть учебный таймер Pomodoro", run:() => openModal("pomoModal") },
@@ -5202,6 +5320,23 @@ input, textarea, select, [contenteditable="true"] {
     $("customGlass").addEventListener("input", () => {
       const alpha = (Number($("customGlass").value) / 100).toFixed(2);
       document.documentElement.style.setProperty("--glass-alpha", alpha);
+    });
+    // Автосохранение прозрачности при отпускании слайдера — переживает перезагрузку
+    $("customGlass").addEventListener("change", () => {
+      try {
+        const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
+        t.glass = $("customGlass").value;
+        localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t));
+      } catch {}
+    });
+  }
+  if ($("wallDim")) {
+    $("wallDim").addEventListener("change", () => {
+      try {
+        const t = JSON.parse(localStorage.getItem(CUSTOM_THEME_KEY) || "{}");
+        t.dim = $("wallDim").value;
+        localStorage.setItem(CUSTOM_THEME_KEY, JSON.stringify(t));
+      } catch {}
     });
   }
 
@@ -6109,6 +6244,16 @@ input, textarea, select, [contenteditable="true"] {
       updateSnakeHud();
     };
     window._snakeSnapshot = () => ({ best, bonusEaten: snakeStats.bonusEaten, maxLen: snakeStats.maxLen });
+    window._snakeAdminSetMode = m => {
+      if (!["classic", "tunnel", "obstacles"].includes(m)) return;
+      snakeMode = m;
+      store.set("is2125-snake-mode", snakeMode);
+      syncSnakeModes();
+      resetSnakeState();
+    };
+    window._snakeAdminAddBonus = n => {
+      snakeStats.bonusEaten = Math.max(0, snakeStats.bonusEaten + Math.floor(Number(n) || 1));
+    };
 
     resetSnakeState();
   })();
@@ -6157,13 +6302,13 @@ input, textarea, select, [contenteditable="true"] {
     };
 
     const SHOP_ITEMS = {
-      seeds:   { name: "🌱 Семена картофеля",   unitPrice: 18, desc: "для посадки на ферме" },
-      bottles: { name: "🍾 Заготовки бара",     unitPrice: 16, desc: "бутылки для разлива в баре" },
-      butter:  { name: "🧈 Масло для фритюра",  unitPrice: 20, desc: "хруст и бонус цены" },
-      milk:    { name: "🥛 Молоко и сыр",       unitPrice: 18, desc: "нежность пюре и чиз-блюд" },
-      herbs:   { name: "🌿 Специи и зелень",    unitPrice: 18, desc: "фирменный вкус SFC" },
-      garlic:  { name: "🧄 Чесночный соус",     unitPrice: 22, desc: "пикантный соус SFC" },
-      fert:    { name: "🌾 Перегной",           unitPrice: 26, desc: "+рост и урожай на грядке" }
+      seeds:   { name: "🌱 Семена картофеля",   unitPrice: 34, desc: "для посадки на ферме" },
+      bottles: { name: "🍾 Заготовки бара",     unitPrice: 30, desc: "бутылки для разлива в баре" },
+      butter:  { name: "🧈 Масло для фритюра",  unitPrice: 38, desc: "хруст и бонус цены" },
+      milk:    { name: "🥛 Молоко и сыр",       unitPrice: 34, desc: "нежность пюре и чиз-блюд" },
+      herbs:   { name: "🌿 Специи и зелень",    unitPrice: 34, desc: "фирменный вкус SFC" },
+      garlic:  { name: "🧄 Чесночный соус",     unitPrice: 42, desc: "пикантный соус SFC" },
+      fert:    { name: "🌾 Перегной",           unitPrice: 50, desc: "+рост и урожай на грядке" }
     };
 
     const SODA_FLAVORS = {
@@ -6199,10 +6344,10 @@ input, textarea, select, [contenteditable="true"] {
     }
 
     function genOrders(day, lvl = 1) {
-      const scale = 1 + Math.min(4, (lvl - 1) * 0.14);
-      const b1 = Math.round((130 + day * 10) * scale);
-      const b2 = Math.round((270 + day * 18) * scale);
-      const b3 = Math.round((480 + day * 28) * scale);
+      const scale = 1 + Math.min(3, (lvl - 1) * 0.09);
+      const b1 = Math.round((75 + day * 6) * scale);
+      const b2 = Math.round((160 + day * 11) * scale);
+      const b3 = Math.round((290 + day * 18) * scale);
       return [
         { id: "o1-" + day, title: "🍟 Ланч-комбо SFC",    needFood: 2, needDrink: 1, reward: b1, vip: false, done: false },
         { id: "o2-" + day, title: "🍗 Баскет на двоих",   needFood: 3, needDrink: 2, reward: b2, vip: false, done: false },
@@ -6212,7 +6357,7 @@ input, textarea, select, [contenteditable="true"] {
 
     function defaultState() {
       return {
-        money: 120,
+        money: 75,
         seeds: 4,
         bottles: 2,
         harvest: 0,
@@ -6319,7 +6464,7 @@ input, textarea, select, [contenteditable="true"] {
 
     // Hardcore exponential XP curve
     function xpForLevel(lvl) {
-      return Math.floor(150 * Math.pow(1.45, Math.max(0, lvl - 1)));
+      return Math.floor(220 * Math.pow(1.6, Math.max(0, lvl - 1)));
     }
     function calcLevelInfo() {
       let rem = Math.max(0, Math.floor(st.xp || 0));
@@ -6342,9 +6487,9 @@ input, textarea, select, [contenteditable="true"] {
       return cur;
     }
     function calcDailyRent() {
-      const base = 35 + Math.max(0, st.plots.length - 6) * 15 + Math.max(0, (st.potsCount || 1) - 1) * 25;
+      const base = 70 + Math.max(0, st.plots.length - 6) * 30 + Math.max(0, (st.potsCount || 1) - 1) * 45;
       const mgrDisc = Math.min(0.5, Number(st.skills?.manager || 0) * 0.06);
-      return Math.max(15, Math.round(base * (1 - mgrDisc)));
+      return Math.max(45, Math.round(base * (1 - mgrDisc)));
     }
 
     function switchSfcTab(tab) {
@@ -6397,10 +6542,10 @@ input, textarea, select, [contenteditable="true"] {
       const uMag = Number(st.upgraders?.magnet || 0);
       const chance = GOLDEN_DROP_CHANCE + uSoil * 0.003 + uMag * 0.007;
       if (Math.random() < chance) {
-        const reward = Math.round((250 + uMag * 120) * (st.econMult || 1));
+        const reward = Math.round((140 + uMag * 65) * (st.econMult || 1));
         st.goldenCount = (st.goldenCount || 0) + 1;
         st.money += reward;
-        gainXp(60 + uMag * 15);
+        gainXp(45 + uMag * 10);
         addLog(`✨ Выпала ЗОЛОТАЯ КАРТОШКА (+${reward} ₽)!`);
         beep(1180, 0.2);
       }
@@ -6440,8 +6585,8 @@ input, textarea, select, [contenteditable="true"] {
 
     function upgCost(key) {
       const lv = Number(st.upgraders?.[key] || 0);
-      const base = { autoharvest: 1500, soil: 1200, stove: 1400, magnet: 2000, cooler: 1100 }[key] || 1200;
-      return Math.round(base * Math.pow(1.95, lv));
+      const base = { autoharvest: 2600, soil: 2100, stove: 2400, magnet: 3500, cooler: 1900 }[key] || 2100;
+      return Math.round(base * Math.pow(2.15, lv));
     }
 
     function getBuyAmount(unitPrice) {
@@ -6527,6 +6672,7 @@ input, textarea, select, [contenteditable="true"] {
         const amt = btn.dataset.skamt === "all" ? 1 : Number(btn.dataset.skamt);
         btn.disabled = pts < amt;
       });
+      if ($("skResetWrap")) $("skResetWrap").style.display = Number(st.spentSkillPts || 0) > 0 ? "" : "none";
 
       const eq = getSkinById(st.equippedSkin);
       if ($("skinEquippedBadge")) $("skinEquippedBadge").textContent = `Надет: ${eq.ico} ${eq.name} (+${Math.round(eq.bonus * 100)}%)`;
@@ -6672,12 +6818,12 @@ input, textarea, select, [contenteditable="true"] {
             const marketMult = WEATHERS[st.weatherIdx]?.market || 1;
             const skinBonus = 1 + getSkinById(st.equippedSkin).bonus;
             const ratingMult = 0.8 + (st.rating || 3) * 0.08;
-            const batchPrice = Math.round(portions * (24 + stars * 9) * vMult * dm.mult * chefMult * marketMult * skinBonus * ratingMult * (st.econMult || 1));
+            const batchPrice = Math.round(portions * (13 + stars * 5) * vMult * dm.mult * chefMult * marketMult * skinBonus * ratingMult * (st.econMult || 1));
 
             st.puree += portions;
             st.pureeValue += batchPrice;
             st.totalServed += portions;
-            gainXp(16 * stars);
+            gainXp(11 * stars);
             k.lastStars = stars;
             k.lastBatchPrice = batchPrice;
             k.step = 3;
@@ -6745,7 +6891,7 @@ input, textarea, select, [contenteditable="true"] {
       if ($("potCollectCompostBtn")) $("potCollectCompostBtn").disabled = (st.compostReady || 0) <= 0;
 
       const expandStep = Math.floor(Math.max(0, st.plots.length - 6) / 2);
-      const expandCost = Math.round(650 * Math.pow(1.75, expandStep));
+      const expandCost = Math.round(1100 * Math.pow(1.95, expandStep));
       if ($("potExpandGardenBtn")) {
         const full = st.plots.length >= MAX_PLOTS;
         $("potExpandGardenBtn").disabled = full || st.money < expandCost;
@@ -6797,17 +6943,22 @@ input, textarea, select, [contenteditable="true"] {
       $("potatoWeatherBadge").textContent = `${w.label} · День ${st.day} · Ур. ${li.lvl}`;
       if ($("sfcRankSubtitle")) $("sfcRankSubtitle").textContent = `Ранг: ${getSfcRank(li.lvl)} · Жарь фри и баскеты, разливай газировку в баре и развивай ресторан`;
       $("potMoney").textContent = `${st.money.toLocaleString("ru-RU")} ₽`;
+      if ($("potSeeds")) $("potSeeds").textContent = `${st.seeds} шт.`;
       $("potHarvest").textContent = `${st.harvest} шт.`;
       $("potPuree").textContent = `${st.puree} порц.`;
       if ($("sfcDrinks")) $("sfcDrinks").textContent = `${st.drinks} шт.`;
+      if ($("potBottles")) $("potBottles").textContent = `${st.bottles} шт.`;
+      if ($("potGolden")) $("potGolden").textContent = `${st.goldenCount || 0} шт.`;
       if ($("sfcRating")) $("sfcRating").textContent = `⭐ ${Number(st.rating || 3).toFixed(1)}`;
       $("potLevel").textContent = `Ур. ${li.lvl} (${li.curXp}/${li.needXp} XP)`;
 
-      if (activeSfcTab === "hall") renderHall();
-      else if (activeSfcTab === "kitchen") { renderKitchen(); syncSodaUI(); }
-      else if (activeSfcTab === "farm") renderFarm();
-      else if (activeSfcTab === "shop") renderShop();
-      else if (activeSfcTab === "skills") renderSkillsAndSkins();
+      /* SFC: вкладок больше нет — рисуем сразу все секции (ферма, кухня, бар, магазин, навыки) */
+      renderHall();
+      renderFarm();
+      renderKitchen();
+      syncSodaUI();
+      renderShop();
+      renderSkillsAndSkins();
 
       const pScore = Number(st.money || 0) + Number(st.xp || 0) * 2 + Number(st.combosDone || 0) * 180 + Number(st.goldenCount || 0) * 300;
       if (pScore > 200) {
@@ -6936,10 +7087,10 @@ input, textarea, select, [contenteditable="true"] {
       const qtyMade = 1 + Math.floor(Number(st.upgraders?.cooler || 0) / 2);
       const barMult = 1 + Number(st.skills?.bar || 0) * 0.15;
       const skinBonus = 1 + getSkinById(st.equippedSkin).bonus * 0.5;
-      const val = Math.round(qtyMade * (20 + stars * 8) * fl.priceMult * barMult * skinBonus * (st.econMult || 1));
+      const val = Math.round(qtyMade * (11 + stars * 5) * fl.priceMult * barMult * skinBonus * (st.econMult || 1));
       st.drinks += qtyMade;
       st.drinksValue += val;
-      gainXp(12 * stars);
+      gainXp(9 * stars);
       addLog(`Бар SFC: налито +${qtyMade} «${fl.name}» (${"★".repeat(stars)}) на ${val} ₽.`);
       if ($("sodaResult")) $("sodaResult").innerHTML = `<b>${"★".repeat(stars)} (+${qtyMade} в бар, ${val} ₽)</b><br>${msg}`;
       beep(stars === 5 ? 920 : 640, 0.12);
@@ -6993,7 +7144,7 @@ input, textarea, select, [contenteditable="true"] {
 
     let sodaRafId = null;
     function ensureSodaLoop() {
-      if (sodaCanvas && activeView === "games" && activeMiniGame === "potato" && activeSfcTab === "kitchen") {
+      if (sodaCanvas && activeView === "games" && activeMiniGame === "potato") {
         if (!sodaRafId) sodaRafId = requestAnimationFrame(drawSodaFrame);
       } else if (sodaRafId) {
         cancelAnimationFrame(sodaRafId);
@@ -7003,7 +7154,7 @@ input, textarea, select, [contenteditable="true"] {
     window._ensureSodaLoop = ensureSodaLoop;
 
     function drawSodaFrame() {
-      if (!sodaCtx || document.hidden || activeView !== "games" || activeMiniGame !== "potato" || activeSfcTab !== "kitchen") {
+      if (!sodaCtx || document.hidden || activeView !== "games" || activeMiniGame !== "potato") {
         sodaRafId = null;
         return;
       }
@@ -7220,6 +7371,15 @@ input, textarea, select, [contenteditable="true"] {
         beep(820, 0.08); save(); renderSfc();
       });
     }
+    if ($("potRespecBtn")) $("potRespecBtn").onclick = () => {
+      const spent = Number(st.spentSkillPts || 0);
+      if (spent <= 0) { toast("Нечего возвращать — очки ещё не тратились"); return; }
+      if (!confirm(`Вернуть ${spent} очков навыков и сбросить все уровни навыков?`)) return;
+      st.skills = { grow: 0, yield: 0, chef: 0, bar: 0, manager: 0 };
+      st.spentSkillPts = 0;
+      addLog(`Распределение навыков сброшено: возвращено ${spent} очков.`);
+      beep(540, 0.1); save(); renderSfc(); toast(`Возвращено ${spent} очков`);
+    };
 
     // Skin Upgrader Events
     if ($("skinFromSelect")) $("skinFromSelect").onchange = renderSkillsAndSkins;
@@ -7321,7 +7481,7 @@ input, textarea, select, [contenteditable="true"] {
       o.done = true;
       st.combosDone = (st.combosDone || 0) + 1;
       st.rating = Math.min(5.0, Math.round((st.rating + (o.vip ? 0.12 : 0.06)) * 100) / 100);
-      gainXp(o.vip ? 75 : 40);
+      gainXp(o.vip ? 55 : 28);
       addLog(`Выдано комбо «${o.title}»: +${earned} ₽!`);
       beep(960, 0.12); save(); renderSfc(); toast(`Комбо выдано! +${earned} ₽`);
     });
@@ -7361,7 +7521,7 @@ input, textarea, select, [contenteditable="true"] {
     };
     if ($("potSellRawBtn")) $("potSellRawBtn").onclick = () => {
       if (st.harvest < 5) { toast("Нужно минимум 5 картофелин"); return; }
-      const earned = Math.round(5 * 8 * (WEATHERS[st.weatherIdx]?.market || 1) * (st.econMult || 1));
+      const earned = Math.round(5 * 4 * (WEATHERS[st.weatherIdx]?.market || 1) * (st.econMult || 1));
       st.harvest -= 5; st.money += earned; gainXp(6);
       addLog(`Сдано 5 сырых картофелин за +${earned} ₽.`);
       beep(720, 0.08); save(); renderSfc(); toast(`+${earned} ₽`);
@@ -7433,7 +7593,7 @@ input, textarea, select, [contenteditable="true"] {
       $("potExpandGardenBtn").onclick = () => {
         if (st.plots.length >= MAX_PLOTS) return;
         const expandStep = Math.floor(Math.max(0, st.plots.length - 6) / 2);
-        const cost = Math.round(650 * Math.pow(1.75, expandStep));
+        const cost = Math.round(1100 * Math.pow(1.95, expandStep));
         if (st.money < cost) { toast("Недостаточно средств"); return; }
         st.money -= cost;
         const addCount = Math.min(2, MAX_PLOTS - st.plots.length);
@@ -7551,7 +7711,63 @@ input, textarea, select, [contenteditable="true"] {
       },
       setMult(m) { st.econMult = Number(m) || 1; save(); renderSfc(); },
       getMult() { return st.econMult || 1; },
-      reset() { st = defaultState(); save(); resetSodaBottle(); renderSfc(); }
+      reset() { st = defaultState(); save(); resetSodaBottle(); renderSfc(); },
+      /* --- Игровые инструменты админа --- */
+      setLevel(lvl) {
+        lvl = Math.max(1, Math.floor(Number(lvl) || 1));
+        let xp = 0;
+        for (let i = 1; i < lvl; i++) xp += xpForLevel(i);
+        st.xp = xp; save(); renderSfc();
+      },
+      setDay(d) {
+        st.day = Math.max(1, Math.floor(Number(d) || 1));
+        st.ticksInDay = 0;
+        st.orders = genOrders(st.day, calcLevel());
+        save(); renderSfc();
+      },
+      setWeather(i) {
+        st.weatherIdx = Math.max(0, Math.min(WEATHERS.length - 1, Math.floor(Number(i) || 0)));
+        save(); renderSfc();
+      },
+      addBottles(n) { st.bottles = Math.max(0, st.bottles + Math.floor(Number(n) || 10)); save(); renderSfc(); },
+      addGolden(n) { st.goldenCount = Math.max(0, (st.goldenCount || 0) + Math.floor(Number(n) || 5)); save(); renderSfc(); },
+      addCombos(n) { st.combosDone = Math.max(0, (st.combosDone || 0) + Math.floor(Number(n) || 10)); save(); renderSfc(); },
+      addBarStats(n) {
+        n = Math.max(0, Math.floor(Number(n) || 5));
+        st.barOpened = (st.barOpened || 0) + n;
+        st.barPerfect = (st.barPerfect || 0) + n;
+        save(); renderSfc();
+      },
+      fulfillOrders() {
+        let paid = 0;
+        (st.orders || []).forEach(o => {
+          if (o.done) return;
+          const mgrTip = 1 + Number(st.skills?.manager || 0) * 0.08;
+          paid += Math.round(o.reward * mgrTip * (st.econMult || 1));
+          o.done = true;
+          st.combosDone = (st.combosDone || 0) + 1;
+          st.rating = Math.min(5.0, Math.round((st.rating + (o.vip ? 0.12 : 0.06)) * 100) / 100);
+        });
+        st.money += paid;
+        save(); renderSfc();
+        return paid;
+      },
+      refillAll() {
+        for (const k of Object.keys(SHOP_ITEMS)) st[k] = (st[k] || 0) + 50;
+        st.harvest += 50; st.seeds += 25; st.bottles += 25;
+        st.puree += 30; st.pureeValue += 30 * 85;
+        st.drinks += 30; st.drinksValue += 30 * 55;
+        save(); renderSfc();
+      },
+      maxSkills() {
+        for (const k of ["grow", "yield", "chef", "bar", "manager"]) st.skills[k] = 10;
+        save(); renderSfc();
+      },
+      resetSkills() {
+        st.skills = { grow: 0, yield: 0, chef: 0, bar: 0, manager: 0 };
+        st.spentSkillPts = 0;
+        save(); renderSfc();
+      }
     };
 
     window._sfcSnapshot = () => ({
@@ -7603,7 +7819,7 @@ input, textarea, select, [contenteditable="true"] {
     const ACHV_KEY = "is2125-achievements-v1";
     const GIFT_KEY = "is2125-daily-gift-v1";
     const VISITS_KEY = "is2125-games-visited-v1";
-    const ALL_GAMES = ["potato", "durak", "snake", "soda"];
+    const ALL_GAMES = ["potato", "durak", "snake"];
 
     const sfcSnap = () => (typeof window._sfcSnapshot === "function" ? window._sfcSnapshot() : null);
     const snakeSnap = () => (typeof window._snakeSnapshot === "function" ? window._snakeSnapshot() : null);
@@ -7649,8 +7865,8 @@ input, textarea, select, [contenteditable="true"] {
       { id: "durak_win", ico: "🛡", name: "Не дурак", desc: "Выиграть партию в дурака",
         prog: () => [window._durakWon ? 1 : 0, 1] },
       /* 🎁 Мета */
-      { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 4 мини-игры",
-        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 4] },
+      { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 3 мини-игры",
+        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 3] },
       { id: "daily_3", ico: "🔥", name: "Три дня подряд", desc: "Забирать подарок 3 дня подряд",
         prog: () => [Math.min(num(gift.streak), 3), 3] }
     ];
@@ -7767,6 +7983,39 @@ input, textarea, select, [contenteditable="true"] {
       const v = store.get(VISITS_KEY, null);
       visits = Array.isArray(v) ? v : [];
       renderAchievements();
+    };
+    /* Админ: управление достижениями, подарками и посещениями игр */
+    window._adminAchvUnlockAll = () => {
+      for (const a of ACHS) achv.unlocked[a.id] = Date.now();
+      store.set(ACHV_KEY, achv);
+      renderAchievements();
+    };
+    window._adminAchvReset = () => {
+      achv = { unlocked: {} };
+      store.set(ACHV_KEY, achv);
+      renderAchievements();
+    };
+    window._adminGiftReset = () => {
+      gift = { last: "", streak: 0 };
+      store.set(GIFT_KEY, gift);
+      renderGift();
+    };
+    window._adminGiftStreak = n => {
+      gift.streak = Math.max(0, Math.floor(Number(n) || 0));
+      gift.last = "";
+      store.set(GIFT_KEY, gift);
+      renderGift();
+    };
+    window._adminGiftClaim = () => {
+      if (gift.last === todayKey()) return false;
+      gift.last = todayKey();
+      store.set(GIFT_KEY, gift);
+      renderGift();
+      return true;
+    };
+    window._adminVisitsReset = () => {
+      visits = [];
+      store.set(VISITS_KEY, visits);
     };
 
     if ($("achvToggleBtn")) {
@@ -9379,6 +9628,81 @@ input, textarea, select, [contenteditable="true"] {
         toast(`Множитель очков Змейки: ×${window._snakeScoreMult}`);
       };
     }
+    // Snake quick tools
+    const admSnakeMode = (m, label) => {
+      window._snakeAdminSetMode?.(m);
+      toast(`Режим змейки: ${label}`);
+    };
+    if ($("admSnakeModeClassic")) $("admSnakeModeClassic").onclick = () => admSnakeMode("classic", "Классика");
+    if ($("admSnakeModeTunnel")) $("admSnakeModeTunnel").onclick = () => admSnakeMode("tunnel", "Тоннель");
+    if ($("admSnakeModeObstacles")) $("admSnakeModeObstacles").onclick = () => admSnakeMode("obstacles", "Препятствия");
+    if ($("admSnakeBonusBtn")) $("admSnakeBonusBtn").onclick = () => {
+      window._snakeAdminAddBonus?.(5);
+      toast("+5 золотых яблок в статистику змейки");
+    };
+
+    // Games: полный контроль
+    if ($("admSfcSetDayBtn")) $("admSfcSetDayBtn").onclick = () => {
+      window._sfcAdmin?.setDay($("admSfcDayInput")?.value);
+      toast("День SFC установлен, заказы перегенерированы");
+    };
+    if ($("admSfcSetWeatherBtn")) $("admSfcSetWeatherBtn").onclick = () => {
+      window._sfcAdmin?.setWeather($("admSfcWeatherSel")?.value);
+      toast("Погода SFC изменена");
+    };
+    if ($("admSfcSetLvlBtn")) $("admSfcSetLvlBtn").onclick = () => {
+      window._sfcAdmin?.setLevel($("admSfcLvlInput")?.value);
+      toast("Уровень SFC установлен");
+    };
+    if ($("admSfcOrdersBtn")) $("admSfcOrdersBtn").onclick = () => {
+      const paid = window._sfcAdmin?.fulfillOrders() || 0;
+      toast(`Все заказы выполнены: +${paid.toLocaleString("ru-RU")} ₽`);
+    };
+    document.querySelectorAll("[data-adm-gm]").forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.admGm;
+        const api = window._sfcAdmin;
+        if (!api) return;
+        if (act === "bottles10") { api.addBottles(10); toast("+10 заготовок бара"); }
+        else if (act === "golden5") { api.addGolden(5); toast("+5 золотой картошки"); }
+        else if (act === "combos10") { api.addCombos(10); toast("+10 комбо-выдач"); }
+        else if (act === "bar10") { api.addBarStats(10); toast("+10 наливов и идеальных"); }
+        else if (act === "refill") { api.refillAll(); toast("Все склады SFC пополнены"); }
+        else if (act === "maxskills") { api.maxSkills(); toast("Все навыки: ур. 10"); }
+        else if (act === "resetskills") {
+          if (confirm("Сбросить все навыки SFC?")) { api.resetSkills(); toast("Навыки SFC сброшены"); }
+        }
+        else if (act === "pts50") { api.addSkillPts(50); toast("+50 очков навыков SFC"); }
+      };
+    });
+    if ($("admAchvAllBtn")) $("admAchvAllBtn").onclick = () => {
+      window._adminAchvUnlockAll?.();
+      window._achvRefresh?.();
+      toast("Все достижения открыты");
+    };
+    if ($("admAchvResetBtn")) $("admAchvResetBtn").onclick = () => {
+      if (!confirm("Сбросить все достижения?")) return;
+      window._adminAchvReset?.();
+      window._achvRefresh?.();
+      toast("Достижения сброшены");
+    };
+    if ($("admGiftResetBtn")) $("admGiftResetBtn").onclick = () => {
+      window._adminGiftReset?.();
+      toast("Кулдаун подарка сброшен");
+    };
+    if ($("admGiftClaimBtn")) $("admGiftClaimBtn").onclick = () => {
+      const ok = window._adminGiftClaim?.();
+      toast(ok ? "Подарок помечен как полученный" : "Подарок уже был получен сегодня");
+    };
+    if ($("admGiftStreakBtn")) $("admGiftStreakBtn").onclick = () => {
+      window._adminGiftStreak?.($("admGiftStreakInput")?.value);
+      toast("Серия подарка установлена");
+    };
+    if ($("admVisitsResetBtn")) $("admVisitsResetBtn").onclick = () => {
+      window._adminVisitsReset?.();
+      window._achvRefresh?.();
+      toast("Посещения игр сброшены");
+    };
 
     $("admSaveCustomChatBtn").onclick = async () => {
       const nextCfg = {
