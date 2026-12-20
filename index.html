@@ -5502,223 +5502,81 @@ input, textarea, select, [contenteditable="true"] {
   })();
 
 
-  /* Realistic Potato-to-Puree Simulator ULTRA */
+  /* SFC (Student Fried & Craft) Fast-Food Restaurant & Bar Simulator */
   (() => {
     const STORAGE_KEY = "is2125-potato-sim-permanent";
     const LEGACY_KEYS = ["is2125-potato-sim-v3", "is2125-potato-sim-v2", "is2125-potato-sim-v1"];
     const MAX_PLOTS = 12;
+    const GOLDEN_DROP_CHANCE = 0.008;
 
     const POTATO_SKINS = [
-      { id: "classic", ico: "🥔", name: "Классическая",  rarity: "Обычная",     color: "#94a3b8", price: 50,    bonus: 0.00 },
-      { id: "rustic",  ico: "🍠", name: "Деревенская",   rarity: "Необычная",   color: "#38bdf8", price: 100,   bonus: 0.05 },
-      { id: "cyber",   ico: "🤖", name: "Кибер-клубень", rarity: "Редкая",      color: "#818cf8", price: 220,   bonus: 0.10 },
-      { id: "neon",    ico: "🟣", name: "Неоновая",      rarity: "Эпическая",   color: "#c084fc", price: 480,   bonus: 0.18 },
-      { id: "lava",    ico: "🔥", name: "Лавовая",       rarity: "Легендарная", color: "#fb923c", price: 1000,  bonus: 0.28 },
-      { id: "gold",    ico: "✨", name: "Золотой слиток",rarity: "Мифическая",  color: "#fbbf24", price: 2200,  bonus: 0.40 },
-      { id: "diamond", ico: "💎", name: "Алмазная",      rarity: "Тайная",      color: "#22d3ee", price: 5000,  bonus: 0.55 },
-      { id: "cosmic",  ico: "🌌", name: "Космическая",   rarity: "Аркана",      color: "#f472b6", price: 12000, bonus: 0.75 }
+      { id: "classic", ico: "🥔", name: "Классическая",  rarity: "Обычная",     color: "#94a3b8", price: 150,   bonus: 0.00 },
+      { id: "rustic",  ico: "🍠", name: "Деревенская",   rarity: "Необычная",   color: "#38bdf8", price: 350,   bonus: 0.05 },
+      { id: "cyber",   ico: "🤖", name: "Кибер-клубень", rarity: "Редкая",      color: "#818cf8", price: 900,   bonus: 0.10 },
+      { id: "neon",    ico: "🟣", name: "Неоновая",      rarity: "Эпическая",   color: "#c084fc", price: 2400,  bonus: 0.18 },
+      { id: "lava",    ico: "🔥", name: "Лавовая",       rarity: "Легендарная", color: "#fb923c", price: 6500,  bonus: 0.28 },
+      { id: "gold",    ico: "✨", name: "Золотой слиток",rarity: "Мифическая",  color: "#fbbf24", price: 16000, bonus: 0.40 },
+      { id: "diamond", ico: "💎", name: "Алмазная",      rarity: "Тайная",      color: "#22d3ee", price: 38000, bonus: 0.55 },
+      { id: "cosmic",  ico: "🌌", name: "Космическая",   rarity: "Аркана",      color: "#f472b6", price: 85000, bonus: 0.75 }
     ];
-    let _skinRolling = false;
 
-    function getSkinById(id) {
-      return POTATO_SKINS.find(s => s.id === id) || POTATO_SKINS[0];
-    }
-
-    function calcSkinChance(fromId, toId) {
-      const f = getSkinById(fromId);
-      const t = getSkinById(toId);
-      if (!f || !t || t.price <= f.price) return 0;
-      return Math.min(85, Math.max(5, Math.round((f.price / t.price) * 90)));
-    }
-
-    function renderSkinUpgrader() {
-      const eq = getSkinById(st.equippedSkin);
-      if ($("skinEquippedBadge")) {
-        $("skinEquippedBadge").textContent = `Надет: ${eq.ico} ${eq.name} (+${Math.round(eq.bonus * 100)}%)`;
-      }
-      if ($("skinBuyBaseBtn")) $("skinBuyBaseBtn").disabled = st.money < 50;
-      if ($("skinBuyUncommonBtn")) $("skinBuyUncommonBtn").disabled = st.money < 100;
-
-      const inv = st.skinsInv || {};
-      const ownedIds = POTATO_SKINS.filter(s => (inv[s.id] || 0) > 0).map(s => s.id);
-
-      const fromSel = $("skinFromSelect");
-      const toSel = $("skinToSelect");
-      if (!fromSel || !toSel) return;
-
-      const prevFrom = fromSel.value;
-      const prevTo = toSel.value;
-
-      fromSel.innerHTML = ownedIds.length
-        ? ownedIds.map(id => {
-            const s = getSkinById(id);
-            return `<option value="${s.id}">${s.ico} ${s.name} (${s.price} ₽) ×${inv[id]}</option>`;
-          }).join("")
-        : '<option value="">Нет скинов</option>';
-      if (ownedIds.includes(prevFrom)) fromSel.value = prevFrom;
-
-      const curFrom = fromSel.value ? getSkinById(fromSel.value) : null;
-      const targets = curFrom ? POTATO_SKINS.filter(s => s.price > curFrom.price) : [];
-
-      toSel.innerHTML = targets.length
-        ? targets.map(s => `<option value="${s.id}">${s.ico} ${s.name} (${s.price} ₽)</option>`).join("")
-        : '<option value="">Макс. скин</option>';
-      if (targets.some(t => t.id === prevTo)) toSel.value = prevTo;
-
-      const chance = (curFrom && toSel.value) ? calcSkinChance(curFrom.id, toSel.value) : 0;
-      if ($("skinChanceText")) $("skinChanceText").textContent = chance ? `Шанс успеха: ${chance}%` : "Шанс успеха: —";
-      if ($("skinBarWin")) $("skinBarWin").style.width = `${chance}%`;
-      if ($("skinUpgradeBtn")) $("skinUpgradeBtn").disabled = _skinRolling || chance <= 0;
-
-      const invEl = $("skinInvList");
-      if (invEl) {
-        if (!ownedIds.length) {
-          invEl.innerHTML = '<span class="date-small">Инвентарь пуст — купи базовый скин выше!</span>';
-        } else {
-          invEl.innerHTML = ownedIds.map(id => {
-            const s = getSkinById(id);
-            const cnt = inv[id];
-            const isEq = st.equippedSkin === id;
-            const sellPrice = Math.round(s.price * 0.85);
-            return `
-              <div class="skin-chip ${isEq ? "equipped" : ""}" style="border-color:${isEq ? "var(--mint)" : s.color}">
-                <span>${s.ico} <b style="color:${s.color}">${esc(s.name)}</b> ×${cnt}</span>
-                <button type="button" class="btn sm" data-skin-eq="${s.id}" style="padding:2px 6px;font-size:10px">${isEq ? "✓" : "Надеть"}</button>
-                <button type="button" class="btn sm" data-skin-sell="${s.id}" style="padding:2px 6px;font-size:10px" title="Продать за ${sellPrice} ₽">💰${sellPrice}</button>
-              </div>`;
-          }).join("");
-        }
-      }
-    }
-
-    if ($("skinFromSelect")) $("skinFromSelect").onchange = renderSkinUpgrader;
-    if ($("skinToSelect")) $("skinToSelect").onchange = renderSkinUpgrader;
-
-    if ($("skinBuyBaseBtn")) $("skinBuyBaseBtn").onclick = () => {
-      if (st.money < 50) { toast("Недостаточно средств"); return; }
-      st.money -= 50;
-      st.skinsInv.classic = (st.skinsInv.classic || 0) + 1;
-      beep(620, 0.06); save(); renderPotato();
-    };
-    if ($("skinBuyUncommonBtn")) $("skinBuyUncommonBtn").onclick = () => {
-      if (st.money < 100) { toast("Недостаточно средств"); return; }
-      st.money -= 100;
-      st.skinsInv.rustic = (st.skinsInv.rustic || 0) + 1;
-      beep(660, 0.06); save(); renderPotato();
-    };
-
-    if ($("skinInvList")) {
-      $("skinInvList").addEventListener("click", e => {
-        const eqBtn = e.target.closest("[data-skin-eq]");
-        if (eqBtn) {
-          const id = eqBtn.dataset.skinEq;
-          if ((st.skinsInv?.[id] || 0) > 0) {
-            st.equippedSkin = id;
-            beep(740, 0.07); save(); renderPotato();
-            toast(`Надет скин: ${getSkinById(id).name}`);
-          }
-          return;
-        }
-        const sellBtn = e.target.closest("[data-skin-sell]");
-        if (sellBtn) {
-          const id = sellBtn.dataset.skinSell;
-          if ((st.skinsInv?.[id] || 0) <= 0) return;
-          const s = getSkinById(id);
-          const earned = Math.round(s.price * 0.85);
-          st.skinsInv[id]--;
-          if (st.skinsInv[id] <= 0) {
-            delete st.skinsInv[id];
-            if (st.equippedSkin === id) st.equippedSkin = Object.keys(st.skinsInv)[0] || "classic";
-          }
-          st.money += earned;
-          addLog(`Продан скин ${s.ico} «${s.name}» за +${earned} ₽.`);
-          beep(820, 0.08); save(); renderPotato(); toast(`+${earned} ₽`);
-        }
-      });
-    }
-
-    if ($("skinUpgradeBtn")) {
-      $("skinUpgradeBtn").onclick = () => {
-        if (_skinRolling) return;
-        const fromId = $("skinFromSelect")?.value;
-        const toId = $("skinToSelect")?.value;
-        if (!fromId || !toId || (st.skinsInv?.[fromId] || 0) <= 0) return;
-        const chance = calcSkinChance(fromId, toId);
-        if (chance <= 0) return;
-
-        _skinRolling = true;
-        $("skinUpgradeBtn").disabled = true;
-        $("skinStatusText").textContent = "Крутим…";
-
-        const roll = Math.random() * 100;
-        const won = roll < chance;
-        const needle = $("skinBarNeedle");
-        const dur = document.body.classList.contains("low-power") ? 450 : 850;
-        if (needle) {
-          needle.style.transition = "none";
-          needle.style.left = "0%";
-          void needle.offsetWidth;
-          needle.style.transition = `left ${dur}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
-          needle.style.left = `${Math.min(99, Math.max(1, roll)).toFixed(1)}%`;
-        }
-
-        setTimeout(() => {
-          _skinRolling = false;
-          const fromSkin = getSkinById(fromId);
-          const toSkin = getSkinById(toId);
-          st.skinsInv[fromId]--;
-          if (st.skinsInv[fromId] <= 0) {
-            delete st.skinsInv[fromId];
-            if (st.equippedSkin === fromId) st.equippedSkin = won ? toId : (Object.keys(st.skinsInv)[0] || "classic");
-          }
-          if (won) {
-            st.skinsInv[toId] = (st.skinsInv[toId] || 0) + 1;
-            st.equippedSkin = toId;
-            gainXp(35);
-            $("skinStatusText").textContent = `🎉 Успех! ${toSkin.ico} ${toSkin.name}`;
-            addLog(`🎨 АПГРЕЙД УСПЕШЕН! ${fromSkin.ico} → ${toSkin.ico} «${toSkin.name}»!`);
-            beep(1040, 0.16);
-            toast(`Успешный апгрейд: ${toSkin.ico} ${toSkin.name}!`);
-          } else {
-            $("skinStatusText").textContent = "💥 Не повезло — скин сгорел";
-            addLog(`💥 Апгрейд ${fromSkin.ico} → ${toSkin.ico} не удался.`);
-            beep(220, 0.16);
-            toast("Не повезло — попробуй ещё!");
-          }
-          save();
-          renderPotato();
-        }, dur + 40);
-      };
-    }
-
-    const GOLDEN_DROP_CHANCE = 0.015;
     const VARIETIES = {
-      nevsky:      { name: "Невский",      growRate: 1.0,  yieldMin: 3, yieldMax: 4, priceMult: 1.0 },
-      gala:        { name: "Гала",         growRate: 0.95, yieldMin: 3, yieldMax: 4, priceMult: 1.25 },
-      sineglazka:  { name: "Синеглазка",   growRate: 0.85, yieldMin: 4, yieldMax: 5, priceMult: 1.15 },
-      udacha:      { name: "Удача",        growRate: 1.25, yieldMin: 3, yieldMax: 4, priceMult: 1.05 },
-      skarb:       { name: "Скарб",        growRate: 0.9,  yieldMin: 4, yieldMax: 6, priceMult: 1.2 },
-      redscarlett: { name: "Ред Скарлетт", growRate: 1.05, yieldMin: 3, yieldMax: 5, priceMult: 1.3 }
+      nevsky:      { name: "Невский",      growRate: 0.95, yieldMin: 2, yieldMax: 3, priceMult: 1.0 },
+      gala:        { name: "Гала",         growRate: 0.88, yieldMin: 2, yieldMax: 3, priceMult: 1.2 },
+      sineglazka:  { name: "Синеглазка",   growRate: 0.80, yieldMin: 3, yieldMax: 4, priceMult: 1.1 },
+      udacha:      { name: "Удача",        growRate: 1.18, yieldMin: 2, yieldMax: 3, priceMult: 1.0 },
+      skarb:       { name: "Скарб",        growRate: 0.82, yieldMin: 3, yieldMax: 5, priceMult: 1.15 },
+      redscarlett: { name: "Ред Скарлетт", growRate: 0.95, yieldMin: 2, yieldMax: 4, priceMult: 1.25 }
     };
+
     const WEATHERS = [
-      { id: "sun",     label: "☀️ Солнечно", evap: 2.0,  growth: 1.12, market: 1.05 },
-      { id: "cloudy",  label: "⛅ Облачно",  evap: 1.1,  growth: 1.0,  market: 1.0 },
-      { id: "rain",    label: "🌧 Дождь",    evap: -3.5, growth: 1.08, market: 0.95 },
-      { id: "drought", label: "🔥 Засуха",   evap: 3.5,  growth: 0.88, market: 1.2 }
+      { id: "sun",     label: "☀️ Солнечно", evap: 2.2,  growth: 1.10, market: 1.05 },
+      { id: "cloudy",  label: "⛅ Облачно",  evap: 1.2,  growth: 1.00, market: 1.00 },
+      { id: "rain",    label: "🌧 Дождь",    evap: -3.0, growth: 1.05, market: 0.92 },
+      { id: "drought", label: "🔥 Засуха",   evap: 3.8,  growth: 0.82, market: 1.18 }
     ];
+
     const DISH_META = {
-      puree:   { name: "воздушное пюре",        step1: "Чистка картофеля",       step2: "Варка в кастрюле",    step3: "Толкушка", action3: "🥣 Толочь!", mult: 1.0,  fast3: false },
-      baked:   { name: "запечённый картофель",  step1: "Мойка клубней",          step2: "Запекание в печи",    step3: "Начинка",  action3: "🧀 Допечь",  mult: 1.2,  fast3: true  },
-      chips:   { name: "хрустящие чипсы",        step1: "Нарезка ломтиками",      step2: "Обжарка в масле",     step3: "Специи",   action3: "🍟 Поджарить", mult: 1.25, fast3: true  },
-      draniki: { name: "румяные драники",        step1: "Натирание картофеля",    step2: "Жарка на сковороде",  step3: "Подача",   action3: "🥞 Перевернуть", mult: 1.18, fast3: false }
+      fries:   { name: "Картофель Фри SFC",  needPot: 3, step1: "Нарезка соломкой", step2: "Обжарка во фритюре", step3: "Соль и специи SFC", action3: "🍟 Встряхнуть!", mult: 1.00, fast3: true  },
+      basket:  { name: "Баскет Дуэт SFC",    needPot: 4, step1: "Нарезка дольками", step2: "Двойной фритюр",     step3: "Сборка баскета",    action3: "🍗 Собрать!",    mult: 1.30, fast3: false },
+      puree:   { name: "Фирменное пюре SFC", needPot: 3, step1: "Чистка клубней",   step2: "Варка в котле",      step3: "Взбивание пюре",    action3: "🥣 Толочь!",     mult: 1.08, fast3: false },
+      draniki: { name: "Хрустящие драники",  needPot: 3, step1: "Натирание",        step2: "Жарка до корочки",   step3: "Подача с зеленью",  action3: "🥞 Перевернуть", mult: 1.15, fast3: false },
+      baked:   { name: "Чиз-картофель SFC",  needPot: 4, step1: "Мойка и прокол",   step2: "Запекание в печи",   step3: "Сыр и соус",        action3: "🧀 Допечь!",     mult: 1.25, fast3: true  }
     };
+
+    const SHOP_ITEMS = {
+      seeds:   { name: "🌱 Семена картофеля",   unitPrice: 18, desc: "для посадки на ферме" },
+      bottles: { name: "🍾 Заготовки бара",     unitPrice: 16, desc: "бутылки для разлива в баре" },
+      butter:  { name: "🧈 Масло для фритюра",  unitPrice: 20, desc: "хруст и бонус цены" },
+      milk:    { name: "🥛 Молоко и сыр",       unitPrice: 18, desc: "нежность пюре и чиз-блюд" },
+      herbs:   { name: "🌿 Специи и зелень",    unitPrice: 18, desc: "фирменный вкус SFC" },
+      garlic:  { name: "🧄 Чесночный соус",     unitPrice: 22, desc: "пикантный соус SFC" },
+      fert:    { name: "🌾 Перегной",           unitPrice: 26, desc: "+рост и урожай на грядке" }
+    };
+
+    const SODA_FLAVORS = {
+      amber:  { name: "Янтарная крем-сода", col1: "#f59e0b", col2: "#b45309", foam: "#fef3c7", fizz: 1.0,  priceMult: 1.00 },
+      ginger: { name: "Имбирный эль (б/а)", col1: "#fbbf24", col2: "#d97706", foam: "#fffbeb", fizz: 1.35, priceMult: 1.15 },
+      kvass:  { name: "Хлебный квас",       col1: "#92400e", col2: "#451a03", foam: "#fde68a", fizz: 0.90, priceMult: 1.05 },
+      butter: { name: "Сливочная сода",     col1: "#f59e0b", col2: "#9a3412", foam: "#fff7ed", fizz: 1.15, priceMult: 1.20 }
+    };
+
+    const SFC_RANKS = [
+      { minLvl: 1,  title: "Ларёк у колледжа" },
+      { minLvl: 3,  title: "Киоск SFC" },
+      { minLvl: 6,  title: "Бистро SFC" },
+      { minLvl: 10, title: "Ресторан SFC" },
+      { minLvl: 15, title: "Флагман SFC" },
+      { minLvl: 22, title: "Сеть ресторанов SFC" },
+      { minLvl: 30, title: "Империя SFC 👑" }
+    ];
 
     function defaultPlot() {
       return {
         stage: "empty",
         variety: "nevsky",
         progress: 0,
-        water: 65,
+        water: 60,
         hilled: false,
         fertilized: false,
         weeds: false,
@@ -5726,45 +5584,58 @@ input, textarea, select, [contenteditable="true"] {
       };
     }
 
-    function genOrders(day) {
+    function genOrders(day, lvl = 1) {
+      const scale = 1 + Math.min(4, (lvl - 1) * 0.14);
+      const b1 = Math.round((130 + day * 10) * scale);
+      const b2 = Math.round((270 + day * 18) * scale);
+      const b3 = Math.round((480 + day * 28) * scale);
       return [
-        { id: "o1-" + day, title: "Обед в столовой",   need: 2, reward: 140 + day * 15, done: false },
-        { id: "o2-" + day, title: "Ужин с друзьями",   need: 4, reward: 290 + day * 25, done: false },
-        { id: "o3-" + day, title: "Банкет на ферме",   need: 6, reward: 460 + day * 35, done: false }
+        { id: "o1-" + day, title: "🍟 Ланч-комбо SFC",    needFood: 2, needDrink: 1, reward: b1, vip: false, done: false },
+        { id: "o2-" + day, title: "🍗 Баскет на двоих",   needFood: 3, needDrink: 2, reward: b2, vip: false, done: false },
+        { id: "o3-" + day, title: "👑 VIP-комбо компании",needFood: 5, needDrink: 3, reward: b3, vip: true,  done: false }
       ];
     }
 
     function defaultState() {
       return {
-        money: 150,
-        seeds: 6,
+        money: 120,
+        seeds: 4,
+        bottles: 2,
         harvest: 0,
         goldenCount: 0,
         puree: 0,
         pureeValue: 0,
+        drinks: 0,
+        drinksValue: 0,
         totalServed: 0,
+        combosDone: 0,
+        rating: 3.0,
         xp: 0,
+        bonusSkillPts: 0,
         spentSkillPts: 0,
-        skills: { grow: 0, yield: 0, chef: 0 },
-        upgraders: { autoharvest: 0, soil: 0, stove: 0, magnet: 0 },
+        skills: { grow: 0, yield: 0, chef: 0, bar: 0, manager: 0 },
+        upgraders: { autoharvest: 0, soil: 0, stove: 0, magnet: 0, cooler: 0 },
         skinsInv: { classic: 1 },
         equippedSkin: "classic",
         compost: 0,
         compostReady: 0,
-        butter: 2,
-        milk: 2,
-        herbs: 1,
-        garlic: 1,
+        butter: 1,
+        milk: 1,
+        herbs: 0,
+        garlic: 0,
         fert: 1,
         sprinkler: false,
         potsCount: 1,
-        pot2x: false,
         day: 1,
         ticksInDay: 0,
         weatherIdx: 0,
-        dishMode: "puree",
+        dishMode: "fries",
+        econMult: 1,
+        barOpened: 0,
+        barPerfect: 0,
+        barFountains: 0,
         plots: Array.from({ length: 6 }, defaultPlot),
-        orders: genOrders(1),
+        orders: genOrders(1, 1),
         kitchen: {
           step: 0,
           peeled: 0,
@@ -5780,11 +5651,11 @@ input, textarea, select, [contenteditable="true"] {
           lastStars: 5,
           lastBatchPrice: 0
         },
-        log: ["Добро пожаловать на ферму! Сажай, качай навыки, перерабатывай в компост или блюда и выполняй заказы."]
+        log: ["Добро пожаловать в SFC! Выращивай картофель, жарь фри, наливай газировку в баре и закрывай комбо-заказы."]
       };
     }
 
-    function loadMigratedPotatoState() {
+    function loadMigratedState() {
       let best = store.get(STORAGE_KEY, null);
       if (!best) {
         for (const k of LEGACY_KEYS) {
@@ -5797,39 +5668,101 @@ input, textarea, select, [contenteditable="true"] {
         }
         if (best) store.set(STORAGE_KEY, best);
       }
-      return Object.assign(defaultState(), best || {});
+      const merged = Object.assign(defaultState(), best || {});
+      merged.skills = Object.assign({ grow: 0, yield: 0, chef: 0, bar: 0, manager: 0 }, merged.skills || {});
+      merged.upgraders = Object.assign({ autoharvest: 0, soil: 0, stove: 0, magnet: 0, cooler: 0 }, merged.upgraders || {});
+      if (!merged.skinsInv || typeof merged.skinsInv !== "object") merged.skinsInv = { classic: 1 };
+      if (!merged.equippedSkin) merged.equippedSkin = "classic";
+      if (!Array.isArray(merged.plots) || merged.plots.length < 6) merged.plots = Array.from({ length: 6 }, defaultPlot);
+      if (merged.plots.length > MAX_PLOTS) merged.plots = merged.plots.slice(0, MAX_PLOTS);
+      if (!Array.isArray(merged.orders) || !merged.orders.length || merged.orders[0].needFood === undefined) {
+        merged.orders = genOrders(merged.day || 1, 1);
+      }
+      if (!merged.kitchen) merged.kitchen = defaultState().kitchen;
+      if (!DISH_META[merged.dishMode]) merged.dishMode = "fries";
+      merged.potsCount = Math.max(1, Number(merged.potsCount || 1));
+      merged.rating = Math.min(5, Math.max(1, Number(merged.rating || 3.0)));
+      merged.econMult = Number(merged.econMult || 1) || 1;
+      merged.bottles = Number.isFinite(Number(merged.bottles)) ? Number(merged.bottles) : 2;
+      merged.drinks = Number(merged.drinks || 0);
+      merged.drinksValue = Number(merged.drinksValue || 0);
+      return merged;
     }
-    let st = loadMigratedPotatoState();
-    if (!st.upgraders) st.upgraders = { autoharvest: 0, soil: 0, stove: 0, magnet: 0 };
-    if (!st.skinsInv || typeof st.skinsInv !== "object") st.skinsInv = { classic: 1 };
-    if (!st.equippedSkin) st.equippedSkin = "classic";
-    if (!Array.isArray(st.plots) || st.plots.length < 6) st.plots = Array.from({ length: 6 }, defaultPlot);
-    if (st.plots.length > MAX_PLOTS) st.plots = st.plots.slice(0, MAX_PLOTS);
-    if (!Array.isArray(st.orders) || !st.orders.length) st.orders = genOrders(st.day || 1);
-    if (!st.kitchen) st.kitchen = defaultState().kitchen;
-    if (!st.skills) st.skills = { grow: 0, yield: 0, chef: 0 };
-    st.potsCount = Math.max(1, Number(st.potsCount || 1) + (st.pot2x && !st.potsCount ? 1 : 0));
-    if ($("potDishMode")) $("potDishMode").value = st.dishMode || "puree";
+
+    let st = loadMigratedState();
+    let activeSfcTab = store.get("is2125-sfc-tab", "hall");
+    if (!["hall","kitchen","farm","shop","skills"].includes(activeSfcTab)) activeSfcTab = "hall";
+    let shopQtyMode = "1";
+    let _skinRolling = false;
+
+    if ($("potDishMode")) $("potDishMode").value = st.dishMode;
 
     function save() { store.set(STORAGE_KEY, st); }
     function addLog(msg) {
       st.log.unshift(`День ${st.day}: ${msg}`);
-      if (st.log.length > 22) st.log.length = 22;
+      if (st.log.length > 24) st.log.length = 24;
     }
-    function gainXp(pts) {
-      st.xp = (st.xp || 0) + pts;
+
+    // Hardcore exponential XP curve
+    function xpForLevel(lvl) {
+      return Math.floor(150 * Math.pow(1.45, Math.max(0, lvl - 1)));
     }
-    function calcLevel() {
-      return 1 + Math.floor((st.xp || 0) / 100);
+    function calcLevelInfo() {
+      let rem = Math.max(0, Math.floor(st.xp || 0));
+      let lvl = 1;
+      while (rem >= xpForLevel(lvl)) {
+        rem -= xpForLevel(lvl);
+        lvl++;
+        if (lvl >= 99) break;
+      }
+      return { lvl, curXp: rem, needXp: xpForLevel(lvl) };
     }
+    function calcLevel() { return calcLevelInfo().lvl; }
+    function gainXp(pts) { st.xp = Math.max(0, (st.xp || 0) + Math.round(pts)); }
     function availSkillPts() {
-      return Math.max(0, (calcLevel() - 1) - Number(st.spentSkillPts || 0));
+      return Math.max(0, (calcLevel() - 1) + Number(st.bonusSkillPts || 0) - Number(st.spentSkillPts || 0));
+    }
+    function getSfcRank(lvl) {
+      let cur = SFC_RANKS[0].title;
+      for (const r of SFC_RANKS) if (lvl >= r.minLvl) cur = r.title;
+      return cur;
+    }
+    function calcDailyRent() {
+      const base = 35 + Math.max(0, st.plots.length - 6) * 15 + Math.max(0, (st.potsCount || 1) - 1) * 25;
+      const mgrDisc = Math.min(0.5, Number(st.skills?.manager || 0) * 0.06);
+      return Math.max(15, Math.round(base * (1 - mgrDisc)));
+    }
+
+    function switchSfcTab(tab) {
+      activeSfcTab = tab;
+      store.set("is2125-sfc-tab", tab);
+      ["hall","kitchen","farm","shop","skills"].forEach(t => {
+        $("sfcPanel-" + t)?.classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll("#sfcSubTabs [data-sfctab]").forEach(b => {
+        b.classList.toggle("active", b.dataset.sfctab === tab);
+      });
+      window._ensureSodaLoop?.();
+      renderSfc();
+    }
+    document.querySelectorAll("#sfcSubTabs [data-sfctab]").forEach(b => {
+      b.onclick = () => switchSfcTab(b.dataset.sfctab);
+    });
+
+    function getSkinById(id) {
+      return POTATO_SKINS.find(s => s.id === id) || POTATO_SKINS[0];
+    }
+    function calcSkinChance(fromId, toId) {
+      const f = getSkinById(fromId);
+      const t = getSkinById(toId);
+      if (!f || !t || t.price <= f.price) return 0;
+      return Math.min(82, Math.max(5, Math.round((f.price / t.price) * 86)));
     }
 
     function plotVisual(p) {
       if (p.stage === "empty") return { ico: "🟫", label: "Целина" };
       if (p.stage === "dug") return { ico: "🕳️", label: "Лунка готова" };
-      if (p.stage === "ready") return { ico: (POTATO_SKINS.find(s => s.id === st.equippedSkin)?.ico || "🥔"), label: "Пора копать!" };
+      if (p.stage === "ready") return { ico: getSkinById(st.equippedSkin).ico, label: "Пора копать!" };
       if (p.beetle) return { ico: "🪲", label: "Колорадский жук!" };
       if (p.progress < 30) return { ico: "🌱", label: "Всходы" };
       if (p.progress < 65) return { ico: "🌿", label: "Ботва растёт" };
@@ -5841,21 +5774,21 @@ input, textarea, select, [contenteditable="true"] {
       let qty = v.yieldMin + Math.floor(Math.random() * (v.yieldMax - v.yieldMin + 1));
       if (p.hilled) qty += 1;
       if (p.fertilized) qty += 1;
-      qty += Number(st.skills?.yield || 0);
+      qty += Math.floor(Number(st.skills?.yield || 0) * 0.75);
       return Math.max(2, qty);
     }
 
     function checkGoldenDrop() {
       const uSoil = Number(st.upgraders?.soil || 0);
       const uMag = Number(st.upgraders?.magnet || 0);
-      const chance = GOLDEN_DROP_CHANCE + uSoil * 0.005 + uMag * 0.01;
+      const chance = GOLDEN_DROP_CHANCE + uSoil * 0.003 + uMag * 0.007;
       if (Math.random() < chance) {
-        const reward = 350 + uMag * 150;
+        const reward = Math.round((250 + uMag * 120) * (st.econMult || 1));
         st.goldenCount = (st.goldenCount || 0) + 1;
         st.money += reward;
-        gainXp(75 + uMag * 20);
-        addLog(`✨ НЕВЕРОЯТНО! Выпала ЗОЛОТАЯ КАРТОШКА (+${reward} ₽)!`);
-        beep(1180, 0.22);
+        gainXp(60 + uMag * 15);
+        addLog(`✨ Выпала ЗОЛОТАЯ КАРТОШКА (+${reward} ₽)!`);
+        beep(1180, 0.2);
       }
     }
 
@@ -5863,73 +5796,782 @@ input, textarea, select, [contenteditable="true"] {
       st.day++;
       st.ticksInDay = 0;
       st.weatherIdx = Math.floor(Math.random() * WEATHERS.length);
-      st.orders = genOrders(st.day);
+      const rent = calcDailyRent();
+      if (st.money >= rent) {
+        st.money -= rent;
+        addLog(`Смена #${st.day}: списана аренда SFC (-${rent} ₽).`);
+      } else {
+        st.money = 0;
+        st.rating = Math.max(1.0, Math.round((st.rating - 0.15) * 10) / 10);
+        addLog(`Смена #${st.day}: не хватило на аренду (${rent} ₽) — рейтинг снизился!`);
+      }
+      st.orders = genOrders(st.day, calcLevel());
       const w = WEATHERS[st.weatherIdx];
+      const uSoil = Number(st.upgraders?.soil || 0);
       st.plots.forEach(p => {
         if (p.stage !== "growing") return;
         if (st.sprinkler) p.water = Math.max(p.water, 70);
         else p.water = Math.max(0, Math.min(100, p.water - w.evap * 4));
         const v = VARIETIES[p.variety] || VARIETIES.nevsky;
-        const skGrow = 1 + Number(st.skills?.grow || 0) * 0.12;
-        const speed = 28 * v.growRate * w.growth * skGrow * (p.fertilized ? 1.3 : 1) * (p.weeds ? 0.7 : 1) * (p.beetle ? 0.5 : 1);
+        const skGrow = (1 + Number(st.skills?.grow || 0) * 0.10) * (1 + uSoil * 0.18);
+        const speed = 22 * v.growRate * w.growth * skGrow * (p.fertilized ? 1.25 : 1) * (p.weeds ? 0.65 : 1) * (p.beetle ? 0.45 : 1);
         p.progress = Math.min(100, p.progress + speed);
-        if (p.progress >= 100) {
-          p.stage = "ready";
-          p.beetle = false;
-          p.weeds = false;
-        } else {
+        if (p.progress >= 100) { p.stage = "ready"; p.beetle = false; p.weeds = false; }
+        else {
           if (Math.random() < 0.35) p.weeds = true;
           if (p.progress > 25 && Math.random() < 0.25) p.beetle = true;
         }
       });
-      addLog(`Наступил день ${st.day} (${w.label}). Обновлены заказы покупателей.`);
     }
-
-    function renderOrders() {
-      const box = $("potOrdersList");
-      if (!box) return;
-      box.innerHTML = (st.orders || []).map((o, idx) => {
-        const canFulfill = !o.done && st.puree >= o.need;
-        return `
-          <div style="padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <b style="font-size:12.5px">${esc(o.title)}</b>
-              <span style="font-size:11px;font-weight:800;color:var(--mint)">+${o.reward} ₽</span>
-            </div>
-            <div class="date-small">Нужно готовых порций: ${o.need} (у тебя: ${st.puree})</div>
-            <button type="button" class="btn sm ${canFulfill ? "primary" : ""}" data-order-idx="${idx}" ${canFulfill ? "" : "disabled"}>
-              ${o.done ? "✓ Выполнено" : "📦 Сдать заказ"}
-            </button>
-          </div>`;
-      }).join("");
-    }
-
 
     function upgCost(key) {
       const lv = Number(st.upgraders?.[key] || 0);
-      const base = { autoharvest: 400, soil: 280, stove: 320, magnet: 450 }[key] || 300;
-      return Math.round(base * Math.pow(1.55, lv));
+      const base = { autoharvest: 1500, soil: 1200, stove: 1400, magnet: 2000, cooler: 1100 }[key] || 1200;
+      return Math.round(base * Math.pow(1.95, lv));
     }
 
-    function renderUpgraders() {
+    function getBuyAmount(unitPrice) {
+      if (shopQtyMode === "max") {
+        return Math.floor(st.money / Math.max(1, unitPrice));
+      }
+      if (shopQtyMode === "custom") {
+        return Math.max(1, Math.min(9999, Math.floor(Number($("sfcCustomQty")?.value) || 1)));
+      }
+      return Math.max(1, Number(shopQtyMode) || 1);
+    }
+
+    function renderShop() {
+      if ($("sfcShopBalance")) $("sfcShopBalance").textContent = `Касса: ${st.money.toLocaleString("ru-RU")} ₽`;
+      document.querySelectorAll("#sfcQtyBar [data-qty]").forEach(b => {
+        b.classList.toggle("active", b.dataset.qty === shopQtyMode);
+      });
+
+      const invCounts = {
+        seeds: st.seeds, bottles: st.bottles, butter: st.butter,
+        milk: st.milk, herbs: st.herbs, garlic: st.garlic, fert: st.fert
+      };
+      for (const [key, item] of Object.entries(SHOP_ITEMS)) {
+        const btn = $("potShop")?.querySelector(`[data-buy="${key}"]`);
+        if (!btn) continue;
+        const qty = getBuyAmount(item.unitPrice);
+        const totalCost = qty * item.unitPrice;
+        const canBuy = qty > 0 && st.money >= totalCost;
+        btn.disabled = !canBuy;
+        const lbl = btn.querySelector(`[data-lbl="${key}"]`);
+        const sub = btn.querySelector(`[data-sub="${key}"]`);
+        if (lbl) lbl.textContent = `${item.name} (есть: ${invCounts[key] || 0})`;
+        if (sub) {
+          sub.textContent = shopQtyMode === "max"
+            ? (qty > 0 ? `+${qty} шт. за ${totalCost.toLocaleString("ru-RU")} ₽ (НА ВСЁ)` : `${item.unitPrice} ₽/шт · не хватает`)
+            : `+${qty} шт. · ${totalCost.toLocaleString("ru-RU")} ₽ (${item.unitPrice} ₽/шт)`;
+        }
+      }
+
+      const spBtn = $("shopSprinkler");
+      if (spBtn) {
+        spBtn.disabled = st.sprinkler || st.money < 1200;
+        spBtn.querySelector("small").textContent = st.sprinkler ? "✓ Куплено и работает" : "1 200 ₽ · держит влагу";
+      }
+      const p2Btn = $("shopPot2x");
+      if (p2Btn) {
+        const potPrice = Math.round(900 * Math.pow(1.85, (st.potsCount || 1) - 1));
+        p2Btn.disabled = st.money < potPrice;
+        p2Btn.querySelector("b").textContent = `🍟 Фритюрница (всего: ${st.potsCount})`;
+        p2Btn.querySelector("small").textContent = `${potPrice.toLocaleString("ru-RU")} ₽ · +1 порция за жарку`;
+      }
+
       const u = st.upgraders || {};
-      const items = [
-        ["upgAutoHarvestBtn", "autoharvest", "🚜 Автосборщик", "сам собирает и сажает"],
-        ["upgSoilBtn",        "soil",        "🧪 Супер-почва",  "+20% рост и шанс золота"],
-        ["upgStoveBtn",       "stove",       "🔥 Турбо-плита",  "+40% скорость готовки"],
-        ["upgMagnetBtn",      "magnet",      "💎 Магнит золота","выше шанс и награда"]
+      const uItems = [
+        ["upgAutoHarvestBtn", "autoharvest", "🚜 Автосборщик",    "сам собирает и сажает"],
+        ["upgSoilBtn",        "soil",        "🧪 Супер-почва",     "+18% рост и шанс золота"],
+        ["upgStoveBtn",       "stove",       "🔥 Турбо-фритюр",    "+35% скорость готовки"],
+        ["upgMagnetBtn",      "magnet",      "💎 Магнит золота",   "выше шанс и награда"],
+        ["upgCoolerBtn",      "cooler",      "❄️ Охладитель бара", "холоднее старт и +1 напиток"]
       ];
-      for (const [id, key, title, desc] of items) {
+      for (const [id, key, title, desc] of uItems) {
         const btn = $(id);
         if (!btn) continue;
         const lv = Number(u[key] || 0);
         const cost = upgCost(key);
         btn.disabled = st.money < cost;
         btn.querySelector("b").textContent = `${title} (Ур. ${lv})`;
-        btn.querySelector("small").textContent = `${cost} ₽ · ${desc}`;
+        btn.querySelector("small").textContent = `${cost.toLocaleString("ru-RU")} ₽ · ${desc}`;
       }
     }
 
+    function renderSkillsAndSkins() {
+      const pts = availSkillPts();
+      if ($("potSkillPts")) $("potSkillPts").textContent = String(pts);
+      const s = st.skills || {};
+      if ($("skGrowDesc")) $("skGrowDesc").textContent = `Ур. ${s.grow || 0} · +${(s.grow || 0) * 10}% рост`;
+      if ($("skYieldDesc")) $("skYieldDesc").textContent = `Ур. ${s.yield || 0} · +${Math.floor((s.yield || 0) * 0.75)} клубней`;
+      if ($("skChefDesc")) $("skChefDesc").textContent = `Ур. ${s.chef || 0} · +${(s.chef || 0) * 12}% цена блюд`;
+      if ($("skBarDesc")) $("skBarDesc").textContent = `Ур. ${s.bar || 0} · +${(s.bar || 0) * 15}% цена напитков`;
+      if ($("skMgrDesc")) $("skMgrDesc").textContent = `Ур. ${s.manager || 0} · -${Math.min(50, (s.manager || 0) * 6)}% аренда, +${(s.manager || 0) * 8}% комбо`;
+
+      document.querySelectorAll("#sfcSkillGrid [data-sk]").forEach(btn => {
+        const amt = btn.dataset.skamt === "all" ? 1 : Number(btn.dataset.skamt);
+        btn.disabled = pts < amt;
+      });
+
+      const eq = getSkinById(st.equippedSkin);
+      if ($("skinEquippedBadge")) $("skinEquippedBadge").textContent = `Надет: ${eq.ico} ${eq.name} (+${Math.round(eq.bonus * 100)}%)`;
+      if ($("skinBuyBaseBtn")) $("skinBuyBaseBtn").disabled = st.money < 150;
+      if ($("skinBuyUncommonBtn")) $("skinBuyUncommonBtn").disabled = st.money < 350;
+
+      const inv = st.skinsInv || {};
+      const ownedIds = POTATO_SKINS.filter(sk => (inv[sk.id] || 0) > 0).map(sk => sk.id);
+      const fromSel = $("skinFromSelect");
+      const toSel = $("skinToSelect");
+      if (!fromSel || !toSel) return;
+
+      const prevFrom = fromSel.value, prevTo = toSel.value;
+      fromSel.innerHTML = ownedIds.length
+        ? ownedIds.map(id => {
+            const sk = getSkinById(id);
+            return `<option value="${sk.id}">${sk.ico} ${sk.name} (${sk.price.toLocaleString("ru-RU")} ₽) ×${inv[id]}</option>`;
+          }).join("")
+        : '<option value="">Нет скинов</option>';
+      if (ownedIds.includes(prevFrom)) fromSel.value = prevFrom;
+
+      const curFrom = fromSel.value ? getSkinById(fromSel.value) : null;
+      const targets = curFrom ? POTATO_SKINS.filter(sk => sk.price > curFrom.price) : [];
+      toSel.innerHTML = targets.length
+        ? targets.map(sk => `<option value="${sk.id}">${sk.ico} ${sk.name} (${sk.price.toLocaleString("ru-RU")} ₽)</option>`).join("")
+        : '<option value="">Макс. скин</option>';
+      if (targets.some(t => t.id === prevTo)) toSel.value = prevTo;
+
+      const chance = (curFrom && toSel.value) ? calcSkinChance(curFrom.id, toSel.value) : 0;
+      if ($("skinChanceText")) $("skinChanceText").textContent = chance ? `Шанс успеха: ${chance}%` : "Шанс успеха: —";
+      if ($("skinBarWin")) $("skinBarWin").style.width = `${chance}%`;
+      if ($("skinUpgradeBtn")) $("skinUpgradeBtn").disabled = _skinRolling || chance <= 0;
+
+      const invEl = $("skinInvList");
+      if (invEl) {
+        if (!ownedIds.length) {
+          invEl.innerHTML = '<span class="date-small">Инвентарь пуст — купи базовый скин выше!</span>';
+        } else {
+          invEl.innerHTML = ownedIds.map(id => {
+            const sk = getSkinById(id);
+            const isEq = st.equippedSkin === id;
+            const sellPrice = Math.round(sk.price * 0.75);
+            return `
+              <div class="skin-chip ${isEq ? "equipped" : ""}" style="border-color:${isEq ? "var(--mint)" : sk.color}">
+                <span>${sk.ico} <b style="color:${sk.color}">${esc(sk.name)}</b> ×${inv[id]}</span>
+                <button type="button" class="btn sm" data-skin-eq="${sk.id}" style="padding:2px 6px;font-size:10px">${isEq ? "✓" : "Надеть"}</button>
+                <button type="button" class="btn sm" data-skin-sell="${sk.id}" style="padding:2px 6px;font-size:10px">💰${sellPrice.toLocaleString("ru-RU")}</button>
+              </div>`;
+          }).join("");
+        }
+      }
+    }
+
+    function renderKitchen() {
+      const k = st.kitchen;
+      const dm = DISH_META[st.dishMode] || DISH_META.fries;
+      document.querySelectorAll("#potKitchenSteps .k-step").forEach(el => {
+        const idx = Number(el.dataset.ks);
+        el.classList.toggle("active", idx === k.step);
+        el.classList.toggle("done", idx < k.step);
+      });
+      $("potPantryInfo").textContent = `🍲 Фритюрниц: ${st.potsCount} · 🧈 Масло: ${st.butter} · 🥛 Молоко: ${st.milk} · 🌿 Зелень: ${st.herbs} · 🧄 Чеснок: ${st.garlic}`;
+
+      const box = $("potKitchenStage");
+      if (!box) return;
+      if (k.step === 0) {
+        const need = dm.needPot || 3;
+        const canStart = st.harvest >= need || k.peeled > 0;
+        box.innerHTML = `
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔪 Шаг 1: ${esc(dm.step1)} (${k.peeled}/${need})</div>
+          <div class="date-small" style="margin-bottom:8px">Для «${esc(dm.name)}» нужно ${need} свежих клубней с фермы.</div>
+          <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${Math.round((k.peeled / need) * 100)}%"></div></div>
+          <button type="button" class="btn primary sm" id="kPeelBtn" ${canStart ? "" : "disabled"} style="margin-top:8px">🔪 Подготовить клубень (${k.peeled}/${need})</button>`;
+        $("kPeelBtn").onclick = () => {
+          if (k.peeled === 0) {
+            if (st.harvest < need) { toast(`Нужно минимум ${need} картофелины`); return; }
+            st.harvest -= need;
+            k.variety = $("potVarietySelect")?.value || "nevsky";
+          }
+          k.peeled++;
+          gainXp(4);
+          beep(560 + k.peeled * 60, 0.06);
+          if (k.peeled >= need) {
+            k.step = 1; k.boilProgress = 0; k.salted = false; k.boilQuality = 100;
+          }
+          save(); renderSfc();
+        };
+      } else if (k.step === 1) {
+        const pct = Math.min(100, Math.round(k.boilProgress));
+        const inZone = pct >= 68 && pct <= 88;
+        const overcooked = pct > 88;
+        box.innerHTML = `
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔥 Шаг 2: ${esc(dm.step2)} (${pct}%)</div>
+          <div class="date-small" style="margin-bottom:8px">Посоли и сними в зелёной зоне (68–88%) для идеальной корочки!</div>
+          <div class="kitchen-meter">
+            <div class="kitchen-meter-zone"></div>
+            <div class="kitchen-meter-fill" style="width:${pct}%;background:${overcooked ? "var(--red)" : inZone ? "var(--mint)" : "var(--gold)"}"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button type="button" class="btn sm ${k.salted ? "mint" : ""}" id="kSaltBtn" ${k.salted ? "disabled" : ""}>🧂 ${k.salted ? "Посолено" : "Посолить"}</button>
+            <button type="button" class="btn primary sm" id="kDrainBtn" ${pct < 45 ? "disabled" : ""}>💨 Снять с огня</button>
+          </div>`;
+        $("kSaltBtn").onclick = () => { k.salted = true; beep(700, 0.07); save(); renderKitchen(); };
+        $("kDrainBtn").onclick = () => {
+          k.boilQuality = inZone ? 100 : (overcooked ? 65 : 60);
+          k.step = 2;
+          k.mashProgress = dm.fast3 ? 50 : 0;
+          k.addedButter = false; k.addedMilk = false; k.addedHerbs = false; k.addedGarlic = false;
+          gainXp(8); beep(780, 0.08); save(); renderSfc();
+        };
+      } else if (k.step === 2) {
+        const pct = Math.min(100, Math.round(k.mashProgress));
+        box.innerHTML = `
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🍽 Шаг 3: ${esc(dm.step3)} (${pct}%)</div>
+          <div class="date-small" style="margin-bottom:8px">Добавь масло, сыр, зелень или чесночный соус SFC и доведи до 100%!</div>
+          <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${pct}%"></div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+            <button type="button" class="btn primary sm" id="kMashBtn">${esc(dm.action3)}</button>
+            <button type="button" class="btn sm ${k.addedButter ? "mint" : ""}" id="kButterBtn" ${k.addedButter || st.butter <= 0 ? "disabled" : ""}>🧈 Масло (${st.butter})</button>
+            <button type="button" class="btn sm ${k.addedMilk ? "mint" : ""}" id="kMilkBtn" ${k.addedMilk || st.milk <= 0 ? "disabled" : ""}>🥛 Сыр (${st.milk})</button>
+            <button type="button" class="btn sm ${k.addedHerbs ? "mint" : ""}" id="kHerbsBtn" ${k.addedHerbs || st.herbs <= 0 ? "disabled" : ""}>🌿 Специи (${st.herbs})</button>
+            <button type="button" class="btn sm ${k.addedGarlic ? "mint" : ""}" id="kGarlicBtn" ${k.addedGarlic || st.garlic <= 0 ? "disabled" : ""}>🧄 Соус (${st.garlic})</button>
+          </div>`;
+        $("kButterBtn").onclick = () => { if (st.butter > 0 && !k.addedButter) { st.butter--; k.addedButter = true; save(); renderSfc(); } };
+        $("kMilkBtn").onclick = () => { if (st.milk > 0 && !k.addedMilk) { st.milk--; k.addedMilk = true; save(); renderSfc(); } };
+        $("kHerbsBtn").onclick = () => { if (st.herbs > 0 && !k.addedHerbs) { st.herbs--; k.addedHerbs = true; save(); renderSfc(); } };
+        $("kGarlicBtn").onclick = () => { if (st.garlic > 0 && !k.addedGarlic) { st.garlic--; k.addedGarlic = true; save(); renderSfc(); } };
+        $("kMashBtn").onclick = () => {
+          k.mashProgress += 25;
+          beep(480 + k.mashProgress * 3, 0.05);
+          if (k.mashProgress >= 100) {
+            const portions = 1 + Math.max(0, (st.potsCount || 1) - 1);
+            let score = 2;
+            if (k.salted) score += 0.5;
+            if (k.boilQuality >= 95) score += 0.9;
+            if (k.addedButter) score += 0.5;
+            if (k.addedMilk) score += 0.5;
+            if (k.addedHerbs) score += 0.5;
+            if (k.addedGarlic) score += 0.6;
+            const stars = Math.min(5, Math.max(1, Math.round(score)));
+            const vMult = VARIETIES[k.variety]?.priceMult || 1;
+            const chefMult = 1 + Number(st.skills?.chef || 0) * 0.12;
+            const marketMult = WEATHERS[st.weatherIdx]?.market || 1;
+            const skinBonus = 1 + getSkinById(st.equippedSkin).bonus;
+            const ratingMult = 0.8 + (st.rating || 3) * 0.08;
+            const batchPrice = Math.round(portions * (24 + stars * 9) * vMult * dm.mult * chefMult * marketMult * skinBonus * ratingMult * (st.econMult || 1));
+
+            st.puree += portions;
+            st.pureeValue += batchPrice;
+            st.totalServed += portions;
+            gainXp(16 * stars);
+            k.lastStars = stars;
+            k.lastBatchPrice = batchPrice;
+            k.step = 3;
+            addLog(`Кухня SFC: ${portions} порц. «${dm.name}» (${"★".repeat(stars)}) на ${batchPrice} ₽.`);
+            beep(880, 0.12);
+          }
+          save(); renderSfc();
+        };
+      } else {
+        box.innerHTML = `
+          <div style="font-weight:750;font-size:14px;color:var(--mint);margin-bottom:4px">🍗 Готово к выдаче! ${"★".repeat(k.lastStars)}</div>
+          <div class="date-small" style="margin-bottom:10px">Партия оценена в ${k.lastBatchPrice} ₽. Выдай по комбо-заказу в зале или продай на кассе!</div>
+          <button type="button" class="btn primary sm" id="kNextBatchBtn">🍟 Готовить следующую</button>`;
+        $("kNextBatchBtn").onclick = () => { k.step = 0; k.peeled = 0; save(); renderSfc(); };
+      }
+    }
+
+    function renderHall() {
+      const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
+      const rent = calcDailyRent();
+      if ($("sfcRentInfo")) $("sfcRentInfo").textContent = `Аренда/смена: ${rent} ₽`;
+      if ($("potMarketTrend")) $("potMarketTrend").textContent = `Спрос: ×${(w.market || 1).toFixed(2)}`;
+      if ($("sfcQuickSummary")) {
+        $("sfcQuickSummary").textContent = `Комбо: ${st.combosDone || 0} · Золотых: ${st.goldenCount || 0} · Множитель: ×${st.econMult || 1}`;
+      }
+
+      const sellBtn = $("potSellPureeBtn");
+      if (sellBtn) {
+        sellBtn.disabled = st.puree <= 0;
+        sellBtn.textContent = st.puree > 0 ? `🍟 Продать блюда (+${st.pureeValue} ₽)` : "🍟 Продать блюда";
+      }
+      const sellDrinkBtn = $("sfcSellDrinksBtn");
+      if (sellDrinkBtn) {
+        sellDrinkBtn.disabled = st.drinks <= 0;
+        sellDrinkBtn.textContent = st.drinks > 0 ? `🍺 Продать напитки (+${st.drinksValue} ₽)` : "🍺 Продать напитки";
+      }
+
+      const box = $("potOrdersList");
+      if (box) {
+        const mgrTip = 1 + Number(st.skills?.manager || 0) * 0.08;
+        box.innerHTML = (st.orders || []).map((o, idx) => {
+          const needF = o.needFood ?? o.need ?? 2;
+          const needD = o.needDrink ?? 1;
+          const canFulfill = !o.done && st.puree >= needF && st.drinks >= needD;
+          const totalReward = Math.round(o.reward * mgrTip * (st.econMult || 1));
+          return `
+            <div class="sfc-order-card ${o.vip ? "vip" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <b style="font-size:12.5px">${esc(o.title)}</b>
+                <span style="font-size:11.5px;font-weight:800;color:var(--mint)">+${totalReward} ₽</span>
+              </div>
+              <div class="date-small">🍟 Блюда: ${st.puree}/${needF} · 🍺 Напитки: ${st.drinks}/${needD}</div>
+              <button type="button" class="btn sm ${canFulfill ? "primary" : ""}" data-order-idx="${idx}" ${canFulfill ? "" : "disabled"}>
+                ${o.done ? "✓ Выдано" : "🍗 Выдать комбо"}
+              </button>
+            </div>`;
+        }).join("");
+      }
+      if ($("potatoLog")) $("potatoLog").innerHTML = st.log.map(l => `<div>• ${esc(l)}</div>`).join("");
+    }
+
+    function renderFarm() {
+      if ($("potGardenTitle")) $("potGardenTitle").textContent = `🌱 Ферма SFC (${st.plots.length}/${MAX_PLOTS} лунок · Семена: ${st.seeds} шт.)`;
+      if ($("potCompostInfo")) $("potCompostInfo").textContent = `♻️ Компост: ${Math.min(100, Math.round(st.compost || 0))}% · Готово: ${st.compostReady || 0} · 🌾 Перегной: ${st.fert}`;
+      if ($("potCollectCompostBtn")) $("potCollectCompostBtn").disabled = (st.compostReady || 0) <= 0;
+
+      const expandStep = Math.floor(Math.max(0, st.plots.length - 6) / 2);
+      const expandCost = Math.round(650 * Math.pow(1.75, expandStep));
+      if ($("potExpandGardenBtn")) {
+        const full = st.plots.length >= MAX_PLOTS;
+        $("potExpandGardenBtn").disabled = full || st.money < expandCost;
+        $("potExpandGardenBtn").textContent = full ? "✓ Макс. ферма" : `➕ Расширить (${expandCost.toLocaleString("ru-RU")} ₽)`;
+      }
+
+      if ($("potatoPlots")) {
+        $("potatoPlots").innerHTML = st.plots.map((p, i) => {
+          const vis = plotVisual(p);
+          const vName = VARIETIES[p.variety]?.name || "Невский";
+          const tags = [];
+          if (p.stage === "growing") {
+            if (p.beetle) tags.push('<span class="potato-tag warn">🪲 Жук!</span>');
+            if (p.weeds) tags.push('<span class="potato-tag warn">🌾 Сорняки</span>');
+            if (p.hilled) tags.push('<span class="potato-tag ok">⛰ Окучено</span>');
+            if (p.fertilized) tags.push('<span class="potato-tag ok">🌾 Удобрено</span>');
+          }
+          let btns = "";
+          if (p.stage === "empty") btns = `<button type="button" class="btn sm" data-p-act="dig" data-i="${i}">⛏ Вскопать</button>`;
+          else if (p.stage === "dug") btns = `<button type="button" class="btn sm primary" data-p-act="plant" data-i="${i}">🌱 Посадить</button>`;
+          else if (p.stage === "ready") btns = `<button type="button" class="btn sm primary" data-p-act="harvest" data-i="${i}">🧺 Выкопать</button>`;
+          else {
+            if (p.beetle) btns += `<button type="button" class="btn sm danger" data-p-act="bug" data-i="${i}">🪲 Убрать</button>`;
+            if (p.weeds) btns += `<button type="button" class="btn sm" data-p-act="weed" data-i="${i}">✂ Прополоть</button>`;
+            if (!p.hilled && p.progress >= 30) btns += `<button type="button" class="btn sm" data-p-act="hill" data-i="${i}">⛰ Окучить</button>`;
+            if (p.water < 75) btns += `<button type="button" class="btn sm" data-p-act="water" data-i="${i}">💧 Полить</button>`;
+            if (!p.fertilized && st.fert > 0) btns += `<button type="button" class="btn sm" data-p-act="fert" data-i="${i}">🌾 Удобрить</button>`;
+          }
+          return `
+            <div class="potato-plot ${p.stage === "ready" ? "ready" : ""} ${p.beetle ? "bugged" : ""}">
+              <div class="potato-plot-top"><span>Лунка #${i + 1}</span><span>${p.stage === "growing" || p.stage === "ready" ? esc(vName) : ""}</span></div>
+              <div class="potato-plot-vis">${vis.ico}</div>
+              <div class="potato-plot-name">${vis.label}</div>
+              ${p.stage === "growing" || p.stage === "ready" ? `
+                <div class="potato-plot-bars">
+                  <div class="pbar grow" title="Рост ${Math.round(p.progress)}%"><i style="width:${Math.round(p.progress)}%"></i></div>
+                  <div class="pbar water" title="Влага ${Math.round(p.water)}%"><i style="width:${Math.round(p.water)}%"></i></div>
+                </div>` : ""}
+              ${tags.length ? `<div class="potato-tags">${tags.join("")}</div>` : ""}
+              <div class="potato-plot-btns">${btns}</div>
+            </div>`;
+        }).join("");
+      }
+    }
+
+    function renderSfc() {
+      const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
+      const li = calcLevelInfo();
+      $("potatoWeatherBadge").textContent = `${w.label} · День ${st.day} · Ур. ${li.lvl}`;
+      if ($("sfcRankSubtitle")) $("sfcRankSubtitle").textContent = `Ранг: ${getSfcRank(li.lvl)} · Жарь фри и баскеты, разливай газировку в баре и развивай ресторан`;
+      $("potMoney").textContent = `${st.money.toLocaleString("ru-RU")} ₽`;
+      $("potHarvest").textContent = `${st.harvest} шт.`;
+      $("potPuree").textContent = `${st.puree} порц.`;
+      if ($("sfcDrinks")) $("sfcDrinks").textContent = `${st.drinks} шт.`;
+      if ($("sfcRating")) $("sfcRating").textContent = `⭐ ${Number(st.rating || 3).toFixed(1)}`;
+      $("potLevel").textContent = `Ур. ${li.lvl} (${li.curXp}/${li.needXp} XP)`;
+
+      if (activeSfcTab === "hall") renderHall();
+      else if (activeSfcTab === "kitchen") { renderKitchen(); syncSodaUI(); }
+      else if (activeSfcTab === "farm") renderFarm();
+      else if (activeSfcTab === "shop") renderShop();
+      else if (activeSfcTab === "skills") renderSkillsAndSkins();
+
+      const pScore = Number(st.money || 0) + Number(st.xp || 0) * 2 + Number(st.combosDone || 0) * 180 + Number(st.goldenCount || 0) * 300;
+      if (pScore > 200) {
+        recordGameScore("potato", "", pScore, `${st.money.toLocaleString("ru-RU")} ₽ · Ур.${li.lvl}`, `${getSfcRank(li.lvl)}`);
+      } else {
+        renderAllLeaderboards();
+      }
+    }
+
+    // --- INTEGRATED SODA BAR ENGINE ---
+    const sodaCanvas = $("sodaCanvas");
+    const sodaCtx = sodaCanvas ? sodaCanvas.getContext("2d") : null;
+    let sodaFlavor = "amber";
+    let sodaTemp = 18;
+    let sodaPressure = 35;
+    let sodaOpened = false;
+    let sodaPouring = false;
+    let sodaFinished = false;
+    let sodaBottleFill = 100;
+    let sodaGlassLiq = 0;
+    let sodaGlassFoam = 0;
+    let sodaOverflow = false;
+    let sodaShakeAnim = 0;
+    let sodaCapAnim = { active: false, x: 120, y: 88, vx: 0, vy: 0, rot: 0, vrot: 0 };
+    let sodaParticles = [];
+    let sodaBubbles = Array.from({ length: 22 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 2.2, s: 0.004 + Math.random() * 0.01
+    }));
+
+    function playPopFizzSound(isFountain = false) {
+      if (!settings.sound) return;
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ac.currentTime;
+        const osc = ac.createOscillator(), og = ac.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
+        og.gain.setValueAtTime(0.2, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(og); og.connect(ac.destination);
+        osc.start(now); osc.stop(now + 0.1);
+
+        const dur = isFountain ? 0.95 : 0.55;
+        const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.35;
+        const noise = ac.createBufferSource(); noise.buffer = buf;
+        const filter = ac.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = isFountain ? 3200 : 4800;
+        const ng = ac.createGain();
+        ng.gain.setValueAtTime(0.001, now + 0.03);
+        ng.gain.linearRampToValueAtTime(isFountain ? 0.22 : 0.12, now + 0.08);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter); filter.connect(ng); ng.connect(ac.destination);
+        noise.start(now + 0.03); noise.stop(now + dur);
+      } catch {}
+    }
+
+    function spawnFoamSpray(x, y, count, speed) {
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
+        const spd = speed * (0.5 + Math.random() * 0.9);
+        sodaParticles.push({ x, y, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd, r: 3 + Math.random() * 5, life: 1 });
+      }
+    }
+
+    function syncSodaUI() {
+      if (!$("sodaPhaseBadge")) return;
+      $("sodaPhaseBadge").textContent = `${sodaFinished ? "Готово!" : sodaOpened ? "Открыта" : "Закрыта"} · Заготовок: ${st.bottles}`;
+      if ($("sfcBarStats")) $("sfcBarStats").textContent = `Налито: ${st.barOpened || 0} · Идеал: ${st.barPerfect || 0}`;
+      if ($("sodaTempLabel")) $("sodaTempLabel").textContent = `+${sodaTemp}°C` + (sodaTemp <= 8 ? " ❄️" : "");
+      if ($("sodaPressVal")) $("sodaPressVal").textContent = `${Math.round(sodaPressure)}%`;
+      if ($("sodaPressBar")) {
+        $("sodaPressBar").style.width = `${Math.round(sodaPressure)}%`;
+        $("sodaPressBar").style.background = sodaPressure > 75 ? "linear-gradient(90deg,var(--gold),var(--red))" : "linear-gradient(90deg,var(--mint),var(--gold))";
+      }
+      if ($("sodaTiltVal")) $("sodaTiltVal").textContent = `${$("sodaTilt").value}°`;
+      if ($("sodaChillBtn")) $("sodaChillBtn").disabled = sodaOpened || sodaTemp <= 3;
+      if ($("sodaShakeBtn")) $("sodaShakeBtn").disabled = sodaOpened;
+      if ($("sodaTapBtn")) $("sodaTapBtn").disabled = sodaOpened || sodaPressure <= 15;
+      if ($("sodaOpenBtn")) {
+        $("sodaOpenBtn").classList.toggle("hidden", sodaOpened);
+        $("sodaOpenBtn").disabled = st.bottles <= 0;
+      }
+      if ($("sodaPourBtn")) $("sodaPourBtn").classList.toggle("hidden", !sodaOpened || sodaFinished);
+    }
+
+    function resetSodaBottle() {
+      const coolerLv = Number(st.upgraders?.cooler || 0);
+      sodaTemp = Math.max(4, 18 - coolerLv * 3);
+      sodaPressure = Math.round(30 * (SODA_FLAVORS[sodaFlavor]?.fizz || 1));
+      sodaOpened = false; sodaPouring = false; sodaFinished = false;
+      sodaBottleFill = 100; sodaGlassLiq = 0; sodaGlassFoam = 0;
+      sodaOverflow = false; sodaShakeAnim = 0;
+      sodaCapAnim = { active: false, x: 120, y: 88, vx: 0, vy: 0, rot: 0, vrot: 0 };
+      sodaParticles = [];
+      if ($("sodaResult")) $("sodaResult").innerHTML = `Бутылка «<b>${esc(SODA_FLAVORS[sodaFlavor].name)}</b>» готова. Охлади, открой и налей в кружку!`;
+      syncSodaUI();
+    }
+
+    function evaluateSodaPour() {
+      if (sodaFinished) return;
+      sodaFinished = true;
+      sodaPouring = false;
+      const total = sodaGlassLiq + sodaGlassFoam;
+      let stars = 3, msg = "";
+      if (sodaOverflow) {
+        stars = 2;
+        msg = "🌊 Пена убежала! Наклоняй кружку сильнее (35–45°).";
+      } else if (total >= 74 && sodaGlassFoam >= 12 && sodaGlassFoam <= 32) {
+        stars = 5;
+        st.barPerfect = (st.barPerfect || 0) + 1;
+        st.rating = Math.min(5.0, Math.round((st.rating + 0.05) * 100) / 100);
+        msg = "🏆 Идеальный налив 5★! +рейтинг SFC и максимум к цене напитка.";
+      } else if (total >= 62 && sodaGlassFoam >= 7 && sodaGlassFoam <= 40) {
+        stars = 4;
+        msg = "👍 Отличный напиток для гостей SFC!";
+      } else {
+        stars = 3;
+        msg = "🥤 Неплохо — напиток добавлен на барную стойку.";
+      }
+      const fl = SODA_FLAVORS[sodaFlavor] || SODA_FLAVORS.amber;
+      const qtyMade = 1 + Math.floor(Number(st.upgraders?.cooler || 0) / 2);
+      const barMult = 1 + Number(st.skills?.bar || 0) * 0.15;
+      const skinBonus = 1 + getSkinById(st.equippedSkin).bonus * 0.5;
+      const val = Math.round(qtyMade * (20 + stars * 8) * fl.priceMult * barMult * skinBonus * (st.econMult || 1));
+      st.drinks += qtyMade;
+      st.drinksValue += val;
+      gainXp(12 * stars);
+      addLog(`Бар SFC: налито +${qtyMade} «${fl.name}» (${"★".repeat(stars)}) на ${val} ₽.`);
+      if ($("sodaResult")) $("sodaResult").innerHTML = `<b>${"★".repeat(stars)} (+${qtyMade} в бар, ${val} ₽)</b><br>${msg}`;
+      beep(stars === 5 ? 920 : 640, 0.12);
+      save();
+      renderSfc();
+    }
+
+    document.querySelectorAll("#sodaFlavors [data-soda]").forEach(btn => {
+      btn.onclick = () => {
+        sodaFlavor = btn.dataset.soda;
+        document.querySelectorAll("#sodaFlavors [data-soda]").forEach(b => b.classList.toggle("active", b === btn));
+        resetSodaBottle();
+      };
+    });
+    if ($("sodaChillBtn")) $("sodaChillBtn").onclick = () => { if (!sodaOpened) { sodaTemp = Math.max(3, sodaTemp - 5); sodaPressure = Math.max(15, sodaPressure - 7); beep(760, 0.05); syncSodaUI(); } };
+    if ($("sodaShakeBtn")) $("sodaShakeBtn").onclick = () => { if (!sodaOpened) { sodaPressure = Math.min(100, sodaPressure + 20 * (SODA_FLAVORS[sodaFlavor]?.fizz || 1)); sodaShakeAnim = 14; beep(340, 0.06); syncSodaUI(); } };
+    if ($("sodaTapBtn")) $("sodaTapBtn").onclick = () => { if (!sodaOpened) { sodaPressure = Math.max(15, sodaPressure - 12); beep(520, 0.05); syncSodaUI(); } };
+    if ($("sodaTilt")) $("sodaTilt").oninput = syncSodaUI;
+    if ($("sodaNewBtn")) $("sodaNewBtn").onclick = resetSodaBottle;
+
+    if ($("sodaOpenBtn")) $("sodaOpenBtn").onclick = () => {
+      if (sodaOpened) return;
+      if (st.bottles <= 0) { toast("Нет заготовок бара — купи в магазине SFC!"); return; }
+      st.bottles--;
+      sodaOpened = true;
+      st.barOpened = (st.barOpened || 0) + 1;
+      const isFountain = (sodaPressure + (sodaTemp - 4) * 1.6) >= 88;
+      playPopFizzSound(isFountain);
+      sodaCapAnim = { active: true, x: 120, y: 92, vx: -3.2 - Math.random() * 2, vy: -9 - Math.random() * 3, rot: 0, vrot: -0.25 };
+      if (isFountain) {
+        st.barFountains = (st.barFountains || 0) + 1;
+        sodaBottleFill = Math.max(55, sodaBottleFill - 28);
+        spawnFoamSpray(120, 92, 42, 7.2);
+        $("sodaResult").innerHTML = "💥 <b>ПШШШ-ФОНТАН!</b> Но остаток ещё можно налить.";
+      } else {
+        spawnFoamSpray(120, 92, 12, 3.0);
+        $("sodaResult").innerHTML = "✨ <b>Чпок-пшш!</b> Удерживай «Налить»!";
+      }
+      save(); syncSodaUI();
+    };
+
+    const pourBtn = $("sodaPourBtn");
+    if (pourBtn) {
+      const startPour = e => { e.preventDefault(); window.getSelection?.()?.removeAllRanges?.(); if (sodaOpened && !sodaFinished) sodaPouring = true; };
+      const stopPour = () => { if (sodaPouring) { sodaPouring = false; if (sodaGlassLiq + sodaGlassFoam >= 42) evaluateSodaPour(); } };
+      pourBtn.addEventListener("selectstart", e => e.preventDefault());
+      pourBtn.addEventListener("pointerdown", startPour);
+      window.addEventListener("pointerup", stopPour);
+      window.addEventListener("pointercancel", stopPour);
+    }
+
+    let sodaRafId = null;
+    function ensureSodaLoop() {
+      if (sodaCanvas && activeView === "games" && activeMiniGame === "potato" && activeSfcTab === "kitchen") {
+        if (!sodaRafId) sodaRafId = requestAnimationFrame(drawSodaFrame);
+      } else if (sodaRafId) {
+        cancelAnimationFrame(sodaRafId);
+        sodaRafId = null;
+      }
+    }
+    window._ensureSodaLoop = ensureSodaLoop;
+
+    function drawSodaFrame() {
+      if (!sodaCtx || document.hidden || activeView !== "games" || activeMiniGame !== "potato" || activeSfcTab !== "kitchen") {
+        sodaRafId = null;
+        return;
+      }
+      sodaRafId = requestAnimationFrame(drawSodaFrame);
+
+      const fl = SODA_FLAVORS[sodaFlavor] || SODA_FLAVORS.amber;
+      const tiltDeg = Number($("sodaTilt")?.value) || 0;
+      const barSkillCalm = Math.max(0.55, 1 - Number(st.skills?.bar || 0) * 0.04);
+
+      if (sodaPouring && sodaOpened && !sodaFinished && sodaBottleFill > 0) {
+        sodaBottleFill = Math.max(0, sodaBottleFill - 0.9);
+        const tiltFactor = 1 - (tiltDeg / 45) * 0.72;
+        const tempFactor = 0.7 + (sodaTemp / 20) * 0.8;
+        const pressFactor = 0.65 + (sodaPressure / 100) * 0.9;
+        sodaGlassLiq = Math.min(100, sodaGlassLiq + 0.8);
+        sodaGlassFoam += 0.50 * tiltFactor * tempFactor * pressFactor * fl.fizz * barSkillCalm;
+        if (sodaGlassLiq + sodaGlassFoam >= 106) {
+          sodaOverflow = true;
+          spawnFoamSpray(305, 190, 5, 2.6);
+          evaluateSodaPour();
+        } else if (sodaBottleFill <= 0) {
+          evaluateSodaPour();
+        }
+      }
+
+      sodaCtx.clearRect(0, 0, sodaCanvas.width, sodaCanvas.height);
+      sodaCtx.fillStyle = "#0f172a";
+      sodaCtx.fillRect(0, 365, sodaCanvas.width, 75);
+      sodaCtx.fillStyle = "rgba(148,163,184,0.16)";
+      sodaCtx.fillRect(0, 365, sodaCanvas.width, 2);
+
+      // Bottle
+      sodaCtx.save();
+      let bx = 120, by = 245;
+      if (sodaShakeAnim > 0) { bx += Math.sin(sodaShakeAnim * 1.9) * 8; by += Math.cos(sodaShakeAnim * 2.3) * 4; sodaShakeAnim--; }
+      if (sodaPouring) { sodaCtx.translate(215, 165); sodaCtx.rotate(1.05); sodaCtx.translate(-120, -245); }
+      else { sodaCtx.translate(bx - 120, by - 245); }
+
+      sodaCtx.beginPath();
+      sodaCtx.moveTo(106, 95); sodaCtx.lineTo(134, 95); sodaCtx.lineTo(137, 155);
+      sodaCtx.quadraticCurveTo(156, 175, 156, 205); sodaCtx.lineTo(156, 355);
+      sodaCtx.quadraticCurveTo(156, 365, 144, 365); sodaCtx.lineTo(96, 365);
+      sodaCtx.quadraticCurveTo(84, 365, 84, 355); sodaCtx.lineTo(84, 205);
+      sodaCtx.quadraticCurveTo(84, 175, 103, 155); sodaCtx.closePath();
+
+      sodaCtx.save();
+      sodaCtx.clip();
+      sodaCtx.fillStyle = "rgba(148,163,184,0.14)";
+      sodaCtx.fillRect(75, 90, 90, 280);
+      const liqH = (sodaBottleFill / 100) * 235;
+      const gradB = sodaCtx.createLinearGradient(84, 365 - liqH, 156, 365);
+      gradB.addColorStop(0, fl.col1); gradB.addColorStop(1, fl.col2);
+      sodaCtx.fillStyle = gradB;
+      sodaCtx.fillRect(80, 365 - liqH, 80, liqH);
+
+      sodaCtx.fillStyle = "rgba(185,28,28,0.92)";
+      sodaCtx.fillRect(86, 225, 68, 72);
+      sodaCtx.strokeStyle = "#fde68a"; sodaCtx.lineWidth = 1.5;
+      sodaCtx.strokeRect(89, 228, 62, 66);
+      sodaCtx.fillStyle = "#fff"; sodaCtx.font = "bold 14px Inter, sans-serif"; sodaCtx.textAlign = "center";
+      sodaCtx.fillText("SFC", 120, 256);
+      sodaCtx.fillStyle = "#fde68a"; sodaCtx.font = "bold 10px Inter, sans-serif";
+      sodaCtx.fillText("CRAFT 0%", 120, 276);
+      sodaCtx.restore();
+
+      sodaCtx.strokeStyle = "rgba(226,232,240,0.45)"; sodaCtx.lineWidth = 2; sodaCtx.stroke();
+      if (!sodaOpened) {
+        sodaCtx.fillStyle = "#e4002b"; sodaCtx.fillRect(104, 86, 32, 10);
+        sodaCtx.strokeStyle = "#fde68a"; sodaCtx.strokeRect(104, 86, 32, 10);
+      }
+      sodaCtx.restore();
+
+      if (sodaPouring && sodaBottleFill > 0) {
+        sodaCtx.save();
+        sodaCtx.strokeStyle = fl.col1; sodaCtx.lineWidth = 7; sodaCtx.lineCap = "round";
+        sodaCtx.beginPath(); sodaCtx.moveTo(278, 128);
+        sodaCtx.quadraticCurveTo(296, 170, 300, 345 - (sodaGlassLiq / 100) * 145);
+        sodaCtx.stroke(); sodaCtx.restore();
+      }
+
+      // Mug
+      sodaCtx.save();
+      const mugTilt = sodaPouring ? -(tiltDeg * Math.PI) / 180 * 0.45 : 0;
+      sodaCtx.translate(305, 365); sodaCtx.rotate(mugTilt); sodaCtx.translate(-305, -365);
+      sodaCtx.strokeStyle = "rgba(226,232,240,0.45)"; sodaCtx.lineWidth = 10;
+      sodaCtx.beginPath(); sodaCtx.arc(360, 280, 28, -Math.PI / 2, Math.PI / 2); sodaCtx.stroke();
+      sodaCtx.beginPath();
+      if (sodaCtx.roundRect) sodaCtx.roundRect(252, 195, 106, 170, [6, 6, 14, 14]);
+      else sodaCtx.rect(252, 195, 106, 170);
+      sodaCtx.save(); sodaCtx.clip();
+      sodaCtx.fillStyle = "rgba(255,255,255,0.08)"; sodaCtx.fillRect(252, 195, 106, 170);
+      const maxH = 158;
+      const gLiqH = Math.min(maxH, (sodaGlassLiq / 100) * maxH);
+      const gFoamH = Math.min(maxH - gLiqH + 10, (sodaGlassFoam / 100) * maxH);
+      if (gLiqH > 0) {
+        const gGrad = sodaCtx.createLinearGradient(252, 360 - gLiqH, 358, 360);
+        gGrad.addColorStop(0, fl.col1); gGrad.addColorStop(1, fl.col2);
+        sodaCtx.fillStyle = gGrad; sodaCtx.fillRect(252, 362 - gLiqH, 106, gLiqH);
+        sodaCtx.fillStyle = "rgba(255,255,255,0.4)";
+        sodaBubbles.forEach(b => {
+          b.y -= b.s; if (b.y < 0) b.y = 1;
+          const by2 = 360 - b.y * gLiqH;
+          if (by2 > 362 - gLiqH) { sodaCtx.beginPath(); sodaCtx.arc(258 + b.x * 94, by2, b.r, 0, Math.PI * 2); sodaCtx.fill(); }
+        });
+      }
+      if (gFoamH > 0) { sodaCtx.fillStyle = fl.foam; sodaCtx.fillRect(252, 362 - gLiqH - gFoamH, 106, gFoamH + 2); }
+      sodaCtx.restore();
+      sodaCtx.strokeStyle = "rgba(226,232,240,0.55)"; sodaCtx.lineWidth = 2.5; sodaCtx.stroke();
+      sodaCtx.restore();
+
+      if (sodaCapAnim.active) {
+        sodaCapAnim.x += sodaCapAnim.vx; sodaCapAnim.y += sodaCapAnim.vy; sodaCapAnim.vy += 0.45; sodaCapAnim.rot += sodaCapAnim.vrot;
+        if (sodaCapAnim.y > 460) sodaCapAnim.active = false;
+        sodaCtx.save(); sodaCtx.translate(sodaCapAnim.x, sodaCapAnim.y); sodaCtx.rotate(sodaCapAnim.rot);
+        sodaCtx.fillStyle = "#e4002b"; sodaCtx.fillRect(-16, -5, 32, 10); sodaCtx.restore();
+      }
+      for (let i = sodaParticles.length - 1; i >= 0; i--) {
+        const pt = sodaParticles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.22; pt.life -= 0.024;
+        if (pt.life <= 0) { sodaParticles.splice(i, 1); continue; }
+        sodaCtx.save(); sodaCtx.globalAlpha = pt.life; sodaCtx.fillStyle = fl.foam;
+        sodaCtx.beginPath(); sodaCtx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); sodaCtx.fill(); sodaCtx.restore();
+      }
+    }
+
+    // --- EVENT HANDLERS ---
+    if ($("potDishMode")) {
+      $("potDishMode").onchange = e => { st.dishMode = e.target.value; st.kitchen.step = 0; st.kitchen.peeled = 0; save(); renderSfc(); };
+    }
+
+    // Bulk Quantity Selector
+    if ($("sfcQtyBar")) {
+      $("sfcQtyBar").addEventListener("click", e => {
+        const btn = e.target.closest("[data-qty]");
+        if (!btn) return;
+        shopQtyMode = btn.dataset.qty;
+        renderShop();
+      });
+    }
+    if ($("sfcCustomQty")) {
+      $("sfcCustomQty").addEventListener("input", () => {
+        shopQtyMode = "custom";
+        renderShop();
+      });
+    }
+
+    // Bulk Buy Ingredients
+    if ($("potShop")) {
+      $("potShop").addEventListener("click", e => {
+        const btn = e.target.closest("[data-buy]");
+        if (!btn || btn.disabled) return;
+        const key = btn.dataset.buy;
+        const item = SHOP_ITEMS[key];
+        if (!item) return;
+        const qty = getBuyAmount(item.unitPrice);
+        const cost = qty * item.unitPrice;
+        if (qty <= 0 || st.money < cost) { toast("Недостаточно средств"); return; }
+        st.money -= cost;
+        st[key] = (st[key] || 0) + qty;
+        addLog(`Закупка: ${item.name} +${qty} шт. (-${cost.toLocaleString("ru-RU")} ₽).`);
+        beep(720, 0.07); save(); renderSfc();
+      });
+    }
+
+    // Equipment Buy
+    if ($("sfcEquipShop")) {
+      $("sfcEquipShop").addEventListener("click", e => {
+        const btn = e.target.closest("[data-equip]");
+        if (!btn || btn.disabled) return;
+        const item = btn.dataset.equip;
+        if (item === "sprinkler") {
+          if (st.sprinkler || st.money < 1200) return;
+          st.money -= 1200; st.sprinkler = true;
+          addLog("Установлен автополив фермы SFC!");
+        } else if (item === "pot2x") {
+          const potPrice = Math.round(900 * Math.pow(1.85, (st.potsCount || 1) - 1));
+          if (st.money < potPrice) return;
+          st.money -= potPrice; st.potsCount = (st.potsCount || 1) + 1;
+          addLog(`Куплена новая фритюрница SFC! Всего: ${st.potsCount}.`);
+        }
+        beep(820, 0.09); save(); renderSfc();
+      });
+    }
+
+    // Upgraders
     if ($("potUpgraderGrid")) {
       $("potUpgraderGrid").addEventListener("click", e => {
         const btn = e.target.closest("[data-upg]");
@@ -5939,318 +6581,176 @@ input, textarea, select, [contenteditable="true"] {
         if (st.money < cost) { toast("Недостаточно средств"); return; }
         st.money -= cost;
         st.upgraders[key] = (st.upgraders[key] || 0) + 1;
-        gainXp(30);
-        addLog(`Апгрейдер «${key}» улучшен до ур. ${st.upgraders[key]}!`);
-        beep(860, 0.12);
-        save();
-        renderPotato();
+        gainXp(35);
+        addLog(`Оборудование «${key}» улучшено до ур. ${st.upgraders[key]}!`);
+        beep(860, 0.1); save(); renderSfc();
       });
     }
 
-    function renderSkills() {
-      const pts = availSkillPts();
-      if ($("potSkillPts")) $("potSkillPts").textContent = String(pts);
-      const gLv = Number(st.skills?.grow || 0);
-      const yLv = Number(st.skills?.yield || 0);
-      const cLv = Number(st.skills?.chef || 0);
-      if ($("skGrowBtn")) {
-        $("skGrowBtn").disabled = pts <= 0;
-        $("skGrowDesc").textContent = `Ур. ${gLv} · +${gLv * 12}% рост`;
-      }
-      if ($("skYieldBtn")) {
-        $("skYieldBtn").disabled = pts <= 0;
-        $("skYieldDesc").textContent = `Ур. ${yLv} · +${yLv} клубней`;
-      }
-      if ($("skChefBtn")) {
-        $("skChefBtn").disabled = pts <= 0;
-        $("skChefDesc").textContent = `Ур. ${cLv} · +${cLv * 15}% цена`;
-      }
-    }
-
-    function renderPotato() {
-      const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
-      const lvl = calcLevel();
-      $("potatoWeatherBadge").textContent = `${w.label} · День ${st.day} · Ур. ${lvl}`;
-      $("potMoney").textContent = `${st.money} ₽`;
-      $("potSeeds").textContent = `${st.seeds} шт.`;
-      $("potHarvest").textContent = `${st.harvest} шт.`;
-      $("potPuree").textContent = `${st.puree} порц.`;
-      if ($("potGolden")) $("potGolden").textContent = `${st.goldenCount || 0} шт.`;
-      if ($("potGardenTitle")) $("potGardenTitle").textContent = `🌱 Огород (${st.plots.length}/${MAX_PLOTS} лунок)`;
-      if ($("potMarketTrend")) $("potMarketTrend").textContent = `Курс рынка: ×${(w.market || 1).toFixed(2)}`;
-      if ($("potCompostInfo")) {
-        $("potCompostInfo").textContent = `♻️ Компост: ${Math.min(100, Math.round(st.compost || 0))}% · Перегной: ${st.compostReady || 0}`;
-      }
-      if ($("potCollectCompostBtn")) {
-        $("potCollectCompostBtn").disabled = (st.compostReady || 0) <= 0;
-      }
-
-      const expandCost = 180 + Math.max(0, st.plots.length - 6) * 65;
-      if ($("potExpandGardenBtn")) {
-        const full = st.plots.length >= MAX_PLOTS;
-        $("potExpandGardenBtn").disabled = full || st.money < expandCost;
-        $("potExpandGardenBtn").textContent = full ? "✓ Макс. огород" : `➕ Расширить (${expandCost} ₽)`;
-      }
-      $("potLevel").textContent = `Ур. ${lvl} (${st.xp || 0} XP)`;
-      $("potPantryInfo").textContent = `🍲 Кастрюль: ${st.potsCount} · 🧈 Масло: ${st.butter} · 🥛 Молоко: ${st.milk} · 🌿 Зелень: ${st.herbs} · 🧄 Чеснок: ${st.garlic}`;
-
-      const sellBtn = $("potSellPureeBtn");
-      sellBtn.disabled = st.puree <= 0;
-      sellBtn.textContent = st.puree > 0 ? `💰 Продать всё (+${st.pureeValue} ₽)` : "💰 Продать всё";
-
-      const spBtn = $("shopSprinkler");
-      if (spBtn) {
-        spBtn.disabled = st.sprinkler || st.money < 220;
-        spBtn.querySelector("small").textContent = st.sprinkler ? "✓ Куплено и работает" : "220 ₽ · держит влагу";
-      }
-      const p2Btn = $("shopPot2x");
-      if (p2Btn) {
-        const potPrice = 250 + (st.potsCount - 1) * 90;
-        p2Btn.disabled = st.money < potPrice;
-        p2Btn.querySelector("b").textContent = `🍲 Купить кастрюлю (всего: ${st.potsCount})`;
-        p2Btn.querySelector("small").textContent = `${potPrice} ₽ · +2 порции за варку`;
-      }
-
-      $("potatoPlots").innerHTML = st.plots.map((p, i) => {
-        const vis = plotVisual(p);
-        const vName = VARIETIES[p.variety]?.name || "Невский";
-        const tags = [];
-        if (p.stage === "growing") {
-          if (p.beetle) tags.push('<span class="potato-tag warn">🪲 Жук!</span>');
-          if (p.weeds) tags.push('<span class="potato-tag warn">🌾 Сорняки</span>');
-          if (p.hilled) tags.push('<span class="potato-tag ok">⛰ Окучено</span>');
-          if (p.fertilized) tags.push('<span class="potato-tag ok">🌾 Удобрено</span>');
-        }
-
-        let btns = "";
-        if (p.stage === "empty") {
-          btns = `<button type="button" class="btn sm" data-p-act="dig" data-i="${i}">⛏ Вскопать</button>`;
-        } else if (p.stage === "dug") {
-          btns = `<button type="button" class="btn sm primary" data-p-act="plant" data-i="${i}">🌱 Посадить</button>`;
-        } else if (p.stage === "ready") {
-          btns = `<button type="button" class="btn sm primary" data-p-act="harvest" data-i="${i}">🧺 Выкопать</button>`;
-        } else {
-          if (p.beetle) btns += `<button type="button" class="btn sm danger" data-p-act="bug" data-i="${i}">🪲 Убрать</button>`;
-          if (p.weeds) btns += `<button type="button" class="btn sm" data-p-act="weed" data-i="${i}">✂ Прополоть</button>`;
-          if (!p.hilled && p.progress >= 30) btns += `<button type="button" class="btn sm" data-p-act="hill" data-i="${i}">⛰ Окучить</button>`;
-          if (p.water < 75) btns += `<button type="button" class="btn sm" data-p-act="water" data-i="${i}">💧 Полить</button>`;
-          if (!p.fertilized && st.fert > 0) btns += `<button type="button" class="btn sm" data-p-act="fert" data-i="${i}">🌾 Удобрить</button>`;
-        }
-
-        return `
-          <div class="potato-plot ${p.stage === "ready" ? "ready" : ""} ${p.beetle ? "bugged" : ""}">
-            <div class="potato-plot-top"><span>Лунка #${i + 1}</span><span>${p.stage === "growing" || p.stage === "ready" ? esc(vName) : ""}</span></div>
-            <div class="potato-plot-vis">${vis.ico}</div>
-            <div class="potato-plot-name">${vis.label}</div>
-            ${p.stage === "growing" || p.stage === "ready" ? `
-              <div class="potato-plot-bars">
-                <div class="pbar grow" title="Рост ${Math.round(p.progress)}%"><i style="width:${Math.round(p.progress)}%"></i></div>
-                <div class="pbar water" title="Влага ${Math.round(p.water)}%"><i style="width:${Math.round(p.water)}%"></i></div>
-              </div>` : ""}
-            ${tags.length ? `<div class="potato-tags">${tags.join("")}</div>` : ""}
-            <div class="potato-plot-btns">${btns}</div>
-          </div>`;
-      }).join("");
-
-      renderOrders();
-      renderSkills();
-      renderUpgraders();
-      renderSkinUpgrader();
-      renderKitchen();
-      $("potatoLog").innerHTML = st.log.map(l => `<div>• ${esc(l)}</div>`).join("");
-      const pScore = Number(st.money || 0) + Number(st.xp || 0) * 2 + Number(st.goldenCount || 0) * 250;
-      if (pScore > 150) {
-        recordGameScore("potato", "", pScore, `${st.money} ₽ · Ур.${lvl}`, `${st.xp || 0} XP`);
-      } else {
-        renderAllLeaderboards();
-      }
-    }
-
-    function renderKitchen() {
-      const k = st.kitchen;
-      const modeKey = st.dishMode || "puree";
-      const dm = DISH_META[modeKey] || DISH_META.puree;
-      document.querySelectorAll("#potKitchenSteps .k-step").forEach(el => {
-        const idx = Number(el.dataset.ks);
-        el.classList.toggle("active", idx === k.step);
-        el.classList.toggle("done", idx < k.step);
+    // Skill Distribution (+1, +5, ALL)
+    if ($("sfcSkillGrid")) {
+      $("sfcSkillGrid").addEventListener("click", e => {
+        const btn = e.target.closest("[data-sk]");
+        if (!btn || btn.disabled) return;
+        const key = btn.dataset.sk;
+        const pts = availSkillPts();
+        if (pts <= 0) return;
+        const add = btn.dataset.skamt === "all" ? pts : Math.min(pts, Number(btn.dataset.skamt) || 1);
+        if (add <= 0) return;
+        st.skills[key] = (st.skills[key] || 0) + add;
+        st.spentSkillPts = (st.spentSkillPts || 0) + add;
+        addLog(`Навык «${key}» повышен на +${add} (теперь ур. ${st.skills[key]}).`);
+        beep(820, 0.08); save(); renderSfc();
       });
-
-      const box = $("potKitchenStage");
-      if (k.step === 0) {
-        const need = 3;
-        const canStart = st.harvest >= need || k.peeled > 0;
-        box.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔪 Шаг 1: ${esc(dm.step1)} (${k.peeled}/${need})</div>
-          <div class="date-small" style="margin-bottom:8px">Возьми 3 свежие картофелины с огорода и подготовь к готовке.</div>
-          <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${Math.round((k.peeled / need) * 100)}%"></div></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button type="button" class="btn primary sm" id="kPeelBtn" ${canStart ? "" : "disabled"}>🔪 Обработать клубень (${k.peeled}/${need})</button>
-          </div>`;
-        $("kPeelBtn").onclick = () => {
-          if (k.peeled === 0) {
-            if (st.harvest < 3) { toast("Нужно минимум 3 картофелины"); return; }
-            st.harvest -= 3;
-            k.variety = $("potVarietySelect").value || "nevsky";
-          }
-          k.peeled++;
-          gainXp(5);
-          beep(560 + k.peeled * 70, 0.07);
-          if (k.peeled >= 3) {
-            k.step = 1;
-            k.boilProgress = 0;
-            k.salted = false;
-            k.boilQuality = 100;
-            addLog(`Подготовлено для блюда «${dm.name}».`);
-          }
-          save(); renderPotato();
-        };
-      } else if (k.step === 1) {
-        const pct = Math.min(100, Math.round(k.boilProgress));
-        const inZone = pct >= 68 && pct <= 88;
-        const overcooked = pct > 88;
-        box.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🔥 Шаг 2: ${esc(dm.step2)} (${pct}%)</div>
-          <div class="date-small" style="margin-bottom:8px">Посоли и останови процесс в зелёной зоне (68–88%) для лучшего качества!</div>
-          <div class="kitchen-meter">
-            <div class="kitchen-meter-zone"></div>
-            <div class="kitchen-meter-fill" style="width:${pct}%;background:${overcooked ? "var(--red)" : inZone ? "var(--mint)" : "var(--gold)"}"></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button type="button" class="btn sm ${k.salted ? "mint" : ""}" id="kSaltBtn" ${k.salted ? "disabled" : ""}>🧂 ${k.salted ? "Посолено" : "Посолить"}</button>
-            <button type="button" class="btn primary sm" id="kDrainBtn" ${pct < 45 ? "disabled" : ""}>💨 Завершить этап</button>
-          </div>`;
-        $("kSaltBtn").onclick = () => { k.salted = true; beep(700, 0.08); save(); renderKitchen(); };
-        $("kDrainBtn").onclick = () => {
-          if (pct >= 68 && pct <= 88) k.boilQuality = 100;
-          else if (pct > 88) k.boilQuality = 70;
-          else k.boilQuality = 65;
-          k.step = 2;
-          k.mashProgress = dm.fast3 ? 65 : 0;
-          k.addedButter = false; k.addedMilk = false; k.addedHerbs = false; k.addedGarlic = false;
-          gainXp(10); beep(780, 0.1); save(); renderPotato();
-        };
-      } else if (k.step === 2) {
-        const pct = Math.min(100, Math.round(k.mashProgress));
-        box.innerHTML = `
-          <div style="font-weight:700;font-size:13px;margin-bottom:6px">🥣 Шаг 3: ${esc(dm.step3)} — готовность ${pct}%</div>
-          <div class="date-small" style="margin-bottom:8px">Добавь масло, молоко, зелень или чеснок и доведи до 100%!</div>
-          <div class="kitchen-meter"><div class="kitchen-meter-fill" style="width:${pct}%"></div></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-            <button type="button" class="btn primary sm" id="kMashBtn">${esc(dm.action3)}</button>
-            <button type="button" class="btn sm ${k.addedButter ? "mint" : ""}" id="kButterBtn" ${k.addedButter || st.butter <= 0 ? "disabled" : ""}>🧈 Масло (${st.butter})</button>
-            <button type="button" class="btn sm ${k.addedMilk ? "mint" : ""}" id="kMilkBtn" ${k.addedMilk || st.milk <= 0 ? "disabled" : ""}>🥛 Молоко (${st.milk})</button>
-            <button type="button" class="btn sm ${k.addedHerbs ? "mint" : ""}" id="kHerbsBtn" ${k.addedHerbs || st.herbs <= 0 ? "disabled" : ""}>🌿 Зелень (${st.herbs})</button>
-            <button type="button" class="btn sm ${k.addedGarlic ? "mint" : ""}" id="kGarlicBtn" ${k.addedGarlic || st.garlic <= 0 ? "disabled" : ""}>🧄 Чеснок (${st.garlic})</button>
-          </div>`;
-        $("kButterBtn").onclick = () => { if (st.butter > 0 && !k.addedButter) { st.butter--; k.addedButter = true; save(); renderPotato(); } };
-        $("kMilkBtn").onclick = () => { if (st.milk > 0 && !k.addedMilk) { st.milk--; k.addedMilk = true; save(); renderPotato(); } };
-        $("kHerbsBtn").onclick = () => { if (st.herbs > 0 && !k.addedHerbs) { st.herbs--; k.addedHerbs = true; save(); renderPotato(); } };
-        $("kGarlicBtn").onclick = () => { if (st.garlic > 0 && !k.addedGarlic) { st.garlic--; k.addedGarlic = true; save(); renderPotato(); } };
-        $("kMashBtn").onclick = () => {
-          k.mashProgress += 25;
-          beep(480 + k.mashProgress * 3, 0.06);
-          if (k.mashProgress >= 100) {
-            const portions = 2 + Math.max(0, (st.potsCount || 1) - 1) * 2;
-            let score = 2;
-            if (k.salted) score += 0.5;
-            if (k.boilQuality >= 95) score += 0.8;
-            if (k.addedButter) score += 0.6;
-            if (k.addedMilk) score += 0.6;
-            if (k.addedHerbs) score += 0.5;
-            if (k.addedGarlic) score += 0.5;
-            const stars = Math.min(5, Math.max(1, Math.round(score)));
-            const vMult = VARIETIES[k.variety]?.priceMult || 1;
-            const chefMult = 1 + Number(st.skills?.chef || 0) * 0.15;
-            const marketMult = WEATHERS[st.weatherIdx]?.market || 1;
-            const skinBonus = 1 + (POTATO_SKINS.find(s => s.id === st.equippedSkin)?.bonus || 0);
-            const batchPrice = Math.round(portions * (34 + stars * 14) * vMult * dm.mult * chefMult * marketMult * skinBonus);
-
-            st.puree += portions;
-            st.pureeValue += batchPrice;
-            st.totalServed += portions;
-            gainXp(25 * stars);
-            k.lastStars = stars;
-            k.lastBatchPrice = batchPrice;
-            k.step = 3;
-            addLog(`Приготовлено ${portions} порц. (${dm.name}, ${"★".repeat(stars)}) на ${batchPrice} ₽!`);
-            beep(880, 0.14);
-          }
-          save(); renderPotato();
-        };
-      } else {
-        box.innerHTML = `
-          <div style="font-weight:750;font-size:14px;color:var(--mint);margin-bottom:4px">🍽 Блюдо готово! ${"★".repeat(k.lastStars)}</div>
-          <div class="date-small" style="margin-bottom:10px">Партия оценена в ${k.lastBatchPrice} ₽. Продай, сдай по заказу или готовь следующую!</div>
-          <button type="button" class="btn primary sm" id="kNextBatchBtn">🥔 Новая партия</button>`;
-        $("kNextBatchBtn").onclick = () => { k.step = 0; k.peeled = 0; save(); renderPotato(); };
-      }
     }
 
-    if ($("potDishMode")) {
-      $("potDishMode").onchange = e => {
-        st.dishMode = e.target.value;
-        st.kitchen.step = 0; st.kitchen.peeled = 0;
-        save(); renderPotato();
+    // Skin Upgrader Events
+    if ($("skinFromSelect")) $("skinFromSelect").onchange = renderSkillsAndSkins;
+    if ($("skinToSelect")) $("skinToSelect").onchange = renderSkillsAndSkins;
+    if ($("skinBuyBaseBtn")) $("skinBuyBaseBtn").onclick = () => {
+      if (st.money < 150) { toast("Недостаточно средств"); return; }
+      st.money -= 150; st.skinsInv.classic = (st.skinsInv.classic || 0) + 1;
+      beep(620, 0.06); save(); renderSfc();
+    };
+    if ($("skinBuyUncommonBtn")) $("skinBuyUncommonBtn").onclick = () => {
+      if (st.money < 350) { toast("Недостаточно средств"); return; }
+      st.money -= 350; st.skinsInv.rustic = (st.skinsInv.rustic || 0) + 1;
+      beep(660, 0.06); save(); renderSfc();
+    };
+    if ($("skinInvList")) {
+      $("skinInvList").addEventListener("click", e => {
+        const eqBtn = e.target.closest("[data-skin-eq]");
+        if (eqBtn) {
+          const id = eqBtn.dataset.skinEq;
+          if ((st.skinsInv?.[id] || 0) > 0) { st.equippedSkin = id; beep(740, 0.07); save(); renderSfc(); toast(`Надет скин: ${getSkinById(id).name}`); }
+          return;
+        }
+        const sellBtn = e.target.closest("[data-skin-sell]");
+        if (sellBtn) {
+          const id = sellBtn.dataset.skinSell;
+          if ((st.skinsInv?.[id] || 0) <= 0) return;
+          const sk = getSkinById(id);
+          const earned = Math.round(sk.price * 0.75);
+          st.skinsInv[id]--;
+          if (st.skinsInv[id] <= 0) {
+            delete st.skinsInv[id];
+            if (st.equippedSkin === id) st.equippedSkin = Object.keys(st.skinsInv)[0] || "classic";
+          }
+          st.money += earned;
+          addLog(`Продан скин ${sk.ico} «${sk.name}» за +${earned.toLocaleString("ru-RU")} ₽.`);
+          beep(820, 0.08); save(); renderSfc(); toast(`+${earned.toLocaleString("ru-RU")} ₽`);
+        }
+      });
+    }
+    if ($("skinUpgradeBtn")) {
+      $("skinUpgradeBtn").onclick = () => {
+        if (_skinRolling) return;
+        const fromId = $("skinFromSelect")?.value, toId = $("skinToSelect")?.value;
+        if (!fromId || !toId || (st.skinsInv?.[fromId] || 0) <= 0) return;
+        const chance = calcSkinChance(fromId, toId);
+        if (chance <= 0) return;
+        _skinRolling = true; $("skinUpgradeBtn").disabled = true; $("skinStatusText").textContent = "Крутим…";
+        const roll = Math.random() * 100, won = roll < chance;
+        const needle = $("skinBarNeedle"), dur = document.body.classList.contains("low-power") ? 420 : 800;
+        if (needle) {
+          needle.style.transition = "none"; needle.style.left = "0%"; void needle.offsetWidth;
+          needle.style.transition = `left ${dur}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
+          needle.style.left = `${Math.min(99, Math.max(1, roll)).toFixed(1)}%`;
+        }
+        setTimeout(() => {
+          _skinRolling = false;
+          const fromSkin = getSkinById(fromId), toSkin = getSkinById(toId);
+          st.skinsInv[fromId]--;
+          if (st.skinsInv[fromId] <= 0) {
+            delete st.skinsInv[fromId];
+            if (st.equippedSkin === fromId) st.equippedSkin = won ? toId : (Object.keys(st.skinsInv)[0] || "classic");
+          }
+          if (won) {
+            st.skinsInv[toId] = (st.skinsInv[toId] || 0) + 1;
+            st.equippedSkin = toId; gainXp(40);
+            $("skinStatusText").textContent = `🎉 Успех! ${toSkin.ico} ${toSkin.name}`;
+            addLog(`🎨 АПГРЕЙД СКИНА! ${fromSkin.ico} → ${toSkin.ico} «${toSkin.name}»!`);
+            beep(1040, 0.14); toast(`Успешный апгрейд: ${toSkin.ico} ${toSkin.name}!`);
+          } else {
+            $("skinStatusText").textContent = "💥 Скин сгорел";
+            addLog(`💥 Апгрейд ${fromSkin.ico} → ${toSkin.ico} не удался.`);
+            beep(220, 0.14); toast("Не повезло!");
+          }
+          save(); renderSfc();
+        }, dur + 40);
       };
     }
 
-    if ($("skGrowBtn")) $("skGrowBtn").onclick = () => {
-      if (availSkillPts() <= 0) return;
-      st.skills.grow = (st.skills.grow || 0) + 1;
-      st.spentSkillPts = (st.spentSkillPts || 0) + 1;
-      addLog(`Навык «Скорость роста» повышен до ур. ${st.skills.grow}!`);
-      beep(800, 0.1); save(); renderPotato();
-    };
-    if ($("skYieldBtn")) $("skYieldBtn").onclick = () => {
-      if (availSkillPts() <= 0) return;
-      st.skills.yield = (st.skills.yield || 0) + 1;
-      st.spentSkillPts = (st.spentSkillPts || 0) + 1;
-      addLog(`Навык «Урожайность» повышен до ур. ${st.skills.yield}!`);
-      beep(820, 0.1); save(); renderPotato();
-    };
-    if ($("skChefBtn")) $("skChefBtn").onclick = () => {
-      if (availSkillPts() <= 0) return;
-      st.skills.chef = (st.skills.chef || 0) + 1;
-      st.spentSkillPts = (st.spentSkillPts || 0) + 1;
-      addLog(`Навык «Мастер кухни» повышен до ур. ${st.skills.chef}!`);
-      beep(840, 0.1); save(); renderPotato();
+    // Hall & Combo Orders Events
+    $("potOrdersList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-order-idx]");
+      if (!btn || btn.disabled) return;
+      const o = st.orders[Number(btn.dataset.orderIdx)];
+      if (!o || o.done) return;
+      const needF = o.needFood ?? o.need ?? 2;
+      const needD = o.needDrink ?? 1;
+      if (st.puree < needF || st.drinks < needD) return;
+
+      const fRatio = needF / Math.max(1, st.puree);
+      const dRatio = needD / Math.max(1, st.drinks);
+      st.pureeValue = Math.max(0, st.pureeValue - Math.round(st.pureeValue * fRatio));
+      st.drinksValue = Math.max(0, st.drinksValue - Math.round(st.drinksValue * dRatio));
+      st.puree -= needF;
+      st.drinks -= needD;
+
+      const mgrTip = 1 + Number(st.skills?.manager || 0) * 0.08;
+      const earned = Math.round(o.reward * mgrTip * (st.econMult || 1));
+      st.money += earned;
+      o.done = true;
+      st.combosDone = (st.combosDone || 0) + 1;
+      st.rating = Math.min(5.0, Math.round((st.rating + (o.vip ? 0.12 : 0.06)) * 100) / 100);
+      gainXp(o.vip ? 75 : 40);
+      addLog(`Выдано комбо «${o.title}»: +${earned} ₽!`);
+      beep(960, 0.12); save(); renderSfc(); toast(`Комбо выдано! +${earned} ₽`);
+    });
+
+    $("potSellPureeBtn").onclick = () => {
+      if (st.puree <= 0) return;
+      const earned = st.pureeValue, count = st.puree;
+      st.money += earned; st.puree = 0; st.pureeValue = 0;
+      addLog(`Касса SFC: продано ${count} блюд за +${earned} ₽.`);
+      beep(880, 0.1); save(); renderSfc(); toast(`+${earned} ₽`);
     };
 
+    if ($("sfcSellDrinksBtn")) $("sfcSellDrinksBtn").onclick = () => {
+      if (st.drinks <= 0) return;
+      const earned = st.drinksValue, count = st.drinks;
+      st.money += earned; st.drinks = 0; st.drinksValue = 0;
+      addLog(`Бар SFC: продано ${count} напитков за +${earned} ₽.`);
+      beep(880, 0.1); save(); renderSfc(); toast(`+${earned} ₽`);
+    };
+
+    // Farm Events
     if ($("potFeedCompostBtn")) $("potFeedCompostBtn").onclick = () => {
-      if (st.harvest < 2) { toast("Нужно минимум 2 картофелины для компоста"); return; }
-      st.harvest -= 2;
-      st.compost = (st.compost || 0) + 35;
+      if (st.harvest < 3) { toast("Нужно минимум 3 картофелины для компоста"); return; }
+      st.harvest -= 3; st.compost = (st.compost || 0) + 34;
       if (st.compost >= 100) {
         const gained = Math.floor(st.compost / 100);
         st.compostReady = (st.compostReady || 0) + gained;
         st.compost = st.compost % 100;
-        addLog(`Компост созрел! Готово перегноя: +${gained}.`);
+        addLog(`Компост созрел: +${gained} перегноя.`);
       }
-      beep(620, 0.08); save(); renderPotato();
+      beep(620, 0.07); save(); renderSfc();
     };
-
     if ($("potCollectCompostBtn")) $("potCollectCompostBtn").onclick = () => {
       if ((st.compostReady || 0) <= 0) return;
-      st.fert += st.compostReady;
-      addLog(`Забрано в инвентарь перегноя: +${st.compostReady}.`);
-      st.compostReady = 0;
-      beep(780, 0.1); save(); renderPotato();
+      st.fert += st.compostReady; st.compostReady = 0;
+      beep(780, 0.08); save(); renderSfc();
     };
-
     if ($("potSellRawBtn")) $("potSellRawBtn").onclick = () => {
-      if (st.harvest < 5) { toast("Нужно минимум 5 картофелин для продажи"); return; }
-      const mMult = WEATHERS[st.weatherIdx]?.market || 1;
-      const earned = Math.round(5 * 14 * mMult);
-      st.harvest -= 5;
-      st.money += earned;
-      gainXp(10);
-      addLog(`Продано 5 сырых картофелин на рынке за +${earned} ₽.`);
-      beep(760, 0.1); save(); renderPotato(); toast(`+${earned} ₽`);
+      if (st.harvest < 5) { toast("Нужно минимум 5 картофелин"); return; }
+      const earned = Math.round(5 * 8 * (WEATHERS[st.weatherIdx]?.market || 1) * (st.econMult || 1));
+      st.harvest -= 5; st.money += earned; gainXp(6);
+      addLog(`Сдано 5 сырых картофелин за +${earned} ₽.`);
+      beep(720, 0.08); save(); renderSfc(); toast(`+${earned} ₽`);
     };
 
-    $("potatoNextDayBtn").onclick = () => { advanceDay(); beep(660, 0.08); save(); renderPotato(); toast(`День ${st.day}`); };
-
+    $("potatoNextDayBtn").onclick = () => { advanceDay(); beep(660, 0.07); save(); renderSfc(); toast(`Смена #${st.day}`); };
     $("potPlantAllBtn").onclick = () => {
       const vKey = $("potVarietySelect").value || "nevsky";
       let planted = 0;
@@ -6263,10 +6763,13 @@ input, textarea, select, [contenteditable="true"] {
           planted++;
         }
       });
-      if (planted > 0) { addLog(`Посажено ${planted} лунок («${VARIETIES[vKey].name}»).`); beep(540, 0.08); save(); renderPotato(); toast(`Посажено: ${planted}`); }
+      if (planted > 0) { addLog(`Посажено ${planted} лунок («${VARIETIES[vKey].name}»).`); beep(540, 0.07); save(); renderSfc(); toast(`Посажено: ${planted}`); }
       else toast("Недостаточно семян или нет свободных лунок");
     };
-
+    $("potWaterAllBtn").onclick = () => {
+      st.plots.forEach(p => { if (p.stage === "growing" || p.stage === "dug") p.water = 100; });
+      beep(620, 0.07); save(); renderSfc(); toast("Все грядки политы");
+    };
     $("potHarvestAllBtn").onclick = () => {
       let harvestedPlots = 0, totalQty = 0;
       st.plots.forEach((p, i) => {
@@ -6277,105 +6780,59 @@ input, textarea, select, [contenteditable="true"] {
         st.plots[i] = defaultPlot();
       });
       if (harvestedPlots > 0) {
-        gainXp(harvestedPlots * 15);
+        gainXp(harvestedPlots * 12);
         addLog(`Собрано ${harvestedPlots} грядок (+${totalQty} картофелин).`);
-        beep(840, 0.12); save(); renderPotato(); toast(`Собрано +${totalQty} шт.`);
+        beep(840, 0.1); save(); renderSfc(); toast(`Собрано +${totalQty} шт.`);
       } else toast("Пока нет созревших грядок");
     };
-
-    $("potOrdersList").addEventListener("click", e => {
-      const btn = e.target.closest("[data-order-idx]");
-      if (!btn || btn.disabled) return;
-      const o = st.orders[Number(btn.dataset.orderIdx)];
-      if (!o || o.done || st.puree < o.need) return;
-      const ratio = o.need / Math.max(1, st.puree);
-      const deductedValue = Math.min(st.pureeValue, Math.round(st.pureeValue * ratio));
-      st.puree -= o.need; st.pureeValue = Math.max(0, st.pureeValue - deductedValue);
-      st.money += o.reward; o.done = true;
-      gainXp(40);
-      addLog(`Выполнен заказ «${o.title}»: +${o.reward} ₽!`);
-      beep(960, 0.14); save(); renderPotato(); toast(`Заказ сдан! +${o.reward} ₽`);
-    });
-
     $("potatoPlots").addEventListener("click", e => {
       const btn = e.target.closest("[data-p-act]");
       if (!btn) return;
       const i = Number(btn.dataset.i), act = btn.dataset.pAct, p = st.plots[i];
       if (!p) return;
-
-      if (act === "dig") { p.stage = "dug"; p.water = Math.max(p.water, 55); beep(380, 0.06); }
+      if (act === "dig") { p.stage = "dug"; p.water = Math.max(p.water, 55); beep(380, 0.05); }
       else if (act === "plant") {
-        if (st.seeds <= 0) { toast("Нет семян — купи в лавке!"); return; }
+        if (st.seeds <= 0) { toast("Нет семян — купи на складе!"); return; }
         st.seeds--; p.stage = "growing"; p.variety = $("potVarietySelect").value || "nevsky"; p.progress = 4;
-        p.hilled = false; p.fertilized = false; p.weeds = false; p.beetle = false;
-        addLog(`Посажен сорт «${VARIETIES[p.variety].name}» в лунку #${i + 1}.`); beep(520, 0.07);
-      } else if (act === "water") { p.water = 100; beep(620, 0.07); }
-      else if (act === "weed") { p.weeds = false; beep(540, 0.06); }
-      else if (act === "bug") { p.beetle = false; addLog(`Жук убран с лунки #${i + 1}.`); beep(740, 0.08); }
-      else if (act === "hill") { p.hilled = true; addLog(`Лунка #${i + 1} окучена.`); beep(580, 0.07); }
-      else if (act === "fert") {
-        if (st.fert <= 0) return;
-        st.fert--; p.fertilized = true; p.progress = Math.min(99, p.progress + 12); beep(680, 0.08);
-      } else if (act === "harvest") {
-        const v = VARIETIES[p.variety] || VARIETIES.nevsky;
+        p.hilled = false; p.fertilized = false; p.weeds = false; p.beetle = false; beep(520, 0.06);
+      } else if (act === "water") { p.water = 100; beep(620, 0.06); }
+      else if (act === "weed") { p.weeds = false; beep(540, 0.05); }
+      else if (act === "bug") { p.beetle = false; beep(740, 0.07); }
+      else if (act === "hill") { p.hilled = true; beep(580, 0.06); }
+      else if (act === "fert") { if (st.fert <= 0) return; st.fert--; p.fertilized = true; p.progress = Math.min(99, p.progress + 10); beep(680, 0.07); }
+      else if (act === "harvest") {
         const qty = computeYield(p);
         st.harvest += qty;
-        if (st.seeds < 3) st.seeds += 1;
-        gainXp(15);
-        addLog(`Собран куст «${v.name}»: +${qty} шт.`);
+        gainXp(12);
         checkGoldenDrop();
         st.plots[i] = defaultPlot();
-        beep(840, 0.12);
+        beep(840, 0.1);
       }
-      save(); renderPotato();
+      save(); renderSfc();
     });
-
-    $("potWaterAllBtn").onclick = () => {
-      st.plots.forEach(p => { if (p.stage === "growing" || p.stage === "dug") p.water = 100; });
-      beep(620, 0.08); save(); renderPotato(); toast("Все грядки политы");
-    };
-
-    $("potSellPureeBtn").onclick = () => {
-      if (st.puree <= 0) return;
-      const earned = st.pureeValue, count = st.puree;
-      st.money += earned; st.puree = 0; st.pureeValue = 0;
-      addLog(`Продано ${count} порц. за ${earned} ₽!`);
-      beep(920, 0.14); save(); renderPotato(); toast(`Продано за +${earned} ₽`);
-    };
-
-    $("potShop").addEventListener("click", e => {
-      const btn = e.target.closest("[data-buy]");
-      if (!btn || btn.disabled) return;
-      const item = btn.dataset.buy;
-      const dynamicPotPrice = 250 + ((st.potsCount || 1) - 1) * 90;
-      const prices = { seeds: 40, butter: 35, milk: 30, herbs: 30, garlic: 32, fert: 45, sprinkler: 220, pot2x: dynamicPotPrice };
-      const cost = prices[item];
-      if (!cost || st.money < cost) { toast("Недостаточно средств"); return; }
-
-      st.money -= cost;
-      if (item === "seeds") st.seeds += 4;
-      else if (item === "butter") st.butter += 3;
-      else if (item === "milk") st.milk += 3;
-      else if (item === "herbs") st.herbs += 3;
-      else if (item === "garlic") st.garlic += 3;
-      else if (item === "fert") st.fert += 3;
-      else if (item === "sprinkler") { st.sprinkler = true; addLog("Установлен автополив!"); }
-      else if (item === "pot2x") {
-        st.potsCount = (st.potsCount || 1) + 1;
-        st.pot2x = true;
-        addLog(`Куплена ещё одна кастрюля! Всего кастрюль: ${st.potsCount}.`);
-      }
-      beep(720, 0.08); save(); renderPotato();
-    });
+    if ($("potExpandGardenBtn")) {
+      $("potExpandGardenBtn").onclick = () => {
+        if (st.plots.length >= MAX_PLOTS) return;
+        const expandStep = Math.floor(Math.max(0, st.plots.length - 6) / 2);
+        const cost = Math.round(650 * Math.pow(1.75, expandStep));
+        if (st.money < cost) { toast("Недостаточно средств"); return; }
+        st.money -= cost;
+        const addCount = Math.min(2, MAX_PLOTS - st.plots.length);
+        for (let k = 0; k < addCount; k++) st.plots.push(defaultPlot());
+        gainXp(25); addLog(`Ферма SFC расширена до ${st.plots.length} лунок!`);
+        beep(780, 0.09); save(); renderSfc();
+      };
+    }
 
     $("potatoResetBtn").onclick = () => {
-      if (!confirm("Сбросить прогресс симулятора картошки?")) return;
+      if (!confirm("Сбросить весь прогресс ресторана SFC?")) return;
       st = defaultState();
       if ($("potDishMode")) $("potDishMode").value = st.dishMode;
-      save(); renderPotato(); toast("Участок сброшен");
+      save(); resetSodaBottle(); renderSfc(); toast("Ресторан SFC сброшен");
     };
 
-    let _potTickCount = 0;
+    // Main 1-second tick (low-power friendly: skips when tab hidden, saves every 4 ticks)
+    let _sfcTickCount = 0;
     setInterval(() => {
       if (document.hidden) return;
       let changed = false;
@@ -6384,24 +6841,20 @@ input, textarea, select, [contenteditable="true"] {
       const uAuto = Number(st.upgraders?.autoharvest || 0);
 
       if (st.kitchen.step === 1 && st.kitchen.boilProgress < 100) {
-        st.kitchen.boilProgress = Math.min(100, st.kitchen.boilProgress + 3.2 * (1 + uStove * 0.4));
+        st.kitchen.boilProgress = Math.min(100, st.kitchen.boilProgress + 3.0 * (1 + uStove * 0.35));
         changed = true;
       }
       st.ticksInDay++;
-      if (st.ticksInDay >= 25) { advanceDay(); changed = true; }
+      if (st.ticksInDay >= 32) { advanceDay(); changed = true; }
       const w = WEATHERS[st.weatherIdx] || WEATHERS[0];
-      const skGrow = (1 + Number(st.skills?.grow || 0) * 0.12) * (1 + uSoil * 0.2);
+      const skGrow = (1 + Number(st.skills?.grow || 0) * 0.10) * (1 + uSoil * 0.18);
 
       st.plots.forEach((p, idx) => {
         if (p.stage === "ready" && uAuto > 0) {
-          const qty = computeYield(p) + Math.max(0, uAuto - 1);
-          st.harvest += qty;
-          checkGoldenDrop();
+          const qty = computeYield(p);
+          st.harvest += qty; checkGoldenDrop();
           if (st.seeds > 0) {
-            st.seeds--;
-            p.stage = "growing";
-            p.progress = 5;
-            p.water = 75;
+            st.seeds--; p.stage = "growing"; p.progress = 5; p.water = 75;
             p.hilled = false; p.fertilized = false; p.weeds = false; p.beetle = false;
           } else {
             st.plots[idx] = defaultPlot();
@@ -6413,521 +6866,78 @@ input, textarea, select, [contenteditable="true"] {
         changed = true;
         if (st.sprinkler && p.water < 65) p.water = Math.min(100, p.water + 5);
         else p.water = Math.max(0, Math.min(100, p.water - w.evap * 0.5));
-        if (!p.weeds && Math.random() < 0.015) p.weeds = true;
-        if (!p.beetle && p.progress > 25 && Math.random() < 0.012) p.beetle = true;
+        if (!p.weeds && Math.random() < 0.014) p.weeds = true;
+        if (!p.beetle && p.progress > 25 && Math.random() < 0.011) p.beetle = true;
         const v = VARIETIES[p.variety] || VARIETIES.nevsky;
-        let speed = 2.4 * v.growRate * w.growth * skGrow;
+        let speed = 1.9 * v.growRate * w.growth * skGrow;
         if (p.water < 20) speed *= 0.3;
         if (p.weeds) speed *= 0.55;
         if (p.beetle) speed *= 0.15;
-        if (p.fertilized) speed *= 1.35;
+        if (p.fertilized) speed *= 1.3;
         p.progress = Math.min(100, p.progress + speed);
         if (p.progress >= 100) { p.stage = "ready"; p.beetle = false; p.weeds = false; }
       });
 
       if (changed) {
-        _potTickCount++;
-        if (_potTickCount % 4 === 0) save();
-        if (activeView === "games" && activeMiniGame === "potato") renderPotato();
+        _sfcTickCount++;
+        if (_sfcTickCount % 4 === 0) save();
+        if (activeView === "games" && activeMiniGame === "potato") renderSfc();
       }
     }, 1000);
 
-    if ($("potExpandGardenBtn")) {
-      $("potExpandGardenBtn").onclick = () => {
-        if (st.plots.length >= MAX_PLOTS) { toast("Огород уже максимального размера"); return; }
-        const cost = 180 + Math.max(0, st.plots.length - 6) * 65;
-        if (st.money < cost) { toast("Недостаточно средств для расширения"); return; }
-        st.money -= cost;
-        const addCount = Math.min(2, MAX_PLOTS - st.plots.length);
-        for (let k = 0; k < addCount; k++) st.plots.push(defaultPlot());
-        gainXp(20);
-        addLog(`Огород расширен до ${st.plots.length} лунок!`);
-        beep(780, 0.1); save(); renderPotato(); toast(`Огород расширен: ${st.plots.length} лунок`);
-      };
-    }
+    // Expose Admin API for SFC
+    window._sfcAdmin = {
+      setMoney(v) { st.money = Math.max(0, Math.floor(Number(v) || 0)); save(); renderSfc(); },
+      addMoney(v) { st.money = Math.max(0, st.money + Math.floor(Number(v) || 0)); save(); renderSfc(); },
+      addXp(v) { gainXp(Number(v) || 0); save(); renderSfc(); },
+      addSkillPts(v) { st.bonusSkillPts = (st.bonusSkillPts || 0) + Math.floor(Number(v) || 0); save(); renderSfc(); },
+      addStock(v) {
+        const n = Math.floor(Number(v) || 50);
+        for (const k of Object.keys(SHOP_ITEMS)) st[k] = (st[k] || 0) + n;
+        st.harvest += n;
+        save(); renderSfc();
+      },
+      addFoodDrinks(v) {
+        const n = Math.floor(Number(v) || 20);
+        st.puree += n; st.pureeValue += n * 85;
+        st.drinks += n; st.drinksValue += n * 55;
+        save(); renderSfc();
+      },
+      growAll() {
+        st.plots.forEach(p => {
+          if (p.stage === "empty" || p.stage === "dug") { p.stage = "ready"; p.progress = 100; }
+          else if (p.stage === "growing") { p.stage = "ready"; p.progress = 100; p.beetle = false; p.weeds = false; }
+        });
+        save(); renderSfc();
+      },
+      maxRating() { st.rating = 5.0; save(); renderSfc(); },
+      unlockAll() {
+        while (st.plots.length < MAX_PLOTS) st.plots.push(defaultPlot());
+        st.sprinkler = true;
+        st.potsCount = Math.max(st.potsCount || 1, 5);
+        st.rating = 5.0;
+        for (const k of ["autoharvest","soil","stove","magnet","cooler"]) st.upgraders[k] = Math.max(st.upgraders[k] || 0, 3);
+        save(); renderSfc();
+      },
+      giveSkin(id) {
+        if (!POTATO_SKINS.some(s => s.id === id)) return;
+        st.skinsInv[id] = (st.skinsInv[id] || 0) + 1;
+        st.equippedSkin = id;
+        save(); renderSfc();
+      },
+      giveAllSkins() {
+        for (const sk of POTATO_SKINS) st.skinsInv[sk.id] = (st.skinsInv[sk.id] || 0) + 1;
+        st.equippedSkin = "cosmic";
+        save(); renderSfc();
+      },
+      setMult(m) { st.econMult = Number(m) || 1; save(); renderSfc(); },
+      getMult() { return st.econMult || 1; },
+      reset() { st = defaultState(); save(); resetSodaBottle(); renderSfc(); }
+    };
 
-    renderPotato();
+    resetSodaBottle();
+    switchSfcTab(activeSfcTab);
     renderAllLeaderboards();
-  })();
-
-
-  /* Fizzy Amber Soda Opening & Pouring Simulator */
-  (() => {
-    const canvas = $("sodaCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-
-    const FLAVORS = {
-      amber:  { name: "Янтарная крем-сода", col1: "#f59e0b", col2: "#b45309", foam: "#fef3c7", fizz: 1.0 },
-      ginger: { name: "Имбирный эль (б/а)", col1: "#fbbf24", col2: "#d97706", foam: "#fffbeb", fizz: 1.35 },
-      kvass:  { name: "Хлебный квас",       col1: "#92400e", col2: "#451a03", foam: "#fde68a", fizz: 0.9 },
-      butter: { name: "Сливочная сода",     col1: "#f59e0b", col2: "#9a3412", foam: "#fff7ed", fizz: 1.15 }
-    };
-
-    const stats = Object.assign({ opened: 0, perfect: 0, fountains: 0 }, store.get("is2125-soda-stats", {}));
-    function saveStats() { store.set("is2125-soda-stats", stats); }
-
-    let flavor = "amber";
-    let temp = 18;         // 2..24 °C
-    let pressure = 35;     // 10..100 %
-    let opened = false;
-    let pouring = false;
-    let finished = false;
-    let bottleFill = 100;  // 0..100 %
-    let glassLiquid = 0;   // 0..100 %
-    let glassFoam = 0;     // 0..60 %
-    let overflow = false;
-    let shakeAnim = 0;
-    let capAnim = { active: false, x: 120, y: 88, vx: 0, vy: 0, rot: 0, vrot: 0 };
-    let particles = [];
-    let bubbles = Array.from({ length: 28 }, () => ({
-      x: Math.random(), y: Math.random(), r: 1.5 + Math.random() * 2.5, s: 0.004 + Math.random() * 0.01
-    }));
-
-    function playPopFizzSound(isFountain = false) {
-      if (!settings.sound) return;
-      try {
-        const ac = new (window.AudioContext || window.webkitAudioContext)();
-        const now = ac.currentTime;
-
-        // Crisp cap pop
-        const osc = ac.createOscillator();
-        const og = ac.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(260, now);
-        osc.frequency.exponentialRampToValueAtTime(620, now + 0.045);
-        og.gain.setValueAtTime(0.22, now);
-        og.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.connect(og); og.connect(ac.destination);
-        osc.start(now); osc.stop(now + 0.1);
-
-        // White noise fizz
-        const dur = isFountain ? 1.15 : 0.65;
-        const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
-        const noise = ac.createBufferSource();
-        noise.buffer = buf;
-
-        const filter = ac.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.value = isFountain ? 3200 : 4800;
-        filter.Q.value = 0.8;
-
-        const ng = ac.createGain();
-        ng.gain.setValueAtTime(0.001, now + 0.03);
-        ng.gain.linearRampToValueAtTime(isFountain ? 0.25 : 0.14, now + 0.08);
-        ng.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-        noise.connect(filter); filter.connect(ng); ng.connect(ac.destination);
-        noise.start(now + 0.03); noise.stop(now + dur);
-      } catch {}
-    }
-
-    function spawnFoamSpray(x, y, count, speed) {
-      for (let i = 0; i < count; i++) {
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
-        const spd = speed * (0.5 + Math.random() * 0.9);
-        particles.push({
-          x, y,
-          vx: Math.cos(angle) * spd,
-          vy: Math.sin(angle) * spd,
-          r: 3 + Math.random() * 5,
-          life: 1
-        });
-      }
-    }
-
-    function syncSodaUI() {
-      $("sodaOpened").textContent = stats.opened;
-      $("sodaPerfect").textContent = stats.perfect;
-      $("sodaFountains").textContent = stats.fountains;
-
-      $("sodaTempLabel").textContent = `+${temp}°C` + (temp <= 8 ? " (холодная ❄️)" : temp >= 18 ? " (тёплая)" : "");
-      $("sodaPressVal").textContent = `${Math.round(pressure)}%`;
-      $("sodaPressBar").style.width = `${Math.round(pressure)}%`;
-      $("sodaPressBar").style.background = pressure > 75
-        ? "linear-gradient(90deg,var(--gold),var(--red))"
-        : "linear-gradient(90deg,var(--mint),var(--gold))";
-
-      $("sodaTiltVal").textContent = `${$("sodaTilt").value}°`;
-      $("sodaPhaseBadge").textContent = finished ? "Налито!" : opened ? "Открыта" : "Закрыта";
-
-      $("sodaChillBtn").disabled = opened || temp <= 3;
-      $("sodaShakeBtn").disabled = opened;
-      $("sodaTapBtn").disabled = opened || pressure <= 15;
-      $("sodaOpenBtn").classList.toggle("hidden", opened);
-      $("sodaPourBtn").classList.toggle("hidden", !opened || finished);
-    }
-
-    function resetBottle() {
-      temp = 18;
-      pressure = Math.round(30 * (FLAVORS[flavor]?.fizz || 1));
-      opened = false;
-      pouring = false;
-      finished = false;
-      bottleFill = 100;
-      glassLiquid = 0;
-      glassFoam = 0;
-      overflow = false;
-      shakeAnim = 0;
-      capAnim = { active: false, x: 120, y: 88, vx: 0, vy: 0, rot: 0, vrot: 0 };
-      particles = [];
-      $("sodaResult").innerHTML = `💡 Бутылка «<b>${esc(FLAVORS[flavor].name)}</b>» готова. Охлади её, открой и налей в кружку под углом 35–45°!`;
-      syncSodaUI();
-    }
-
-    function evaluatePour() {
-      if (finished) return;
-      finished = true;
-      pouring = false;
-      const total = glassLiquid + glassFoam;
-      let stars = 3;
-      let msg = "";
-
-      if (overflow) {
-        stars = 2;
-        msg = "🌊 Пена убежала через край! В следующий раз наклоняй кружку сильнее (35–45°) и охлаждай бутылку.";
-      } else if (total >= 75 && glassFoam >= 14 && glassFoam <= 30) {
-        stars = 5;
-        stats.perfect++;
-        saveStats();
-        msg = "🏆 Идеальный барменский налив! Ровная янтарная газировка и пышная 2-сантиметровая пенная шапка.";
-      } else if (total >= 65 && glassFoam >= 8 && glassFoam <= 38) {
-        stars = 4;
-        msg = "👍 Отличный налив! Красивая пена и правильная газация.";
-      } else if (glassFoam > 38) {
-        stars = 3;
-        msg = "☁️ Слишком много пены — попробуй охладить напиток и увеличить угол наклона кружки.";
-      } else {
-        stars = 3;
-        msg = "🥤 Неплохо, но можно налить побольше и добавить чуть больше пенной шапки.";
-      }
-
-      const sPts = stats.perfect * 100 + stats.opened * 10 + stars * 5;
-      recordGameScore("soda", "", sPts, `${sPts} очк. (${stars}★)`, `идеальных: ${stats.perfect}`);
-      $("sodaResult").innerHTML = `<b>Оценка: ${"★".repeat(stars)}${"☆".repeat(5 - stars)}</b><br>${msg}`;
-      beep(stars === 5 ? 920 : 640, 0.14);
-      syncSodaUI();
-    }
-
-    // Controls
-    document.querySelectorAll("#sodaFlavors [data-soda]").forEach(btn => {
-      btn.onclick = () => {
-        flavor = btn.dataset.soda;
-        document.querySelectorAll("#sodaFlavors [data-soda]").forEach(b => b.classList.toggle("active", b === btn));
-        resetBottle();
-      };
-    });
-
-    $("sodaChillBtn").onclick = () => {
-      if (opened) return;
-      temp = Math.max(3, temp - 5);
-      pressure = Math.max(15, pressure - 7);
-      beep(760, 0.06);
-      syncSodaUI();
-    };
-
-    $("sodaShakeBtn").onclick = () => {
-      if (opened) return;
-      const fizz = FLAVORS[flavor]?.fizz || 1;
-      pressure = Math.min(100, pressure + 20 * fizz);
-      shakeAnim = 14;
-      beep(340, 0.07);
-      syncSodaUI();
-    };
-
-    $("sodaTapBtn").onclick = () => {
-      if (opened) return;
-      pressure = Math.max(15, pressure - 12);
-      beep(520, 0.05);
-      syncSodaUI();
-    };
-
-    $("sodaTilt").oninput = syncSodaUI;
-    $("sodaNewBtn").onclick = resetBottle;
-
-    $("sodaOpenBtn").onclick = () => {
-      if (opened) return;
-      opened = true;
-      stats.opened++;
-
-      const foamRisk = pressure + (temp - 4) * 1.6;
-      const isFountain = foamRisk >= 88;
-      playPopFizzSound(isFountain);
-
-      capAnim = { active: true, x: 120, y: 92, vx: -3.2 - Math.random() * 2, vy: -9 - Math.random() * 3, rot: 0, vrot: -0.25 };
-
-      if (isFountain) {
-        stats.fountains++;
-        bottleFill = Math.max(55, bottleFill - 28);
-        spawnFoamSpray(120, 92, 55, 7.5);
-        $("sodaResult").innerHTML = "💥 <b>ПШШШ-ФОНТАН!</b> Газировка была слишком тёплой или сильно взболтана — пена вырвалась из горлышка! Но налить остаток ещё можно.";
-      } else {
-        spawnFoamSpray(120, 92, 14, 3.2);
-        $("sodaResult").innerHTML = "✨ <b>Чпок-пшш!</b> Крышка открыта чисто. Удерживай кнопку <b>«Налить»</b> и следи за пенной шапкой!";
-      }
-
-      saveStats();
-      syncSodaUI();
-    };
-
-    const pourBtn = $("sodaPourBtn");
-    const startPour = e => {
-      e.preventDefault();
-      window.getSelection?.()?.removeAllRanges?.();
-      if (opened && !finished) pouring = true;
-    };
-    pourBtn.addEventListener("selectstart", e => e.preventDefault());
-    const stopPour = () => {
-      if (pouring) {
-        pouring = false;
-        if (glassLiquid + glassFoam >= 45) evaluatePour();
-      }
-    };
-    pourBtn.addEventListener("pointerdown", startPour);
-    window.addEventListener("pointerup", stopPour);
-    window.addEventListener("pointercancel", stopPour);
-
-    // Animation loop (runs only while Soda game is visible)
-    let sodaRafId = null;
-    function ensureSodaLoop() {
-      if (activeView === "games" && activeMiniGame === "soda") {
-        if (!sodaRafId) sodaRafId = requestAnimationFrame(drawSodaFrame);
-      } else if (sodaRafId) {
-        cancelAnimationFrame(sodaRafId);
-        sodaRafId = null;
-      }
-    }
-    window._ensureSodaLoop = ensureSodaLoop;
-
-    function drawSodaFrame() {
-      if (activeView !== "games" || activeMiniGame !== "soda") {
-        sodaRafId = null;
-        return;
-      }
-      sodaRafId = requestAnimationFrame(drawSodaFrame);
-
-      const fl = FLAVORS[flavor] || FLAVORS.amber;
-      const tiltDeg = Number($("sodaTilt").value) || 0;
-
-      // Update pouring physics
-      if (pouring && opened && !finished && bottleFill > 0) {
-        bottleFill = Math.max(0, bottleFill - 0.85);
-        const tiltFactor = 1 - (tiltDeg / 45) * 0.72; // 45 deg = much less foam
-        const tempFactor = 0.7 + (temp / 20) * 0.8;
-        const pressFactor = 0.65 + (pressure / 100) * 0.9;
-
-        glassLiquid = Math.min(100, glassLiquid + 0.75);
-        glassFoam += 0.52 * tiltFactor * tempFactor * pressFactor * fl.fizz;
-
-        if (glassLiquid + glassFoam >= 106) {
-          overflow = true;
-          spawnFoamSpray(305, 190, 6, 2.8);
-          evaluatePour();
-        } else if (bottleFill <= 0) {
-          evaluatePour();
-        }
-      }
-
-      // Clear background
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Bar counter
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 365, canvas.width, 75);
-      ctx.fillStyle = "rgba(148,163,184,0.16)";
-      ctx.fillRect(0, 365, canvas.width, 2);
-
-      // --- DRAW BOTTLE ---
-      ctx.save();
-      let bx = 120, by = 245;
-      if (shakeAnim > 0) {
-        bx += Math.sin(shakeAnim * 1.9) * 8;
-        by += Math.cos(shakeAnim * 2.3) * 4;
-        shakeAnim--;
-      }
-      if (pouring) {
-        ctx.translate(215, 165);
-        ctx.rotate(1.05);
-        ctx.translate(-120, -245);
-      } else {
-        ctx.translate(bx - 120, by - 245);
-      }
-
-      // Bottle glass silhouette
-      ctx.beginPath();
-      ctx.moveTo(106, 95);
-      ctx.lineTo(134, 95);
-      ctx.lineTo(137, 155);
-      ctx.quadraticCurveTo(156, 175, 156, 205);
-      ctx.lineTo(156, 355);
-      ctx.quadraticCurveTo(156, 365, 144, 365);
-      ctx.lineTo(96, 365);
-      ctx.quadraticCurveTo(84, 365, 84, 355);
-      ctx.lineTo(84, 205);
-      ctx.quadraticCurveTo(84, 175, 103, 155);
-      ctx.closePath();
-
-      ctx.save();
-      ctx.clip();
-      // Bottle background tint
-      ctx.fillStyle = "rgba(148,163,184,0.14)";
-      ctx.fillRect(75, 90, 90, 280);
-
-      // Liquid inside bottle
-      const liqH = (bottleFill / 100) * 235;
-      const gradB = ctx.createLinearGradient(84, 365 - liqH, 156, 365);
-      gradB.addColorStop(0, fl.col1);
-      gradB.addColorStop(1, fl.col2);
-      ctx.fillStyle = gradB;
-      ctx.fillRect(80, 365 - liqH, 80, liqH);
-
-      // Label
-      ctx.fillStyle = "rgba(15,23,42,0.84)";
-      ctx.fillRect(86, 225, 68, 72);
-      ctx.strokeStyle = "#fbbf24";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(89, 228, 62, 66);
-      ctx.fillStyle = "#fde68a";
-      ctx.font = "bold 11px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("Б/А 0.0%", 120, 250);
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 10px Inter, sans-serif";
-      ctx.fillText("КРАФТ", 120, 267);
-      ctx.fillText("СОДА", 120, 281);
-
-      // Glass highlight
-      ctx.fillStyle = "rgba(255,255,255,0.18)";
-      ctx.fillRect(92, 180, 7, 170);
-      ctx.restore();
-
-      // Bottle outline
-      ctx.strokeStyle = "rgba(226,232,240,0.45)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Crown cap if not opened
-      if (!opened) {
-        ctx.fillStyle = "#fbbf24";
-        ctx.fillRect(104, 86, 32, 10);
-        ctx.strokeStyle = "#b45309";
-        ctx.strokeRect(104, 86, 32, 10);
-      }
-      ctx.restore();
-
-      // Pouring stream
-      if (pouring && bottleFill > 0) {
-        ctx.save();
-        ctx.strokeStyle = fl.col1;
-        ctx.lineWidth = 7;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(278, 128);
-        ctx.quadraticCurveTo(296, 170, 300, 345 - (glassLiquid / 100) * 145);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // --- DRAW MUG ---
-      ctx.save();
-      const mugTilt = pouring ? -(tiltDeg * Math.PI) / 180 * 0.45 : 0;
-      ctx.translate(305, 365);
-      ctx.rotate(mugTilt);
-      ctx.translate(-305, -365);
-
-      // Mug handle
-      ctx.strokeStyle = "rgba(226,232,240,0.45)";
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.arc(360, 280, 28, -Math.PI / 2, Math.PI / 2);
-      ctx.stroke();
-
-      // Mug body
-      ctx.beginPath();
-      ctx.roundRect ? ctx.roundRect(252, 195, 106, 170, [6, 6, 14, 14]) : ctx.rect(252, 195, 106, 170);
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = "rgba(255,255,255,0.08)";
-      ctx.fillRect(252, 195, 106, 170);
-
-      const maxH = 158;
-      const gLiqH = Math.min(maxH, (glassLiquid / 100) * maxH);
-      const gFoamH = Math.min(maxH - gLiqH + 10, (glassFoam / 100) * maxH);
-
-      if (gLiqH > 0) {
-        const gGrad = ctx.createLinearGradient(252, 360 - gLiqH, 358, 360);
-        gGrad.addColorStop(0, fl.col1);
-        gGrad.addColorStop(1, fl.col2);
-        ctx.fillStyle = gGrad;
-        ctx.fillRect(252, 362 - gLiqH, 106, gLiqH);
-
-        // Rising bubbles inside mug
-        ctx.fillStyle = "rgba(255,255,255,0.45)";
-        bubbles.forEach(b => {
-          b.y -= b.s;
-          if (b.y < 0) b.y = 1;
-          const bx2 = 258 + b.x * 94;
-          const by2 = 360 - b.y * gLiqH;
-          if (by2 > 362 - gLiqH) {
-            ctx.beginPath();
-            ctx.arc(bx2, by2, b.r, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        });
-      }
-
-      if (gFoamH > 0) {
-        ctx.fillStyle = fl.foam;
-        ctx.fillRect(252, 362 - gLiqH - gFoamH, 106, gFoamH + 2);
-      }
-
-      // Glass shine
-      ctx.fillStyle = "rgba(255,255,255,0.16)";
-      ctx.fillRect(262, 205, 10, 145);
-      ctx.restore();
-
-      ctx.strokeStyle = "rgba(226,232,240,0.55)";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.restore();
-
-      // Flying cap animation
-      if (capAnim.active) {
-        capAnim.x += capAnim.vx;
-        capAnim.y += capAnim.vy;
-        capAnim.vy += 0.45;
-        capAnim.rot += capAnim.vrot;
-        if (capAnim.y > 460) capAnim.active = false;
-        ctx.save();
-        ctx.translate(capAnim.x, capAnim.y);
-        ctx.rotate(capAnim.rot);
-        ctx.fillStyle = "#fbbf24";
-        ctx.fillRect(-16, -5, 32, 10);
-        ctx.restore();
-      }
-
-      // Foam spray particles
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        pt.vy += 0.22;
-        pt.life -= 0.022;
-        if (pt.life <= 0) { particles.splice(i, 1); continue; }
-        ctx.save();
-        ctx.globalAlpha = pt.life;
-        ctx.fillStyle = fl.foam;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    resetBottle();
-    ensureSodaLoop();
   })();
 
 
@@ -8140,6 +8150,7 @@ input, textarea, select, [contenteditable="true"] {
         $("admCustomAllowMedia").checked = Boolean(cCfg.allowMedia);
         syncAdminWpStatus();
         renderAdminLbList();
+        if ($("admSfcMult") && window._sfcAdmin) $("admSfcMult").value = String(window._sfcAdmin.getMult());
       }
     }
 
@@ -8252,7 +8263,7 @@ input, textarea, select, [contenteditable="true"] {
       switchView("chat");
     };
 
-    const GAME_LABELS_ADM = { potato: "🥔 Картошка", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Газировка" };
+    const GAME_LABELS_ADM = { potato: "🍗 SFC", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Архив" };
 
     function renderAdminLbList() {
       const box = $("admLbList");
@@ -8323,6 +8334,101 @@ input, textarea, select, [contenteditable="true"] {
         } catch (err) {
           toast(err.message || "Не удалось удалить ник");
         }
+      };
+    }
+
+    if ($("admClearLbGameBtn")) {
+      $("admClearLbGameBtn").onclick = async () => {
+        const scope = $("admDelNickScope")?.value || "all";
+        if (!confirm(`Точно очистить ВСЮ таблицу лидеров (${scope === "all" ? "ВСЕХ ИГР" : scope})?`)) return;
+        try {
+          const res = await window._adminDeleteNickFromLb?.("", scope, activeAdminKey, true);
+          renderAdminLbList();
+          toast(`Очищено записей: ${res?.removedCount ?? 0}`);
+        } catch (err) {
+          toast(err.message || "Ошибка очистки топа");
+        }
+      };
+    }
+
+    if ($("admAddLbBtn")) {
+      $("admAddLbBtn").onclick = () => {
+        const nick = $("admDelNickInput")?.value.trim();
+        const score = Number($("admAddLbScore")?.value || 0);
+        const scope = $("admDelNickScope")?.value || "potato";
+        const game = scope === "all" ? "potato" : scope;
+        if (!nick || !Number.isFinite(score) || score <= 0) {
+          toast("Укажи ник и положительное число очков");
+          return;
+        }
+        window._recordGameScore?.(game, nick, score, `${score.toLocaleString("ru-RU")} очк.`, "админ");
+        $("admAddLbScore").value = "";
+        setTimeout(renderAdminLbList, 300);
+        toast(`Добавлено в топ (${game}): ${nick}`);
+      };
+    }
+
+    // SFC Admin Controls
+    if ($("admSfcSetMoneyBtn")) $("admSfcSetMoneyBtn").onclick = () => {
+      window._sfcAdmin?.setMoney($("admSfcMoneyInput")?.value);
+      toast("Касса SFC обновлена");
+    };
+    if ($("admSfcAddMoneyBtn")) $("admSfcAddMoneyBtn").onclick = () => {
+      window._sfcAdmin?.addMoney($("admSfcMoneyInput")?.value);
+      toast("Деньги добавлены в кассу SFC");
+    };
+    document.querySelectorAll("[data-adm-sfc]").forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.admSfc;
+        const api = window._sfcAdmin;
+        if (!api) return;
+        if (act === "money1k") { api.addMoney(1000); toast("+1 000 ₽ в SFC"); }
+        else if (act === "money10k") { api.addMoney(10000); toast("+10 000 ₽ в SFC"); }
+        else if (act === "money100k") { api.addMoney(100000); toast("+100 000 ₽ в SFC"); }
+        else if (act === "xp500") { api.addXp(500); toast("+500 XP в SFC"); }
+        else if (act === "xp5k") { api.addXp(5000); toast("+5 000 XP в SFC"); }
+        else if (act === "pts10") { api.addSkillPts(10); toast("+10 очков навыков SFC"); }
+        else if (act === "stock50") { api.addStock(50); toast("+50 ко всем ресурсам SFC"); }
+        else if (act === "food20") { api.addFoodDrinks(20); toast("+20 блюд и напитков SFC"); }
+        else if (act === "growall") { api.growAll(); toast("Весь огород SFC вырос!"); }
+        else if (act === "maxrating") { api.maxRating(); toast("Рейтинг SFC: ⭐ 5.0"); }
+        else if (act === "unlockall") { api.unlockAll(); toast("Все улучшения SFC открыты!"); }
+        else if (act === "reset") {
+          if (confirm("Точно сбросить локальный прогресс SFC?")) { api.reset(); toast("Прогресс SFC сброшен"); }
+        }
+      };
+    });
+    if ($("admSfcGiveSkinBtn")) $("admSfcGiveSkinBtn").onclick = () => {
+      const id = $("admSfcSkinSelect")?.value || "classic";
+      window._sfcAdmin?.giveSkin(id);
+      toast("Скин выдан и надет!");
+    };
+    if ($("admSfcAllSkinsBtn")) $("admSfcAllSkinsBtn").onclick = () => {
+      window._sfcAdmin?.giveAllSkins();
+      toast("Выданы все скины SFC!");
+    };
+    if ($("admSfcMult")) {
+      $("admSfcMult").onchange = e => {
+        window._sfcAdmin?.setMult(e.target.value);
+        toast(`Множитель экономики SFC: ×${e.target.value}`);
+      };
+    }
+
+    // Snake Admin Controls
+    if ($("admSnakeSetBestBtn")) $("admSnakeSetBestBtn").onclick = () => {
+      window._snakeAdminSetBest?.($("admSnakeBestInput")?.value);
+      toast("Рекорд Змейки обновлён");
+    };
+    if ($("admSnakeGod")) {
+      $("admSnakeGod").onchange = e => {
+        window._snakeGodMode = e.target.checked;
+        toast(e.target.checked ? "Змейка: Бессмертие ВКЛ" : "Змейка: Бессмертие ВЫКЛ");
+      };
+    }
+    if ($("admSnakeMult")) {
+      $("admSnakeMult").onchange = e => {
+        window._snakeScoreMult = Number(e.target.value) || 1;
+        toast(`Множитель очков Змейки: ×${window._snakeScoreMult}`);
       };
     }
 
