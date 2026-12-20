@@ -1370,6 +1370,367 @@ body::before{
 .chat-ch-btn.active{background:var(--accent);color:#070b16}
 [data-theme="light"] .chat-ch-btn.active{color:#ffffff}
 
+/* ===== M3E Expressive: Widgets, Forms, Games & Admin ===== */
+
+/* Expressive side-widget cards: asymmetric shape + spring motion */
+.side-card{
+  border-radius:30px 30px 30px 12px;
+  transition:transform .32s var(--m3-spring),border-radius .34s var(--m3-spring),border-color .2s ease,background .2s ease;
+}
+.side-card:hover{
+  transform:translateY(-3px);
+  border-radius:30px 12px 30px 30px;
+  border-color:var(--m3-outline-strong);
+}
+.side-card h4{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.w-ico{
+  width:34px;height:34px;flex-shrink:0;display:grid;place-items:center;font-size:16px;
+  background:var(--m3-primary-container);
+  border-radius:12px 16px 12px 16px;
+  transition:border-radius .32s var(--m3-spring),transform .3s var(--m3-spring);
+}
+.side-card h4:hover .w-ico{border-radius:16px 12px 16px 12px;transform:rotate(-4deg)}
+.w-title{flex:1;min-width:0}
+.w-actions{display:flex;gap:4px;flex-shrink:0}
+.weather-temp{letter-spacing:-.05em}
+.weather-desc{font-size:13.5px;font-weight:750}
+.weather-ico{filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--accent) 35%,transparent))}
+
+/* Tonal widget tiles with shape morphing */
+.w-stat,.w-day,.rate-row,.cd-hol-row,.weather-res-btn{
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  border-radius:16px;
+  transition:background .2s ease,transform .28s var(--m3-spring),border-radius .28s var(--m3-spring),border-color .2s ease;
+}
+.w-stat:hover,.w-day:hover,.rate-row:hover,.cd-hol-row:hover,.weather-res-btn:hover{
+  background:var(--m3-surface-highest);
+  border-color:var(--m3-outline-strong);
+  transform:translateY(-2px);
+  border-radius:16px 7px 16px 16px;
+}
+.w-stat b,.rate-val,.cd-sem-timer,.cd-next-hol-timer,.rate-conv-out,.robux-main b{
+  font-variant-numeric:tabular-nums;
+}
+.weather-days .w-day small{opacity:.8}
+
+/* Rates widget */
+.robux-card{
+  background:var(--m3-secondary-container);
+  border:1px solid transparent;
+  border-radius:20px 20px 20px 8px;
+  transition:border-radius .3s var(--m3-spring);
+}
+.robux-card:hover{border-radius:20px 8px 20px 20px}
+.robux-badge{background:color-mix(in srgb,var(--mint) 26%,transparent)}
+.rate-conv-out{
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  border-radius:14px 14px 14px 6px;
+}
+
+/* Countdown widget */
+.cd-sem{
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  border-radius:18px 18px 18px 8px;
+  transition:border-radius .3s var(--m3-spring),background .2s ease;
+}
+.cd-sem:hover{border-radius:18px 8px 18px 18px}
+.cd-sem.active-sem{
+  background:var(--m3-primary-container);
+  border-color:var(--m3-outline-strong);
+}
+.cd-sem-bar{height:6px;background:var(--m3-surface-highest);border-radius:99px}
+.cd-sem-bar > i{background:linear-gradient(90deg,var(--accent),var(--mint));border-radius:99px}
+.cd-next-hol{
+  background:color-mix(in srgb,var(--gold) 13%,var(--m3-surface-high));
+  border:1px solid color-mix(in srgb,var(--gold) 42%,transparent);
+  border-radius:16px 16px 16px 6px;
+}
+.cd-hol-list{gap:6px}
+
+/* Tools & system widgets */
+.tool-grid .btn{
+  border-radius:18px;
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  font-size:12px;
+}
+.tool-grid .btn:hover{
+  background:var(--m3-surface-highest);
+  border-radius:18px 8px 18px 18px;
+  border-color:var(--m3-outline-strong);
+}
+.bell-row{border-radius:12px;transition:background .2s ease}
+.bell-row:hover{background:var(--m3-surface-high)}
+
+/* ===== M3E Forms: inputs, selects, ranges, toggles ===== */
+.input,.select,.textarea{
+  background:var(--m3-surface-high);
+  border:1.5px solid var(--m3-outline);
+  border-radius:16px;
+  color:var(--text);
+  transition:border-color .18s ease,background .18s ease,box-shadow .26s var(--m3-spring);
+}
+.input:hover,.select:hover,.textarea:hover{border-color:var(--m3-outline-strong)}
+.input:focus,.select:focus,.textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+  background:var(--m3-surface-highest);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent);
+}
+.input::placeholder,.textarea::placeholder{color:var(--muted);opacity:.75}
+.input:disabled,.select:disabled,.textarea:disabled,.btn:disabled,.iconbtn:disabled,.pill:disabled{
+  opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:none!important;
+}
+.btn:disabled:hover{background:var(--m3-surface-high);border-color:transparent;transform:none}
+.btn.primary:disabled:hover{background:var(--accent);filter:none}
+
+/* M3E select with chevron */
+.select{
+  appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' stroke='%2394a3b8' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 10px center;
+  padding-right:30px!important;
+  cursor:pointer;
+}
+.select option{background:var(--m3-surface);color:var(--text)}
+
+/* M3E slider */
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;
+  height:26px;background:transparent;cursor:pointer;
+  --range-pct:50%;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:8px;border-radius:99px;
+  background:linear-gradient(90deg,var(--accent) 0%,var(--accent) var(--range-pct),var(--m3-surface-highest) var(--range-pct));
+  border:1px solid var(--m3-outline);
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:20px;height:20px;border-radius:50%;
+  background:var(--accent);
+  border:3px solid var(--bg);
+  box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent);
+  margin-top:-7px;
+  transition:transform .22s var(--m3-spring);
+}
+input[type="range"]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type="range"]::-moz-range-track{
+  height:8px;border-radius:99px;background:var(--m3-surface-highest);border:1px solid var(--m3-outline);
+}
+input[type="range"]::-moz-range-progress{
+  height:8px;border-radius:99px;background:var(--accent);
+}
+input[type="range"]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:var(--accent);
+  border:3px solid var(--bg);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 45%,transparent);
+}
+
+/* M3E switch checkboxes */
+input[type="checkbox"]{
+  appearance:none;-webkit-appearance:none;
+  width:46px;height:26px;border-radius:999px;
+  border:1.5px solid var(--m3-outline);
+  background-color:var(--m3-surface-highest);
+  background-image:radial-gradient(circle closest-side,#ffffff 97%,transparent 100%);
+  background-repeat:no-repeat;
+  background-size:18px 18px;
+  background-position:3px center;
+  cursor:pointer;flex-shrink:0;
+  transition:background-position .28s var(--m3-spring),background-color .2s ease,border-color .2s ease;
+}
+input[type="checkbox"]:hover{border-color:var(--m3-outline-strong)}
+input[type="checkbox"]:checked{
+  background-color:var(--accent);
+  border-color:var(--accent);
+  background-position:calc(100% - 3px) center;
+}
+input[type="checkbox"]:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--accent) 65%,transparent);
+  outline-offset:2px;
+}
+input[type="checkbox"]:disabled{opacity:.45;cursor:not-allowed}
+
+/* Color & date inputs */
+input[type="color"]{
+  appearance:none;-webkit-appearance:none;
+  width:52px;height:34px;padding:3px;
+  background:var(--m3-surface-high);
+  border:1.5px solid var(--m3-outline);
+  border-radius:12px;cursor:pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+input[type="color"]::-webkit-color-swatch{border:none;border-radius:8px}
+input[type="date"]{cursor:pointer}
+input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6;cursor:pointer;filter:invert(.6)}
+input[type="date"]:hover::-webkit-calendar-picker-indicator{opacity:1}
+
+/* Focus rings for pills & buttons (keyboard a11y) */
+.btn:focus-visible,.pill:focus-visible,.tab:focus-visible,.iconbtn:focus-visible,
+.game-pick:focus-visible,.act-btn:focus-visible,.daytab:focus-visible{
+  outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);
+  outline-offset:2px;
+}
+
+/* ===== Games hub: daily gift + achievements ===== */
+.games-meta{display:grid;grid-template-columns:1fr 1.35fr;gap:12px;margin-bottom:14px}
+@media(max-width:760px){.games-meta{grid-template-columns:1fr}}
+.games-extra{
+  padding:16px 18px;
+  border-radius:24px 24px 24px 9px;
+  display:flex;flex-direction:column;gap:10px;
+  background:var(--m3-surface);
+  border:1px solid var(--m3-outline);
+}
+.games-extra h4{margin:0;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:800}
+.gift-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.gift-ico{
+  width:48px;height:48px;flex-shrink:0;display:grid;place-items:center;font-size:23px;
+  background:var(--m3-secondary-container);
+  border-radius:17px 22px 17px 22px;
+  animation:giftBob 3.4s ease-in-out infinite;
+}
+@keyframes giftBob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+.gift-info{flex:1;min-width:140px}
+.gift-info b{display:block;font-size:14px}
+.gift-info small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.gift-timer{
+  font-family:"JetBrains Mono",ui-monospace,monospace;
+  font-size:13px;font-weight:800;color:var(--mint);
+  background:var(--m3-secondary-container);
+  padding:5px 11px;border-radius:999px;
+  font-variant-numeric:tabular-nums;
+}
+.gift-claim{width:100%}
+.gift-claim.claimed{background:var(--m3-surface-high);color:var(--muted);font-weight:700}
+.achv-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.achv-head h4{flex:1}
+.achv-sub{font-size:11.5px;color:var(--muted);margin:-4px 0 0}
+.achv-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));
+  gap:8px;max-height:320px;overflow-y:auto;padding-right:4px;
+}
+.achv-card{
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  border-radius:18px 18px 18px 7px;
+  padding:10px 11px;
+  transition:transform .3s var(--m3-spring),background .2s ease,border-radius .3s var(--m3-spring);
+}
+.achv-card:hover{transform:translateY(-2px);background:var(--m3-surface-highest);border-radius:18px 7px 18px 18px}
+.achv-card.done{
+  background:var(--m3-primary-container);
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent);
+}
+.achv-top{display:flex;align-items:center;gap:7px}
+.achv-ico{font-size:17px;filter:grayscale(1);opacity:.5;transition:.25s}
+.achv-card.done .achv-ico{filter:none;opacity:1;transform:scale(1.08)}
+.achv-top b{font-size:12px;line-height:1.2;min-width:0}
+.achv-check{margin-left:auto;color:var(--mint);font-weight:800;font-size:11px;flex-shrink:0}
+.achv-card small{display:block;font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.35}
+.achv-prog{height:5px;border-radius:99px;background:var(--m3-surface-highest);margin-top:7px;overflow:hidden}
+.achv-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--mint));transition:width .55s var(--m3-decel)}
+.achv-card.done .achv-prog{display:none}
+.achv-empty{font-size:12px;color:var(--muted);padding:6px 0}
+
+/* ===== Snake mode pills ===== */
+.snake-modes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.snake-modes .pill.active{
+  background:var(--m3-primary-container);
+  border-color:var(--accent);
+  color:var(--text);
+}
+
+/* ===== Admin panel: expressive sections & tools ===== */
+.adm-section{
+  background:var(--m3-surface-low);
+  border:1px solid var(--m3-outline);
+  border-radius:22px 22px 22px 9px;
+  padding:14px 15px;
+  margin-bottom:12px;
+  transition:border-color .2s ease;
+}
+.adm-section:hover{border-color:var(--m3-outline-strong)}
+.adm-section h4{
+  margin:0 0 9px;
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:800;
+  text-transform:none;letter-spacing:0;color:var(--text);
+}
+.adm-sec-ico{
+  width:27px;height:27px;flex-shrink:0;display:grid;place-items:center;font-size:13px;
+  background:var(--m3-primary-container);
+  border-radius:9px 12px 9px 12px;
+}
+.adm-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.adm-head-row h4{margin:0}
+.adm-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.adm-quick .btn{justify-content:flex-start;font-size:11.5px;padding:8px 11px;text-align:left}
+.adm-stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:7px;margin-bottom:9px}
+.adm-stat{
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  border-radius:14px 14px 14px 6px;
+  padding:8px 10px;
+}
+.adm-stat b{display:block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.adm-stat span{font-size:10.5px;color:var(--muted)}
+.adm-form-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.adm-form-row .input{flex:1;min-width:110px;padding:8px 11px;font-size:12.5px}
+.adm-form-row .select{padding:8px 10px;font-size:12.5px;width:auto;min-width:110px}
+.adm-note{font-size:11.5px;color:var(--muted);margin:0 0 8px}
+.adm-status-chip{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:750;
+  padding:4px 11px;border-radius:999px;
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  color:var(--muted);
+}
+.adm-status-chip.ok{background:var(--m3-secondary-container);border-color:transparent;color:var(--mint)}
+.adm-status-chip.err{background:color-mix(in srgb,var(--red) 16%,var(--m3-surface));border-color:color-mix(in srgb,var(--red) 40%,transparent);color:var(--red)}
+.adm-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:800;
+  padding:6px 13px;border-radius:999px;
+  background:var(--m3-secondary-container);
+  color:var(--mint);
+  border:1px solid transparent;
+  margin-bottom:12px;
+}
+.adm-lb-row{
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  border-radius:12px 12px 12px 5px;
+  transition:background .2s ease,border-radius .25s var(--m3-spring);
+}
+.adm-lb-row:hover{background:var(--m3-surface-highest);border-radius:12px 5px 12px 12px}
+.adm-login-row{display:flex;gap:8px;margin-bottom:10px}
+.adm-login-row .input{flex:1;padding:10px 14px}
+
+/* Leaderboard boxes */
+.lb-box{
+  background:var(--m3-surface-low);
+  border:1px solid var(--m3-outline);
+  border-radius:20px 20px 20px 8px;
+}
+.lb-row{
+  background:var(--m3-surface-high);
+  border:1px solid var(--m3-outline);
+  border-radius:13px 13px 13px 5px;
+  transition:background .2s ease,border-radius .25s var(--m3-spring);
+}
+.lb-row:hover{background:var(--m3-surface-highest);border-radius:13px 5px 13px 13px}
+.lb-row b{color:var(--text)}
+
+/* Expressive game picker active shape */
+.game-pick.active{border-radius:24px 9px 24px 24px}
+.game-pick.active:hover{border-radius:24px 24px 9px 24px}
+
 /* Mobile Floating Bottom Navigation */
 .mobile-nav{
   background:var(--m3-surface);
@@ -1863,8 +2224,9 @@ input, textarea, select, [contenteditable="true"] {
 
         <section class="card side-card" id="weatherCard">
           <h4>
-            <span>🌤 Погода · <span id="wCityName">Краснодар</span></span>
-            <span style="display:flex;gap:4px">
+            <span class="w-ico">🌤</span>
+            <span class="w-title">Погода · <span id="wCityName">Краснодар</span></span>
+            <span class="w-actions">
               <button type="button" class="act-btn" id="wGeoBtn" title="Определить по геолокации" style="width:26px;height:26px;font-size:12px">📍</button>
               <button type="button" class="act-btn" id="wTogglePickBtn" title="Выбрать город" style="width:26px;height:26px;font-size:12px">🔍</button>
               <button type="button" class="act-btn" id="wRefreshBtn" title="Обновить погоду" style="width:26px;height:26px;font-size:12px">↻</button>
@@ -1911,7 +2273,8 @@ input, textarea, select, [contenteditable="true"] {
 
         <section class="card side-card" id="ratesCard">
           <h4>
-            <span>💱 Курсы валют к ₽</span>
+            <span class="w-ico">💱</span>
+            <span class="w-title">Курсы валют к ₽</span>
             <button type="button" class="act-btn" id="ratesRefreshBtn" title="Обновить курсы" style="width:26px;height:26px;font-size:12px">↻</button>
           </h4>
 
@@ -1954,7 +2317,8 @@ input, textarea, select, [contenteditable="true"] {
 
         <section class="card side-card" id="countdownCard">
           <h4>
-            <span>🎉 Праздники и семестры</span>
+            <span class="w-ico">🎉</span>
+            <span class="w-title">Праздники и семестры</span>
           </h4>
 
           <div class="cd-sem-grid">
@@ -1993,7 +2357,7 @@ input, textarea, select, [contenteditable="true"] {
         </section>
 
         <section class="card side-card">
-          <h4>🛠 Инструменты</h4>
+          <h4><span class="w-ico">🛠</span><span class="w-title">Инструменты</span></h4>
           <div class="tool-grid">
             <button class="btn" id="exportIcs">⇩ Календарь .ics</button>
             <button class="btn" id="copyWeek">📋 Вся неделя</button>
@@ -2008,7 +2372,7 @@ input, textarea, select, [contenteditable="true"] {
         </section>
 
         <section class="card side-card">
-          <h4>📡 Состояние системы</h4>
+          <h4><span class="w-ico">📡</span><span class="w-title">Состояние системы</span></h4>
           <div class="bell-row"><b>Источник</b><span id="sourceState">ожидание</span></div>
           <div class="bell-row"><b>Группа</b><span id="sideGroup">ИС-2.1-25</span></div>
           <div class="bell-row"><b>Обновлено</b><span id="sideUpdated">—</span></div>
@@ -2154,6 +2518,32 @@ input, textarea, select, [contenteditable="true"] {
         <div class="game-pick-ico">🍺</div>
         <div><b>Пенная газировка</b><small>Открой и налей б/а эль</small></div>
       </button>
+    </div>
+
+    <div class="games-meta">
+      <section class="games-extra" id="dailyGiftCard">
+        <h4><span class="w-ico">🎁</span><span>Ежедневный подарок</span></h4>
+        <div class="gift-row">
+          <div class="gift-ico">🎁</div>
+          <div class="gift-info">
+            <b id="giftStreakLabel">Серия: 0 дней</b>
+            <small id="giftRewardLabel">+250 ₽ и +100 XP за первый вход</small>
+          </div>
+          <span class="gift-timer" id="giftTimer">--:--:--</span>
+        </div>
+        <button type="button" class="btn primary gift-claim" id="giftClaimBtn">🎉 Забрать подарок</button>
+        <div class="date-small" id="giftHint">Забирай каждый день — серия растёт, награда увеличивается</div>
+      </section>
+
+      <section class="games-extra" id="achvCard">
+        <div class="achv-head">
+          <h4><span class="w-ico">🏆</span><span>Достижения</span></h4>
+          <span class="count" id="achvCount">0 / 0</span>
+          <button type="button" class="btn sm" id="achvToggleBtn">Показать</button>
+        </div>
+        <div class="achv-sub" id="achvSub">Играй во все игры, выполняй цели и открывай награды</div>
+        <div class="achv-grid hidden" id="achvGrid"></div>
+      </section>
     </div>
 
     <div id="gamePanel-potato">
@@ -2358,6 +2748,7 @@ input, textarea, select, [contenteditable="true"] {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <b>Комната: <span id="durakRoomCode">—</span></b>
             <button class="btn sm" id="durakCopyInGame">📋 Код</button>
+            <button class="btn sm" id="durakSortBtn" title="Сортировать руку">↕ Сорт</button>
             <button class="btn sm" id="durakLeaveInGame">Выйти</button>
           </div>
           <div class="durak-badges">
@@ -2446,9 +2837,13 @@ input, textarea, select, [contenteditable="true"] {
               </select>
             </div>
 
-            <div class="setting-row" style="padding:8px 0">
-              <div><b>Сквозь стены</b><small>Телепорт на противоположную сторону</small></div>
-              <input type="checkbox" id="snakeWrap">
+            <div class="setting-row" style="padding:8px 0;display:block">
+              <div style="margin-bottom:7px"><b>Режим игры</b><small>Классика — стены смертельны · Тоннель — телепорт сквозь стены · Препятствия — лабиринт на поле</small></div>
+              <div class="snake-modes" id="snakeModes">
+                <button type="button" class="pill active" data-snake-mode="classic">🧱 Классика</button>
+                <button type="button" class="pill" data-snake-mode="tunnel">🌀 Тоннель</button>
+                <button type="button" class="pill" data-snake-mode="obstacles">🧩 Препятствия</button>
+              </div>
             </div>
           </div>
 
@@ -2497,6 +2892,8 @@ input, textarea, select, [contenteditable="true"] {
                 <button type="button" class="soda-flav" data-soda="ginger"><b>🫚 Имбирный эль (б/а)</b><small>Сильная газация · остро</small></button>
                 <button type="button" class="soda-flav" data-soda="kvass"><b>🍞 Хлебный квас</b><small>Тёмный янтарь · классика</small></button>
                 <button type="button" class="soda-flav" data-soda="butter"><b>🧈 Сливочная сода</b><small>Карамель · густая шапка</small></button>
+                <button type="button" class="soda-flav" data-soda="cranberry"><b>🫐 Клюквенный морс (б/а)</b><small>Кисло-сладкий · яркий цвет</small></button>
+                <button type="button" class="soda-flav" data-soda="citrus"><b>🍋 Цитрусовый сидр (б/а)</b><small>Лимон и апельсин · искристый</small></button>
               </div>
             </div>
 
@@ -2821,7 +3218,7 @@ input, textarea, select, [contenteditable="true"] {
 
 <!-- MODAL: PRIVATE ADMIN PANEL -->
 <div class="modal-backdrop" id="adminModal">
-  <div class="modal" style="max-width:480px">
+  <div class="modal" style="max-width:560px">
     <div class="modal-head">
       <h3>🔐 Панель администратора</h3>
       <button class="iconbtn" data-close="adminModal">✕</button>
@@ -2829,7 +3226,7 @@ input, textarea, select, [contenteditable="true"] {
 
     <div id="adminLoginBox">
       <div class="date-small" style="margin-bottom:10px">Доступ только по секретному ключу сервера (<code>ADMIN_KEY</code>).</div>
-      <div style="display:flex;gap:8px;margin-bottom:10px">
+      <div class="adm-login-row">
         <input type="password" class="input" id="adminKeyInput" placeholder="Введи админ-ключ…" autocomplete="current-password">
         <button type="button" class="btn primary" id="adminLoginBtn">Войти</button>
       </div>
@@ -2843,8 +3240,8 @@ input, textarea, select, [contenteditable="true"] {
       <div class="adm-badge">● Режим администратора активен</div>
 
       <div class="adm-section">
-        <h4>💬 Модерация чата</h4>
-        <div class="date-small" style="margin-bottom:10px">Под каждым сообщением в чате теперь есть кнопка <b>🗑 Удалить</b> для точечного удаления у всех.</div>
+        <h4><span class="adm-sec-ico">💬</span><span>Модерация чата</span></h4>
+        <div class="adm-note">Под каждым сообщением в чате есть кнопка <b>🗑 Удалить</b> для точечного удаления у всех.</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn sm danger" id="admClearChatBtn">🗑 Очистить текущий канал</button>
           <button type="button" class="btn sm" id="admOpenChatBtn">💬 Перейти в чат</button>
@@ -2852,14 +3249,14 @@ input, textarea, select, [contenteditable="true"] {
       </div>
 
       <div class="adm-section">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-          <h4 style="margin:0">🏆 Таблица лидеров и участники</h4>
+        <div class="adm-head-row">
+          <h4><span class="adm-sec-ico">🏆</span><span>Таблица лидеров и участники</span></h4>
           <button type="button" class="btn sm" id="admRefreshLbBtn">↻ Обновить</button>
         </div>
-        <div class="date-small" style="margin-bottom:8px">Обновляй общий топ с сервера и удаляй участников по клику или по нику.</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-          <input type="text" class="input" id="admDelNickInput" maxlength="20" placeholder="Введи ник для удаления…" style="flex:1;min-width:140px;padding:7px 10px">
-          <select class="select" id="admDelNickScope" style="width:145px;padding:7px 8px">
+        <div class="adm-note">Обновляй общий топ с сервера, добавляй записи и удаляй участников по клику или по нику.</div>
+        <div class="adm-form-row">
+          <input type="text" class="input" id="admDelNickInput" maxlength="20" placeholder="Ник участника…">
+          <select class="select" id="admDelNickScope">
             <option value="all">Везде (игры+чат)</option>
             <option value="potato">Картошка</option>
             <option value="durak">Дурак</option>
@@ -2867,12 +3264,91 @@ input, textarea, select, [contenteditable="true"] {
             <option value="soda">Газировка</option>
           </select>
         </div>
-        <button type="button" class="btn sm danger" id="admDelNickBtn" style="width:100%">🗑 Удалить ник</button>
+        <div class="adm-form-row">
+          <input type="number" class="input" id="admAddLbScore" min="1" step="1" placeholder="Очки для топа…" style="max-width:130px">
+          <button type="button" class="btn sm mint" id="admAddLbBtn">＋ В топ</button>
+          <button type="button" class="btn sm danger" id="admDelNickBtn">🗑 Удалить ник</button>
+        </div>
+        <button type="button" class="btn sm danger" id="admClearLbGameBtn" style="width:100%;margin-bottom:8px">🧹 Очистить таблицу по выбранной игре</button>
         <div class="adm-lb-list" id="admLbList"></div>
       </div>
 
       <div class="adm-section">
-        <h4>✨ Спец-чат (канал 4)</h4>
+        <div class="adm-head-row">
+          <h4><span class="adm-sec-ico">🍟</span><span>Управление SFC (картошка)</span></h4>
+        </div>
+        <div class="adm-note">Касса, опыт, ресурсы, ферма, скины и множитель экономики ресторана.</div>
+        <div class="adm-form-row">
+          <input type="number" class="input" id="admSfcMoneyInput" step="1" placeholder="Сумма ₽…">
+          <button type="button" class="btn sm primary" id="admSfcSetMoneyBtn">Установить</button>
+          <button type="button" class="btn sm mint" id="admSfcAddMoneyBtn">Добавить</button>
+        </div>
+        <div class="adm-quick" style="margin-bottom:8px">
+          <button type="button" class="btn sm" data-adm-sfc="money1k">＋1 000 ₽</button>
+          <button type="button" class="btn sm" data-adm-sfc="money10k">＋10 000 ₽</button>
+          <button type="button" class="btn sm" data-adm-sfc="money100k">＋100 000 ₽</button>
+          <button type="button" class="btn sm" data-adm-sfc="xp500">＋500 XP</button>
+          <button type="button" class="btn sm" data-adm-sfc="xp5k">＋5 000 XP</button>
+          <button type="button" class="btn sm" data-adm-sfc="pts10">＋10 очков навыков</button>
+          <button type="button" class="btn sm" data-adm-sfc="stock50">＋50 ко всем ресурсам</button>
+          <button type="button" class="btn sm" data-adm-sfc="food20">＋20 блюд и напитков</button>
+          <button type="button" class="btn sm" data-adm-sfc="growall">🌱 Вся ферма зрелая</button>
+          <button type="button" class="btn sm" data-adm-sfc="maxrating">⭐ Рейтинг 5.0</button>
+          <button type="button" class="btn sm" data-adm-sfc="unlockall">🔓 Всё открыто</button>
+          <button type="button" class="btn sm danger" data-adm-sfc="reset">↺ Сброс SFC</button>
+        </div>
+        <div class="adm-form-row">
+          <select class="select" id="admSfcSkinSelect" style="flex:1">
+            <option value="classic">🥔 Классическая</option>
+            <option value="rustic">🍠 Деревенская</option>
+            <option value="cyber">🤖 Кибер-клубень</option>
+            <option value="neon">🟣 Неоновая</option>
+            <option value="lava">🔥 Лавовая</option>
+            <option value="gold">✨ Золотой слиток</option>
+            <option value="diamond">💎 Алмазная</option>
+            <option value="cosmic">🌌 Космическая</option>
+          </select>
+          <button type="button" class="btn sm primary" id="admSfcGiveSkinBtn">Выдать скин</button>
+          <button type="button" class="btn sm" id="admSfcAllSkinsBtn">Все скины</button>
+        </div>
+        <div class="adm-form-row">
+          <span class="adm-note" style="margin:0">Множитель экономики:</span>
+          <select class="select" id="admSfcMult">
+            <option value="1">×1</option>
+            <option value="2">×2</option>
+            <option value="5">×5</option>
+            <option value="10">×10</option>
+            <option value="100">×100</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <div class="adm-head-row">
+          <h4><span class="adm-sec-ico">🐍</span><span>Управление змейкой</span></h4>
+        </div>
+        <div class="adm-note">Рекорд, бессмертие и множитель очков для витрины результатов.</div>
+        <div class="adm-form-row">
+          <input type="number" class="input" id="admSnakeBestInput" min="0" step="1" placeholder="Новый рекорд…" style="max-width:140px">
+          <button type="button" class="btn sm primary" id="admSnakeSetBestBtn">Установить рекорд</button>
+        </div>
+        <div class="setting-row" style="padding:7px 0">
+          <div><b>Бессмертие</b><small>Стены и тело не убивают змейку</small></div>
+          <input type="checkbox" id="admSnakeGod">
+        </div>
+        <div class="setting-row" style="padding:7px 0">
+          <div><b>Множитель очков</b><small>Ускоряет набор рекорда</small></div>
+          <select class="select" id="admSnakeMult" style="width:100px">
+            <option value="1">×1</option>
+            <option value="2">×2</option>
+            <option value="5">×5</option>
+            <option value="10">×10</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <h4><span class="adm-sec-ico">✨</span><span>Спец-чат (канал 4)</span></h4>
         <div class="setting-row" style="padding:7px 0">
           <span>Название чата:</span>
           <input type="text" class="input" id="admCustomTitle" maxlength="40" placeholder="Пробел &quot; &quot;" style="width:175px;padding:6px 8px">
@@ -2896,7 +3372,7 @@ input, textarea, select, [contenteditable="true"] {
       </div>
 
       <div class="adm-section">
-        <h4>🖼 Обои по умолчанию для всех</h4>
+        <h4><span class="adm-sec-ico">🖼</span><span>Обои по умолчанию для всех</span></h4>
         <div class="date-small" id="admWallStatus" style="margin-bottom:8px">Проверка…</div>
         <div class="setting-row" style="padding:7px 0">
           <span>Затемнение обоев:</span>
@@ -2909,7 +3385,7 @@ input, textarea, select, [contenteditable="true"] {
       </div>
 
       <div class="adm-section">
-        <h4>🎓 Даты окончания семестров</h4>
+        <h4><span class="adm-sec-ico">🎓</span><span>Даты окончания семестров</span></h4>
         <div class="setting-row" style="padding:7px 0">
           <span>Этот семестр до:</span>
           <input type="date" class="input" id="admSem1" style="width:155px;padding:6px 8px">
@@ -2925,8 +3401,28 @@ input, textarea, select, [contenteditable="true"] {
       </div>
 
       <div class="adm-section">
-        <h4>🛠 Инструменты и данные</h4>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="adm-head-row">
+          <h4><span class="adm-sec-ico">📊</span><span>Статистика и локальные данные</span></h4>
+          <span class="adm-status-chip" id="admServerChip">Сервер: —</span>
+        </div>
+        <div class="adm-stat-grid" id="admStatsGrid">
+          <div class="adm-stat"><b>…</b><span>Загрузка статистики…</span></div>
+        </div>
+        <div class="adm-form-row">
+          <button type="button" class="btn sm" id="admServerCheckBtn">🛰 Проверить сервер</button>
+          <button type="button" class="btn sm" id="admClearSnakeBtn">🐍 Сброс рекорда змейки</button>
+          <button type="button" class="btn sm" id="admClearAchvBtn">🏆 Сброс достижений</button>
+        </div>
+        <div class="adm-form-row">
+          <button type="button" class="btn sm danger" id="admClearSfcBtn">🍟 Сброс прогресса SFC</button>
+          <button type="button" class="btn sm danger" id="admClearAllLocalBtn">🧹 Очистить все локальные данные</button>
+        </div>
+        <div class="adm-note" style="margin:0">Локальные данные хранятся только в этом браузере. Очистка необратима — сделай бэкап JSON.</div>
+      </div>
+
+      <div class="adm-section">
+        <h4><span class="adm-sec-ico">🛠</span><span>Инструменты и данные</span></h4>
+        <div class="adm-quick">
           <button type="button" class="btn sm" id="admBackupBtn">⇩ Бэкап JSON</button>
           <label class="btn sm" style="cursor:pointer">⇧ Восстановить JSON<input type="file" id="admRestoreInput" accept=".json" hidden></label>
           <button type="button" class="btn sm" id="admDemoBtn">✨ Демо-режим</button>
@@ -3917,6 +4413,7 @@ input, textarea, select, [contenteditable="true"] {
       b.classList.toggle("active", b.dataset.game === game);
     });
     window._ensureSodaLoop?.();
+    window._syncSodaUI?.();
   }
   document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
     b.onclick = () => switchMiniGame(b.dataset.game);
@@ -4794,6 +5291,37 @@ input, textarea, select, [contenteditable="true"] {
   let durakDeckSize = Number(localStorage.getItem("is2125-durak-deck") || 36);
   if (![24, 36, 54].includes(durakDeckSize)) durakDeckSize = 36;
   let durakMode = localStorage.getItem("is2125-durak-mode") === "transfer" ? "transfer" : "throwin";
+  let durakSortMode = ["off", "suit", "rank"].includes(localStorage.getItem("is2125-durak-sort"))
+    ? localStorage.getItem("is2125-durak-sort")
+    : "off";
+
+  const DURAK_SUIT_ORDER = { "♠": 0, "♥": 1, "♦": 2, "♣": 3, "★": 4, "☆": 5 };
+  const DURAK_RANK_ORDER = { "6": 0, "7": 1, "8": 2, "9": 3, "10": 4, "J": 5, "Q": 6, "K": 7, "A": 8, "JOKER": 9 };
+  function sortDurakHand(hand) {
+    if (durakSortMode === "off" || !Array.isArray(hand)) return hand;
+    const arr = hand.slice();
+    const suitOf = c => DURAK_SUIT_ORDER[c?.suit] ?? 9;
+    const rankOf = c => DURAK_RANK_ORDER[c?.rank] ?? 50;
+    if (durakSortMode === "suit") arr.sort((a, b) => suitOf(a) - suitOf(b) || rankOf(a) - rankOf(b));
+    else arr.sort((a, b) => rankOf(a) - rankOf(b) || suitOf(a) - suitOf(b));
+    return arr;
+  }
+  function syncDurakSortBtn() {
+    const btn = $("durakSortBtn");
+    if (!btn) return;
+    btn.textContent = durakSortMode === "suit" ? "↕ По масти" : durakSortMode === "rank" ? "↕ По рангу" : "↕ Сорт";
+    btn.title = "Сортировка руки: " + (durakSortMode === "off" ? "выключена" : durakSortMode === "suit" ? "по масти" : "по достоинству");
+  }
+  syncDurakSortBtn();
+  if ($("durakSortBtn")) {
+    $("durakSortBtn").onclick = () => {
+      durakSortMode = durakSortMode === "off" ? "suit" : durakSortMode === "suit" ? "rank" : "off";
+      localStorage.setItem("is2125-durak-sort", durakSortMode);
+      syncDurakSortBtn();
+      if (durakState) durakRender(durakState);
+      toast(durakSortMode === "off" ? "Сортировка руки выключена" : durakSortMode === "suit" ? "Рука отсортирована по масти" : "Рука отсортирована по достоинству");
+    };
+  }
 
   const durakSend = (type, data = {}) => {
     if (durakSocket?.readyState === WebSocket.OPEN) {
@@ -4910,6 +5438,7 @@ input, textarea, select, [contenteditable="true"] {
       const loser = s.players.find(p => p.id === s.winnerId);
       const meP = s.players.find(p => p.id === durakToken);
       if (meP && meP.id !== s.winnerId) {
+        window._durakWon = true;
         const curWins = (permLb.durak.find(x => x.name.toLowerCase() === meP.name.toLowerCase())?.score || 0) + 1;
         recordGameScore("durak", meP.name, curWins, `${curWins} побед`, `колода ${s.deckSize}`);
       }
@@ -4955,8 +5484,8 @@ input, textarea, select, [contenteditable="true"] {
       </div>
     `).join("") || `<div class="date-small">${isAttacker && isPlaying ? "Перетащи карту сюда, чтобы начать атаку" : "Стол пуст — ждём атаку"}</div>`;
 
-    // Hand
-    const hand = s.hand || [];
+    // Hand (client-side sort: off / by suit / by rank)
+    const hand = sortDurakHand(s.hand || []);
     $("durakHand").innerHTML = hand.map(c => `
       <button
         type="button"
@@ -5122,6 +5651,7 @@ input, textarea, select, [contenteditable="true"] {
         try { m = JSON.parse(e.data); } catch { return; }
         if (m.type === "welcome") {
           durakToken = m.playerId || m.token || "";
+          window._durakJoined = true;
           if (m.state) {
             $("durakRoom").value = m.room || m.state.room || $("durakRoom").value;
             durakRender(m.state);
@@ -5196,6 +5726,12 @@ input, textarea, select, [contenteditable="true"] {
     let paused = false;
     let gameOver = false;
     let timer = null;
+    let snakeMode = ["classic", "tunnel", "obstacles"].includes(store.get("is2125-snake-mode", "classic"))
+      ? store.get("is2125-snake-mode", "classic")
+      : "classic";
+    let obstacles = [];
+    let applesEaten = 0;
+    const snakeStats = { bonusEaten: 0, maxLen: 3 };
 
     $("snakeBest").textContent = best;
 
@@ -5203,6 +5739,7 @@ input, textarea, select, [contenteditable="true"] {
       const occupied = new Set(snake.map(s => `${s.x},${s.y}`));
       if (food) occupied.add(`${food.x},${food.y}`);
       if (bonusFood) occupied.add(`${bonusFood.x},${bonusFood.y}`);
+      obstacles.forEach(o => occupied.add(`${o.x},${o.y}`));
       const free = [];
       for (let x = 0; x < GRID; x++) {
         for (let y = 0; y < GRID; y++) {
@@ -5210,6 +5747,25 @@ input, textarea, select, [contenteditable="true"] {
         }
       }
       return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+    }
+
+    function generateObstacles() {
+      obstacles = [];
+      if (snakeMode !== "obstacles") return;
+      // Keep the spawn corridor and its immediate neighbours free
+      const safe = new Set();
+      for (let x = 7; x <= 13; x++) { safe.add(`${x},9`); safe.add(`${x},10`); safe.add(`${x},11`); }
+      const count = 7;
+      let guard = 0;
+      while (obstacles.length < count && guard++ < 500) {
+        const x = 1 + Math.floor(Math.random() * (GRID - 2));
+        const y = 1 + Math.floor(Math.random() * (GRID - 2));
+        const key = `${x},${y}`;
+        if (safe.has(key)) continue;
+        if (obstacles.some(o => o.x === x && o.y === y)) continue;
+        if (food && food.x === x && food.y === y) continue;
+        obstacles.push({ x, y });
+      }
     }
 
     function updateSnakeHud() {
@@ -5234,6 +5790,25 @@ input, textarea, select, [contenteditable="true"] {
         ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, canvas.height);
         ctx.moveTo(0, i * CELL); ctx.lineTo(canvas.width, i * CELL);
         ctx.stroke();
+      }
+
+      // Obstacles (mode "Препятствия")
+      if (obstacles.length) {
+        ctx.save();
+        ctx.fillStyle = "rgba(148,163,184,0.26)";
+        ctx.strokeStyle = "rgba(148,163,184,0.55)";
+        ctx.lineWidth = 1.5;
+        obstacles.forEach(o => {
+          const x = o.x * CELL + 2.5;
+          const y = o.y * CELL + 2.5;
+          const size = CELL - 5;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x, y, size, size, 6);
+          else ctx.rect(x, y, size, size);
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.restore();
       }
 
       // Regular Apple
@@ -5309,6 +5884,8 @@ input, textarea, select, [contenteditable="true"] {
       score = 0;
       bonusFood = null;
       bonusTicks = 0;
+      applesEaten = 0;
+      generateObstacles();
       food = randomFreeCell();
       gameOver = false;
       paused = false;
@@ -5361,11 +5938,13 @@ input, textarea, select, [contenteditable="true"] {
         dir = dirQueue.shift();
       }
 
-      const wrap = $("snakeWrap").checked;
+      const godMode = Boolean(window._snakeGodMode);
+      const scoreMult = Math.max(1, Number(window._snakeScoreMult) || 1);
+      const wrap = snakeMode === "tunnel";
       let nx = snake[0].x + dir.x;
       let ny = snake[0].y + dir.y;
 
-      if (wrap) {
+      if (wrap || godMode) {
         nx = (nx + GRID) % GRID;
         ny = (ny + GRID) % GRID;
       } else if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) {
@@ -5376,23 +5955,29 @@ input, textarea, select, [contenteditable="true"] {
       const eatingBonus = bonusFood && nx === bonusFood.x && ny === bonusFood.y;
       const bodyToCheck = (eatingRegular || eatingBonus) ? snake : snake.slice(0, -1);
 
-      if (bodyToCheck.some(s => s.x === nx && s.y === ny)) {
+      if (bodyToCheck.some(s => s.x === nx && s.y === ny) && !godMode) {
+        return endSnakeGame(false);
+      }
+      if (!godMode && obstacles.length && obstacles.some(o => o.x === nx && o.y === ny)) {
         return endSnakeGame(false);
       }
 
       snake.unshift({ x: nx, y: ny });
+      if (snake.length > snakeStats.maxLen) snakeStats.maxLen = snake.length;
 
       if (eatingRegular) {
-        score += 1;
+        score += scoreMult;
+        applesEaten++;
         beep(720, 0.08);
         food = randomFreeCell();
         if (!food) return endSnakeGame(true);
-        if (!bonusFood && score > 0 && score % 5 === 0) {
+        if (!bonusFood && applesEaten > 0 && applesEaten % 5 === 0) {
           bonusFood = randomFreeCell();
           bonusTicks = 45;
         }
       } else if (eatingBonus) {
-        score += 3;
+        score += 3 * scoreMult;
+        snakeStats.bonusEaten++;
         beep(980, 0.14);
         bonusFood = null;
         bonusTicks = 0;
@@ -5498,6 +6083,33 @@ input, textarea, select, [contenteditable="true"] {
       }
     }, true);
 
+    // Game modes: Классика / Тоннель / Препятствия
+    function syncSnakeModes() {
+      document.querySelectorAll("#snakeModes [data-snake-mode]").forEach(b => {
+        b.classList.toggle("active", b.dataset.snakeMode === snakeMode);
+      });
+    }
+    document.querySelectorAll("#snakeModes [data-snake-mode]").forEach(b => {
+      b.onclick = () => {
+        const wasRunning = running && !gameOver && !paused;
+        snakeMode = b.dataset.snakeMode;
+        store.set("is2125-snake-mode", snakeMode);
+        syncSnakeModes();
+        toast(wasRunning
+          ? "Режим змейки изменён — применится в следующей игре"
+          : `Змейка: режим «${b.textContent.trim().replace(/^[^A-Za-zА-Яа-яЁё]+/, "")}»`);
+      };
+    });
+    syncSnakeModes();
+
+    // Admin API for Snake
+    window._snakeAdminSetBest = v => {
+      best = Math.max(0, Math.floor(Number(v) || 0));
+      store.set("is2125-snake-best", best);
+      updateSnakeHud();
+    };
+    window._snakeSnapshot = () => ({ best, bonusEaten: snakeStats.bonusEaten, maxLen: snakeStats.maxLen });
+
     resetSnakeState();
   })();
 
@@ -5558,7 +6170,9 @@ input, textarea, select, [contenteditable="true"] {
       amber:  { name: "Янтарная крем-сода", col1: "#f59e0b", col2: "#b45309", foam: "#fef3c7", fizz: 1.0,  priceMult: 1.00 },
       ginger: { name: "Имбирный эль (б/а)", col1: "#fbbf24", col2: "#d97706", foam: "#fffbeb", fizz: 1.35, priceMult: 1.15 },
       kvass:  { name: "Хлебный квас",       col1: "#92400e", col2: "#451a03", foam: "#fde68a", fizz: 0.90, priceMult: 1.05 },
-      butter: { name: "Сливочная сода",     col1: "#f59e0b", col2: "#9a3412", foam: "#fff7ed", fizz: 1.15, priceMult: 1.20 }
+      butter: { name: "Сливочная сода",     col1: "#f59e0b", col2: "#9a3412", foam: "#fff7ed", fizz: 1.15, priceMult: 1.20 },
+      cranberry: { name: "Клюквенный морс (б/а)", col1: "#e11d48", col2: "#881337", foam: "#ffe4e6", fizz: 1.20, priceMult: 1.12 },
+      citrus: { name: "Цитрусовый сидр (б/а)",    col1: "#fde047", col2: "#a16207", foam: "#fefce8", fizz: 1.30, priceMult: 1.10 }
     };
 
     const SFC_RANKS = [
@@ -6263,6 +6877,9 @@ input, textarea, select, [contenteditable="true"] {
     function syncSodaUI() {
       if (!$("sodaPhaseBadge")) return;
       $("sodaPhaseBadge").textContent = `${sodaFinished ? "Готово!" : sodaOpened ? "Открыта" : "Закрыта"} · Заготовок: ${st.bottles}`;
+      if ($("sodaOpened")) $("sodaOpened").textContent = String(st.barOpened || 0);
+      if ($("sodaPerfect")) $("sodaPerfect").textContent = String(st.barPerfect || 0);
+      if ($("sodaFountains")) $("sodaFountains").textContent = String(st.barFountains || 0);
       if ($("sfcBarStats")) $("sfcBarStats").textContent = `Налито: ${st.barOpened || 0} · Идеал: ${st.barPerfect || 0}`;
       if ($("sodaTempLabel")) $("sodaTempLabel").textContent = `+${sodaTemp}°C` + (sodaTemp <= 8 ? " ❄️" : "");
       if ($("sodaPressVal")) $("sodaPressVal").textContent = `${Math.round(sodaPressure)}%`;
@@ -6776,6 +7393,7 @@ input, textarea, select, [contenteditable="true"] {
         if (p.stage !== "ready") return;
         const qty = computeYield(p);
         st.harvest += qty; totalQty += qty; harvestedPlots++;
+        st.totalHarvested = (st.totalHarvested || 0) + qty;
         checkGoldenDrop();
         st.plots[i] = defaultPlot();
       });
@@ -6803,6 +7421,7 @@ input, textarea, select, [contenteditable="true"] {
       else if (act === "harvest") {
         const qty = computeYield(p);
         st.harvest += qty;
+        st.totalHarvested = (st.totalHarvested || 0) + qty;
         gainXp(12);
         checkGoldenDrop();
         st.plots[i] = defaultPlot();
@@ -6852,7 +7471,7 @@ input, textarea, select, [contenteditable="true"] {
       st.plots.forEach((p, idx) => {
         if (p.stage === "ready" && uAuto > 0) {
           const qty = computeYield(p);
-          st.harvest += qty; checkGoldenDrop();
+          st.harvest += qty; st.totalHarvested = (st.totalHarvested || 0) + qty; checkGoldenDrop();
           if (st.seeds > 0) {
             st.seeds--; p.stage = "growing"; p.progress = 5; p.water = 75;
             p.hilled = false; p.fertilized = false; p.weeds = false; p.beetle = false;
@@ -6935,9 +7554,318 @@ input, textarea, select, [contenteditable="true"] {
       reset() { st = defaultState(); save(); resetSodaBottle(); renderSfc(); }
     };
 
+    window._sfcSnapshot = () => ({
+      money: st.money,
+      xp: st.xp,
+      lvl: calcLevel(),
+      day: st.day,
+      harvest: st.harvest,
+      totalHarvested: st.totalHarvested || 0,
+      puree: st.puree,
+      pureeValue: st.pureeValue,
+      combosDone: st.combosDone || 0,
+      goldenCount: st.goldenCount || 0,
+      plots: st.plots.length,
+      skinCount: Object.keys(st.skinsInv || {}).length,
+      barOpened: st.barOpened || 0,
+      barPerfect: st.barPerfect || 0,
+      barFountains: st.barFountains || 0,
+      rating: st.rating,
+      drinks: st.drinks || 0,
+      cooked: Boolean(st.kitchen && st.kitchen.lastBatchPrice > 0)
+    });
+    window._syncSodaUI = syncSodaUI;
+
     resetSodaBottle();
     switchSfcTab(activeSfcTab);
     renderAllLeaderboards();
+  })();
+
+
+  /* ===== M3E slider fill for range inputs ===== */
+  (() => {
+    const syncRange = el => {
+      const min = Number(el.min || 0);
+      const max = Number(el.max || 100);
+      const v = Number(el.value);
+      const pct = ((v - min) / Math.max(1e-9, max - min)) * 100;
+      el.style.setProperty("--range-pct", Math.min(100, Math.max(0, pct)).toFixed(2) + "%");
+    };
+    document.addEventListener("input", e => {
+      if (e.target && e.target.matches && e.target.matches('input[type="range"]')) syncRange(e.target);
+    });
+    document.querySelectorAll('input[type="range"]').forEach(syncRange);
+  })();
+
+
+  /* ===== Achievements, Daily Gift & Game Visits ===== */
+  (() => {
+    const ACHV_KEY = "is2125-achievements-v1";
+    const GIFT_KEY = "is2125-daily-gift-v1";
+    const VISITS_KEY = "is2125-games-visited-v1";
+    const ALL_GAMES = ["potato", "durak", "snake", "soda"];
+
+    const sfcSnap = () => (typeof window._sfcSnapshot === "function" ? window._sfcSnapshot() : null);
+    const snakeSnap = () => (typeof window._snakeSnapshot === "function" ? window._snakeSnapshot() : null);
+    const num = v => Number(v) || 0;
+
+    const ACHS = [
+      /* 🥔 SFC (картошка) */
+      { id: "pot_first", ico: "🌱", name: "Первый урожай", desc: "Собрать картошку с грядок",
+        prog: () => { const s = sfcSnap(); return s ? [num(s.totalHarvested), 1] : [0, 1]; } },
+      { id: "pot_cook", ico: "🍳", name: "Первая партия блюд", desc: "Приготовить блюдо на кухне SFC",
+        prog: () => { const s = sfcSnap(); return s && s.cooked ? [1, 1] : [0, 1]; } },
+      { id: "pot_rich", ico: "💰", name: "Первая тысяча", desc: "Накопить 1 000 ₽ в кассе",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.money), 1000), 1000] : [0, 1000]; } },
+      { id: "pot_lvl5", ico: "📈", name: "Опытный управляющий", desc: "Достичь 5 уровня в SFC",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.lvl), 5), 5] : [0, 5]; } },
+      { id: "pot_farm", ico: "🏡", name: "Большое хозяйство", desc: "Расширить ферму до 9 грядок",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.plots), 9), 9] : [0, 9]; } },
+      { id: "pot_skin", ico: "🎨", name: "Стильный фермер", desc: "Купить второй скин картошки",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.skinCount), 2), 2] : [0, 2]; } },
+      { id: "pot_combo", ico: "🍗", name: "Комбо-мастер", desc: "Выдать 5 заказов в SFC",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.combosDone), 5), 5] : [0, 5]; } },
+      /* 🐍 Змейка */
+      { id: "snake_10", ico: "🐍", name: "Десятка", desc: "Набрать 10 очков в змейке",
+        prog: () => { const s = snakeSnap(); return s ? [Math.min(num(s.best), 10), 10] : [0, 10]; } },
+      { id: "snake_30", ico: "🎯", name: "Тридцать очков", desc: "Набрать 30 очков в змейке",
+        prog: () => { const s = snakeSnap(); return s ? [Math.min(num(s.best), 30), 30] : [0, 30]; } },
+      { id: "snake_50", ico: "👑", name: "Король змей", desc: "Набрать 50 очков в змейке",
+        prog: () => { const s = snakeSnap(); return s ? [Math.min(num(s.best), 50), 50] : [0, 50]; } },
+      { id: "snake_bonus", ico: "🍎", name: "Золотой аппетит", desc: "Съесть золотое яблоко",
+        prog: () => { const s = snakeSnap(); return s ? [Math.min(num(s.bonusEaten), 1), 1] : [0, 1]; } },
+      /* 🍺 Газировка / бар SFC */
+      { id: "soda_first", ico: "🍺", name: "Первый налив", desc: "Открыть и налить первую бутылку",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.barOpened), 1), 1] : [0, 1]; } },
+      { id: "soda_perfect", ico: "🏆", name: "Идеальный налив", desc: "Налить напиток на 5★",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.barPerfect), 1), 1] : [0, 1]; } },
+      { id: "soda_fountain", ico: "💥", name: "Пшш-фонтан!", desc: "Устроить фонтан при открытии",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.barFountains), 1), 1] : [0, 1]; } },
+      { id: "soda_master", ico: "🧑‍🍳", name: "Мастер бара", desc: "Сделать 5 идеальных наливов",
+        prog: () => { const s = sfcSnap(); return s ? [Math.min(num(s.barPerfect), 5), 5] : [0, 5]; } },
+      /* 🃏 Дурак */
+      { id: "durak_first", ico: "🃏", name: "Первая партия", desc: "Зайти в комнату в дурака",
+        prog: () => [window._durakJoined ? 1 : 0, 1] },
+      { id: "durak_win", ico: "🛡", name: "Не дурак", desc: "Выиграть партию в дурака",
+        prog: () => [window._durakWon ? 1 : 0, 1] },
+      /* 🎁 Мета */
+      { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 4 мини-игры",
+        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 4] },
+      { id: "daily_3", ico: "🔥", name: "Три дня подряд", desc: "Забирать подарок 3 дня подряд",
+        prog: () => [Math.min(num(gift.streak), 3), 3] }
+    ];
+
+    /* --- state --- */
+    function loadAchv() {
+      const saved = store.get(ACHV_KEY, null);
+      if (!saved || typeof saved !== "object" || !saved.unlocked || typeof saved.unlocked !== "object") {
+        return { unlocked: {} };
+      }
+      return { unlocked: saved.unlocked };
+    }
+    let achv = loadAchv();
+    let visits = (() => {
+      const v = store.get(VISITS_KEY, null);
+      return Array.isArray(v) ? v : [];
+    })();
+    let gift = (() => {
+      const g = store.get(GIFT_KEY, null);
+      if (g && typeof g === "object" && typeof g.last === "string") {
+        return { last: g.last, streak: num(g.streak) };
+      }
+      return { last: "", streak: 0 };
+    })();
+    window._achvTotal = ACHS.length;
+
+    const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    const todayKey = () => dayKey(new Date());
+    const yesterdayKey = () => dayKey(new Date(Date.now() - 86400000));
+
+    function pluralDays(n) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return "день";
+      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "дня";
+      return "дней";
+    }
+
+    function giftReward(streak) {
+      const s = Math.max(1, streak);
+      return {
+        money: Math.min(250 + (s - 1) * 150, 1650),
+        xp: Math.min(100 + (s - 1) * 50, 600)
+      };
+    }
+
+    /* --- achievements render --- */
+    function paintAchievements() {
+      const grid = $("achvGrid");
+      if (!grid) return;
+      grid.innerHTML = ACHS.map(a => {
+        const done = Boolean(achv.unlocked[a.id]);
+        let cur = 0, tgt = 1;
+        try {
+          const p = a.prog();
+          cur = Number(p[0]) || 0;
+          tgt = Math.max(1, Number(p[1]) || 1);
+        } catch {}
+        if (done) cur = tgt;
+        const pct = Math.min(100, Math.round((cur / tgt) * 100));
+        return `
+          <div class="achv-card ${done ? "done" : ""}">
+            <div class="achv-top">
+              <span class="achv-ico">${a.ico}</span>
+              <b>${esc(a.name)}</b>
+              ${done ? '<span class="achv-check">✓</span>' : ""}
+            </div>
+            <small>${esc(a.desc)}${done ? "" : ` · ${cur}/${tgt}`}</small>
+            <div class="achv-prog"><i style="width:${pct}%"></i></div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderAchievements() {
+      const count = $("achvCount");
+      const sub = $("achvSub");
+      const grid = $("achvGrid");
+      const unlockedCount = ACHS.filter(a => achv.unlocked[a.id]).length;
+      if (count) count.textContent = `${unlockedCount} / ${ACHS.length}`;
+      if (sub) {
+        sub.textContent = unlockedCount >= ACHS.length
+          ? "Все достижения открыты — ты легенда! 🎉"
+          : `Осталось открыть: ${ACHS.length - unlockedCount}. Играй и выполняй цели!`;
+      }
+      if (grid && !grid.classList.contains("hidden")) paintAchievements();
+    }
+
+    function unlockAchv(a) {
+      if (achv.unlocked[a.id]) return;
+      achv.unlocked[a.id] = Date.now();
+      store.set(ACHV_KEY, achv);
+      toast(`🏆 Достижение открыто: «${a.name}»`);
+      beep(980, 0.14);
+      setTimeout(() => beep(1320, 0.16), 140);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }
+
+    function checkAchievements() {
+      let changed = false;
+      for (const a of ACHS) {
+        if (achv.unlocked[a.id]) continue;
+        try {
+          const p = a.prog();
+          if ((Number(p[0]) || 0) >= (Number(p[1]) || 1) && (Number(p[1]) || 0) > 0) {
+            unlockAchv(a);
+            changed = true;
+          }
+        } catch {}
+      }
+      if (changed) renderAchievements();
+    }
+    window._checkAchievements = checkAchievements;
+    window._achvRefresh = () => {
+      achv = loadAchv();
+      const v = store.get(VISITS_KEY, null);
+      visits = Array.isArray(v) ? v : [];
+      renderAchievements();
+    };
+
+    if ($("achvToggleBtn")) {
+      $("achvToggleBtn").onclick = () => {
+        const grid = $("achvGrid");
+        if (!grid) return;
+        const hidden = grid.classList.toggle("hidden");
+        $("achvToggleBtn").textContent = hidden ? "Показать" : "Скрыть";
+        if (!hidden) { paintAchievements(); checkAchievements(); }
+      };
+    }
+
+    /* --- game visits (for "Полный обзор") --- */
+    function markVisited(game) {
+      if (!ALL_GAMES.includes(game)) return;
+      if (!visits.includes(game)) {
+        visits.push(game);
+        store.set(VISITS_KEY, visits);
+        checkAchievements();
+      }
+    }
+    document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
+      b.addEventListener("click", () => markVisited(b.dataset.game));
+    });
+    if (typeof activeMiniGame === "string") markVisited(activeMiniGame);
+
+    /* --- daily gift --- */
+    function renderGiftTimer() {
+      const el = $("giftTimer");
+      if (!el) return;
+      if (gift.last === todayKey()) {
+        const now = new Date();
+        const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+        const diff = Math.max(0, midnight - now);
+        const h = String(Math.floor(diff / 3600000)).padStart(2, "0");
+        const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+        const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+        el.textContent = `${h}:${m}:${s}`;
+      } else {
+        el.textContent = "Доступен!";
+      }
+    }
+    setInterval(renderGiftTimer, 1000);
+
+    function renderGift() {
+      const btn = $("giftClaimBtn");
+      if (!btn) return;
+      const streakLabel = $("giftStreakLabel");
+      const rewardLabel = $("giftRewardLabel");
+      const hint = $("giftHint");
+      const claimedToday = gift.last === todayKey();
+      const continues = gift.last === yesterdayKey();
+      const effectiveStreak = claimedToday ? gift.streak : continues ? gift.streak + 1 : 1;
+      const r = giftReward(effectiveStreak);
+      if (streakLabel) streakLabel.textContent = `Серия: ${gift.streak} ${pluralDays(gift.streak)}`;
+      if (claimedToday) {
+        btn.disabled = true;
+        btn.classList.add("claimed");
+        btn.textContent = "✓ Подарок уже получен";
+        if (rewardLabel) rewardLabel.textContent = "Возвращайся завтра за новым подарком";
+        if (hint) hint.textContent = `Завтра получишь +${giftReward(gift.streak + 1).money} ₽ и +${giftReward(gift.streak + 1).xp} XP`;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove("claimed");
+        btn.textContent = `🎉 Забрать: +${r.money} ₽ и +${r.xp} XP`;
+        if (rewardLabel) {
+          rewardLabel.textContent = continues
+            ? `Серия продолжится: день ${effectiveStreak}`
+            : "Первый подарок за сегодня";
+        }
+        if (hint) hint.textContent = "Забирай каждый день — серия растёт, награда увеличивается";
+      }
+      renderGiftTimer();
+    }
+
+    if ($("giftClaimBtn")) {
+      $("giftClaimBtn").onclick = () => {
+        if (gift.last === todayKey()) { toast("Подарок уже получен сегодня"); return; }
+        const continues = gift.last === yesterdayKey();
+        gift.streak = continues ? gift.streak + 1 : 1;
+        gift.last = todayKey();
+        store.set(GIFT_KEY, gift);
+        const r = giftReward(gift.streak);
+        window._sfcAdmin?.addMoney?.(r.money);
+        window._sfcAdmin?.addXp?.(r.xp);
+        toast(`🎁 Подарок: +${r.money} ₽ и +${r.xp} XP · серия ${gift.streak} ${pluralDays(gift.streak)}`);
+        beep(880, 0.12);
+        setTimeout(() => beep(1170, 0.15), 130);
+        if (navigator.vibrate) navigator.vibrate(25);
+        renderGift();
+        checkAchievements();
+      };
+    }
+
+    /* --- boot --- */
+    renderGift();
+    renderAchievements();
+    checkAchievements();
+    setInterval(checkAchievements, 5000);
   })();
 
 
@@ -8151,6 +9079,9 @@ input, textarea, select, [contenteditable="true"] {
         syncAdminWpStatus();
         renderAdminLbList();
         if ($("admSfcMult") && window._sfcAdmin) $("admSfcMult").value = String(window._sfcAdmin.getMult());
+        if ($("admSnakeGod")) $("admSnakeGod").checked = Boolean(window._snakeGodMode);
+        if ($("admSnakeMult")) $("admSnakeMult").value = String(Number(window._snakeScoreMult) || 1);
+        renderAdminStats();
       }
     }
 
@@ -8263,7 +9194,7 @@ input, textarea, select, [contenteditable="true"] {
       switchView("chat");
     };
 
-    const GAME_LABELS_ADM = { potato: "🍗 SFC", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Архив" };
+    const GAME_LABELS_ADM = { potato: "🍟 SFC", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Газировка" };
 
     function renderAdminLbList() {
       const box = $("admLbList");
@@ -8340,13 +9271,30 @@ input, textarea, select, [contenteditable="true"] {
     if ($("admClearLbGameBtn")) {
       $("admClearLbGameBtn").onclick = async () => {
         const scope = $("admDelNickScope")?.value || "all";
-        if (!confirm(`Точно очистить ВСЮ таблицу лидеров (${scope === "all" ? "ВСЕХ ИГР" : scope})?`)) return;
+        if (scope === "all") { toast("Выбери конкретную игру в списке слева"); return; }
+        const lb = window._getPermLb?.() || {};
+        const names = [...new Set((lb[scope] || []).map(r => r?.name).filter(Boolean))];
+        if (!names.length) { toast("Таблица этой игры пуста"); return; }
+        if (!confirm(`Точно очистить ВСЮ таблицу «${GAME_LABELS_ADM[scope] || scope}» (${names.length} уч.) на сервере?`)) return;
+        const btn = $("admClearLbGameBtn");
+        btn.disabled = true;
+        btn.textContent = "⏳ Очищаем…";
+        let removed = 0, failed = 0;
         try {
-          const res = await window._adminDeleteNickFromLb?.("", scope, activeAdminKey, true);
+          for (const n of names) {
+            try {
+              const res = await window._adminDeleteNickFromLb?.(n, scope, activeAdminKey);
+              removed += res?.removedCount || 0;
+            } catch { failed++; }
+          }
           renderAdminLbList();
-          toast(`Очищено записей: ${res?.removedCount ?? 0}`);
-        } catch (err) {
-          toast(err.message || "Ошибка очистки топа");
+          window._renderAllLeaderboards?.();
+          toast(failed
+            ? `Очищено записей: ${removed}, ошибок: ${failed}`
+            : `Таблица «${GAME_LABELS_ADM[scope] || scope}» очищена (${removed})`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "🧹 Очистить таблицу по выбранной игре";
         }
       };
     }
@@ -8551,6 +9499,113 @@ input, textarea, select, [contenteditable="true"] {
       closeModal("adminModal");
       loadDemoData();
     };
+
+    // Stats, server check & local data tools
+    function renderAdminStats() {
+      const grid = $("admStatsGrid");
+      if (!grid) return;
+      const achvSaved = store.get("is2125-achievements-v1", null);
+      const unlockedCount = achvSaved && typeof achvSaved === "object" && achvSaved.unlocked
+        ? Object.keys(achvSaved.unlocked).length
+        : 0;
+      const snakeBest = numLocal(store.get("is2125-snake-best", 0));
+      const giftSaved = store.get("is2125-daily-gift-v1", null) || {};
+      const sfc = typeof window._sfcSnapshot === "function" ? window._sfcSnapshot() : null;
+      let lsBytes = 0;
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          lsBytes += String(k || "").length + String(localStorage.getItem(k) || "").length;
+        }
+      } catch {}
+      const cells = [
+        ["🏆 Достижения", `${unlockedCount} / ${window._achvTotal || "—"}`],
+        ["🐍 Рекорд змейки", String(snakeBest)],
+        ["🔥 Серия подарков", `${numLocal(giftSaved.streak)} дн.`],
+        ["🍟 День SFC", sfc ? String(sfc.day) : "—"],
+        ["💰 Касса SFC", sfc ? `${numLocal(sfc.money).toLocaleString("ru-RU")} ₽` : "—"],
+        ["📦 Лок. хранилище", `${(lsBytes / 1024).toFixed(1)} КБ`]
+      ];
+      grid.innerHTML = cells.map(([label, val]) =>
+        `<div class="adm-stat"><b>${val}</b><span>${label}</span></div>`).join("");
+    }
+    function numLocal(v) { return Number(v) || 0; }
+
+    if ($("admServerCheckBtn")) {
+      $("admServerCheckBtn").onclick = async () => {
+        const chip = $("admServerChip");
+        const btn = $("admServerCheckBtn");
+        btn.disabled = true;
+        if (chip) { chip.textContent = "Сервер: проверка…"; chip.className = "adm-status-chip"; }
+        const base = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+          .replace(/^wss:/i, "https:")
+          .replace(/^ws:/i, "http:")
+          .replace(/\/ws(\?.*)?$/, "/health");
+        const t0 = performance.now();
+        try {
+          const res = await fetch(base, { cache: "no-store" });
+          const ms = Math.round(performance.now() - t0);
+          if (res.ok) {
+            if (chip) { chip.textContent = `Сервер: онлайн · ${ms} мс`; chip.className = "adm-status-chip ok"; }
+            toast(`Сервер онлайн (${ms} мс)`);
+          } else {
+            if (chip) { chip.textContent = `Сервер: ошибка ${res.status}`; chip.className = "adm-status-chip err"; }
+            toast(`Сервер ответил с ошибкой ${res.status}`);
+          }
+        } catch {
+          if (chip) { chip.textContent = "Сервер: недоступен"; chip.className = "adm-status-chip err"; }
+          toast("Сервер недоступен — проверь подключение");
+        }
+        btn.disabled = false;
+        renderAdminStats();
+      };
+    }
+
+    if ($("admClearSnakeBtn")) {
+      $("admClearSnakeBtn").onclick = () => {
+        if (!confirm("Сбросить рекорд змейки до нуля?")) return;
+        window._snakeAdminSetBest?.(0);
+        renderAdminStats();
+        toast("Рекорд змейки сброшен");
+      };
+    }
+    if ($("admClearAchvBtn")) {
+      $("admClearAchvBtn").onclick = () => {
+        if (!confirm("Сбросить ВСЕ достижения и прогресс?")) return;
+        localStorage.removeItem("is2125-achievements-v1");
+        localStorage.removeItem("is2125-games-visited-v1");
+        window._achvRefresh?.();
+        window._checkAchievements?.();
+        renderAdminStats();
+        toast("Достижения сброшены");
+      };
+    }
+    if ($("admClearSfcBtn")) {
+      $("admClearSfcBtn").onclick = () => {
+        if (!confirm("Сбросить весь прогресс SFC (деньги, ферма, кухня, скины)? Это необратимо.")) return;
+        window._sfcAdmin?.reset();
+        renderAdminStats();
+        toast("Прогресс SFC сброшен");
+      };
+    }
+    if ($("admClearAllLocalBtn")) {
+      $("admClearAllLocalBtn").onclick = () => {
+        if (!confirm("Очистить ВСЕ локальные данные сайта (расписание, игры, чат, темы, обои)? Сначала сделай бэкап JSON!")) return;
+        if (!confirm("Точно уверен? Отменить будет нельзя.")) return;
+        const keepKey = "is2125-admin-key-v1";
+        const kept = {};
+        try {
+          const v = localStorage.getItem(keepKey);
+          if (v != null) kept[keepKey] = v;
+          const ep = localStorage.getItem("is2125-durak-endpoint-v2");
+          if (ep != null) kept["is2125-durak-endpoint-v2"] = ep;
+        } catch {}
+        try { localStorage.clear(); sessionStorage.clear(); } catch {}
+        try { Object.keys(kept).forEach(k => localStorage.setItem(k, kept[k])); } catch {}
+        toast("Локальные данные очищены — перезагрузка…");
+        setTimeout(() => location.reload(), 1000);
+      };
+    }
 
     // Silently verify saved admin key on boot (if present)
     if (activeAdminKey) {
