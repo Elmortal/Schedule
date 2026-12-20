@@ -2145,6 +2145,85 @@ img,video,canvas{max-width:100%}
 }
 @media(max-width:400px){.pair{grid-template-columns:minmax(0,1fr) auto}}
 
+
+/* ===== MOBILE WIDGETS ANTI-OVERFLOW ===== */
+.app, .content, .side, .side-card, .card, .day-card, .hero, .hero-main, .clock-card,
+.games-meta, .games-extra, .potato-box, .soda-box, .snake-box, .chat-main, .chat-sidebar,
+.teacher-panel, .teacher-results, .week-col, .chart-card, .lb-box {
+  min-width: 0;
+  max-width: 100%;
+}
+.side-card, .card, .day-card, .games-extra, .potato-box, .soda-box, .snake-box {
+  overflow-x: clip;
+}
+.weather-main, .weather-foot, .robux-head, .robux-main, .cd-sem-head, .cd-next-hol-top,
+.rate-row, .cd-hol-row, .bell-row, .clock-row, .day-head, .gift-row, .achv-head {
+  min-width: 0;
+  max-width: 100%;
+}
+.weather-main > *, .clock-row > *, .robux-main > *, .rate-left, .cd-hol-left, .bell-row > * {
+  min-width: 0;
+}
+.next-title, .next-meta, .weather-desc, .robux-sub, .cd-sem-sub, .pair-title, .callout, .bell-note {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+@media (max-width: 680px) {
+  .app {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: clip;
+  }
+  .side {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+  }
+  .side-card {
+    width: 100%;
+    padding: 15px 14px;
+    border-radius: 22px;
+  }
+  .side-card:hover {
+    transform: none;
+    border-radius: 22px;
+  }
+  .search-wrap, .game-pick, .soda-actions .btn {
+    min-width: 0 !important;
+  }
+  .games-switcher {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .weather-temp { font-size: 28px; }
+  .weather-ico { font-size: 32px; }
+  .weather-meta, .weather-days { gap: 5px; }
+  .w-stat, .w-day { padding: 6px 4px; min-width: 0; }
+  .rate-conv { grid-template-columns: minmax(0, 1fr) 86px; }
+  .robux-main { flex-wrap: wrap; gap: 4px 8px; }
+  .cd-sem-timer { font-size: 15px; }
+  .cd-next-hol-timer { font-size: 14px; }
+  .countdown { font-size: 20px; }
+  .clock { font-size: 28px; }
+  .ring-wrap, .ring-wrap svg { width: 66px; height: 66px; }
+  .tool-grid { gap: 6px; }
+  .tool-grid .btn { padding: 8px 8px; font-size: 11.5px; }
+  .bell-row.now-bell { margin: 0; padding: 8px 6px; }
+  .snake-dpad {
+    grid-template-columns: repeat(3, minmax(46px, 54px));
+    grid-template-rows: repeat(2, 48px);
+  }
+  .snake-dpad .btn { width: 100%; height: 48px; }
+  .durak-lobby .setting-row input,
+  .durak-lobby .setting-row .durak-seg { max-width: 100% !important; width: 100%; }
+}
+@media (max-width: 380px) {
+  .side-card, .hero-main, .clock-card, .day-card { padding: 14px 12px; }
+  .tool-grid { grid-template-columns: minmax(0, 1fr); }
+  .rate-conv { grid-template-columns: minmax(0, 1fr); }
+  .weather-meta { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 11px; }
+  .soda-flavors { grid-template-columns: minmax(0, 1fr); }
+}
+
 </style>
 </head>
 <body>
@@ -2713,10 +2792,11 @@ img,video,canvas{max-width:100%}
               <h4>
                 <span>🍳 Кухня</span>
                 <select class="select" id="potDishMode" style="width:auto;padding:5px 9px;font-size:12px">
-                  <option value="puree">🥣 Воздушное пюре</option>
-                  <option value="baked">🧀 Запечённый картофель</option>
-                  <option value="chips">🍟 Хрустящие чипсы</option>
-                  <option value="draniki">🥞 Румяные драники</option>
+                  <option value="fries">🍟 Картофель Фри SFC</option>
+                  <option value="basket">🍗 Баскет Дуэт SFC</option>
+                  <option value="puree">🥣 Фирменное пюре SFC</option>
+                  <option value="draniki">🥞 Хрустящие драники</option>
+                  <option value="baked">🧀 Чиз-картофель SFC</option>
                 </select>
               </h4>
               <div class="kitchen-steps" id="potKitchenSteps">
@@ -5247,16 +5327,16 @@ img,video,canvas{max-width:100%}
     } catch {}
   }
 
-  async function adminDeleteNickFromLb(name, game, adminKey) {
+  async function adminDeleteNickFromLb(name, game, adminKey, clearAll = false) {
     const cleanTarget = String(name || "").trim();
-    if (!cleanTarget) throw new Error("Введи ник");
+    if (!clearAll && !cleanTarget) throw new Error("Введи ник");
     const res = await fetch(globalLbUrl, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
         "x-admin-key": adminKey || ""
       },
-      body: JSON.stringify({ name: cleanTarget, game: game || "all" })
+      body: JSON.stringify({ name: cleanTarget, game: game || "all", clearAll: Boolean(clearAll) })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка удаления ника");
@@ -7183,6 +7263,8 @@ img,video,canvas{max-width:100%}
       st.drinks += qtyMade;
       st.drinksValue += val;
       gainXp(9 * stars);
+      const sodaPts = (st.barPerfect || 0) * 100 + (st.barOpened || 0) * 10 + stars * 5;
+      recordGameScore("soda", "", sodaPts, `${sodaPts} очк. (${stars}★)`, `идеальных: ${st.barPerfect || 0}`);
       addLog(`Бар SFC: налито +${qtyMade} «${fl.name}» (${"★".repeat(stars)}) на ${val} ₽.`);
       if ($("sodaResult")) $("sodaResult").innerHTML = `<b>${"★".repeat(stars)} (+${qtyMade} в бар, ${val} ₽)</b><br>${msg}`;
       beep(stars === 5 ? 920 : 640, 0.12);
@@ -9612,30 +9694,21 @@ img,video,canvas{max-width:100%}
     if ($("admClearLbGameBtn")) {
       $("admClearLbGameBtn").onclick = async () => {
         const scope = $("admDelNickScope")?.value || "all";
-        if (scope === "all") { toast("Выбери конкретную игру в списке слева"); return; }
-        const lb = window._getPermLb?.() || {};
-        const names = [...new Set((lb[scope] || []).map(r => r?.name).filter(Boolean))];
-        if (!names.length) { toast("Таблица этой игры пуста"); return; }
-        if (!confirm(`Точно очистить ВСЮ таблицу «${GAME_LABELS_ADM[scope] || scope}» (${names.length} уч.) на сервере?`)) return;
+        const label = scope === "all" ? "ВСЕХ ИГР" : (GAME_LABELS_ADM[scope] || scope);
+        if (!confirm(`Точно очистить ВСЮ таблицу лидеров (${label}) на сервере?`)) return;
         const btn = $("admClearLbGameBtn");
+        const prevText = btn.textContent;
         btn.disabled = true;
         btn.textContent = "⏳ Очищаем…";
-        let removed = 0, failed = 0;
         try {
-          for (const n of names) {
-            try {
-              const res = await window._adminDeleteNickFromLb?.(n, scope, activeAdminKey);
-              removed += res?.removedCount || 0;
-            } catch { failed++; }
-          }
+          const res = await window._adminDeleteNickFromLb?.("", scope, activeAdminKey, true);
           renderAdminLbList();
-          window._renderAllLeaderboards?.();
-          toast(failed
-            ? `Очищено записей: ${removed}, ошибок: ${failed}`
-            : `Таблица «${GAME_LABELS_ADM[scope] || scope}» очищена (${removed})`);
+          toast(`Таблица очищена (удалено записей: ${res?.removedCount ?? 0})`);
+        } catch (err) {
+          toast(err.message || "Не удалось очистить таблицу");
         } finally {
           btn.disabled = false;
-          btn.textContent = "🧹 Очистить таблицу по выбранной игре";
+          btn.textContent = prevText;
         }
       };
     }
