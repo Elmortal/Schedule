@@ -641,6 +641,48 @@ textarea {
   }
 }
 
+/* 🎁 Ежедневный подарок (маленький заработок) */
+.gift-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin: 8px 0 0;
+}
+.gift-ico {
+  font-size: 22px;
+  animation: giftBob 3.4s ease-in-out infinite;
+}
+@keyframes giftBob {
+  0%,100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-5px) rotate(4deg); }
+}
+.gift-info { flex: 1; min-width: 0; }
+.gift-info b { display: block; font-size: 13.5px; }
+.gift-info small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.gift-timer {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.gift-btn {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 0;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gift-btn:not(:disabled):hover { filter: brightness(1.06); }
+.gift-btn:disabled { background: var(--s3); color: var(--muted); cursor: default; }
+
 /* ⭐ Премиум-версия */
 a.icon-btn.premium-icon {
   text-decoration: none;
@@ -727,6 +769,16 @@ a.icon-btn.premium-icon {
 
 <main>
   <div class="notice" id="notice" hidden></div>
+
+  <div class="gift-bar" id="giftBar">
+    <div class="gift-ico">🎁</div>
+    <div class="gift-info">
+      <b id="giftStreakLabel">Серия: 0 дней</b>
+      <small id="giftRewardLabel">+250 ₽ за первый вход</small>
+    </div>
+    <span class="gift-timer" id="giftTimer">Доступен!</span>
+    <button class="gift-btn" id="giftBtn" type="button">Забрать</button>
+  </div>
 
   <div id="weekView">
     <section class="hero" id="hero" hidden></section>
@@ -1366,6 +1418,8 @@ function render() {
 function updateNow() {
   const now = new Date();
 
+  renderGift();
+
   if(currentDateKey !== dateKey(now)) {
     render();
     return;
@@ -1844,6 +1898,116 @@ document.addEventListener("visibilitychange",()=>{
   if(!document.hidden) updateNow();
 });
 
+/* ===== 🎁 Ежедневный подарок — маленький заработок на главной =====
+   Тот же ключ и формула, что в премиум-версии: подарок общий,
+   серия и награда синхронны на обеих страницах. */
+const GIFT_KEY = "is2125-daily-gift-v1";
+const WALLET_KEY = "is2125-potato-sim-permanent";
+
+const giftDayKey = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const giftToday = () => giftDayKey(new Date());
+const giftYesterday = () => giftDayKey(new Date(Date.now() - 86400000));
+
+function pluralDays(n) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return "день";
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return "дня";
+  return "дней";
+}
+
+function giftReward(streak) {
+  const s = Math.max(1, streak);
+  return {
+    money: Math.min(250 + (s - 1) * 150, 1650),
+    xp: Math.min(100 + (s - 1) * 50, 600)
+  };
+}
+
+function loadGift() {
+  try {
+    const g = JSON.parse(localStorage.getItem(GIFT_KEY));
+    if (g && typeof g === "object" && typeof g.last === "string") {
+      return { last: g.last, streak: Number(g.streak) || 0 };
+    }
+  } catch(e) {}
+  return { last: "", streak: 0 };
+}
+
+function saveGift(g) {
+  try { localStorage.setItem(GIFT_KEY, JSON.stringify(g)); } catch(e) {}
+}
+
+/* Зачисление в общий кошелёк (частичное состояние безопасно:
+   премиум-версия догружает остальные поля из defaultState) */
+function addWallet(money, xp) {
+  try {
+    let st = JSON.parse(localStorage.getItem(WALLET_KEY));
+    if (!st || typeof st !== "object") st = {};
+    st.money = Math.max(0, Math.round(Number(st.money || 0) + money));
+    st.xp = Math.max(0, Math.round(Number(st.xp || 0) + (xp || 0)));
+    localStorage.setItem(WALLET_KEY, JSON.stringify(st));
+    return true;
+  } catch(e) { return false; }
+}
+
+function updateGiftTimer() {
+  const node = document.getElementById("giftTimer");
+  if (!node) return;
+  const g = loadGift();
+  if (g.last === giftToday()) {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    const diff = Math.max(0, midnight - now);
+    const h = String(Math.floor(diff / 3600000)).padStart(2, "0");
+    const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+    const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+    node.textContent = h + ":" + m + ":" + s;
+  } else {
+    node.textContent = "Доступен!";
+  }
+}
+
+function renderGift() {
+  const btn = document.getElementById("giftBtn");
+  if (!btn) return;
+  const g = loadGift();
+  const claimedToday = g.last === giftToday();
+  const continues = g.last === giftYesterday();
+  const effectiveStreak = claimedToday ? g.streak : continues ? g.streak + 1 : 1;
+  const r = giftReward(effectiveStreak);
+  const streakLabel = document.getElementById("giftStreakLabel");
+  const rewardLabel = document.getElementById("giftRewardLabel");
+  if (streakLabel) streakLabel.textContent = "Серия: " + g.streak + " " + pluralDays(g.streak);
+  if (claimedToday) {
+    btn.disabled = true;
+    btn.textContent = "✓ Получен";
+    if (rewardLabel) rewardLabel.textContent = "Возвращайся завтра за новым подарком";
+  } else {
+    btn.disabled = false;
+    btn.textContent = "Забрать +" + r.money + " ₽";
+    if (rewardLabel) {
+      rewardLabel.textContent = continues
+        ? "Серия продолжится: день " + effectiveStreak
+        : "Первый подарок за сегодня";
+    }
+  }
+  updateGiftTimer();
+}
+
+function claimGift() {
+  const g = loadGift();
+  if (g.last === giftToday()) { notice("Подарок уже получен сегодня"); return; }
+  const continues = g.last === giftYesterday();
+  g.streak = continues ? g.streak + 1 : 1;
+  g.last = giftToday();
+  saveGift(g);
+  const r = giftReward(g.streak);
+  addWallet(r.money, r.xp);
+  renderGift();
+  renderPremiumStatus();
+  notice("🎁 Подарок: +" + r.money + " ₽ · серия " + g.streak + " " + pluralDays(g.streak));
+}
+
 function renderPremiumStatus() {
   const node = document.getElementById("premiumStatus");
   if (!node) return;
@@ -1865,6 +2029,10 @@ function renderPremiumStatus() {
 render();
 
 renderPremiumStatus();
+
+renderGift();
+const giftBtnEl = document.getElementById("giftBtn");
+if (giftBtnEl) giftBtnEl.onclick = claimGift;
 
 (async function initialLoad() {
   const cached = payloadFromCache();
