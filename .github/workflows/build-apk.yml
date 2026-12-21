@@ -24,8 +24,28 @@ jobs:
 
       - name: Android NDK
         run: |
-          yes | sdkmanager "ndk;25.2.9519653" >/dev/null || true
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
+          NDK_DIR=""
+          if ls -d "$ANDROID_HOME"/ndk/* >/dev/null 2>&1; then
+            NDK_DIR="$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)"
+            echo "NDK уже установлен: $NDK_DIR"
+          fi
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            for pkg in "ndk;26.1.10909125" "ndk;25.2.9519653" "ndk;27.0.12077973" "ndk;23.2.8568313"; do
+              echo "Пробую sdkmanager $pkg …"
+              yes | sdkmanager "$pkg" >/dev/null 2>&1 || true
+              if ls -d "$ANDROID_HOME"/ndk/* >/dev/null 2>&1; then
+                NDK_DIR="$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)"
+                break
+              fi
+            done
+          fi
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            echo "::error::NDK не найден: ни предустановленный, ни через sdkmanager"
+            ls -la "$ANDROID_HOME" || true
+            exit 1
+          fi
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+          echo "::notice::Используем NDK: $NDK_DIR"
           ls -d "$ANDROID_HOME"/ndk/*
 
       - name: Rust toolchain
