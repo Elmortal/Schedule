@@ -15,9 +15,9 @@ use std::sync::OnceLock;
 use std::thread;
 
 /// Сайт расписания вшивается в бинарник — APK полностью офлайновый.
-const INDEX: &[u8] = include_bytes!("assets/index.html");
-const PREMIUM: &[u8] = include_bytes!("assets/premium.html");
-const PREVIEW: &[u8] = include_bytes!("assets/preview.jpg");
+const INDEX: &[u8] = include_bytes!("../assets/index.html");
+const PREMIUM: &[u8] = include_bytes!("../assets/premium.html");
+const PREVIEW: &[u8] = include_bytes!("../assets/preview.jpg");
 
 fn route(path: &str) -> Option<(&'static str, &'static [u8])> {
     match path {
