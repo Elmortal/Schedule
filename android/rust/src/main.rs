@@ -6,7 +6,7 @@
 //! fetch к игровым сервисам и WebSocket — на file:// это всё ломается,
 //! а адрес 127.0.0.1 браузер считает «доверенным» (secure context).
 
-use jni::objects::JClass;
+use jni::objects::{JClass, JObject};
 use jni::sys::jstring;
 use jni::JNIEnv;
 use std::io::{Read, Write};
@@ -76,12 +76,12 @@ fn start_server() -> String {
 /// JNI: `Native.startServer()` → «http://127.0.0.1:PORT/index.html».
 #[no_mangle]
 pub extern "system" fn Java_is2125_schedule_Native_startServer(
-    mut env: JNIEnv,
+    env: JNIEnv,
     _class: JClass,
 ) -> jstring {
     let url = start_server();
     match env.new_string(url) {
-        Ok(s) => s.into_inner(),
+        Ok(s) => JObject::from(s).into_raw() as jstring,
         Err(_) => std::ptr::null_mut(),
     }
 }

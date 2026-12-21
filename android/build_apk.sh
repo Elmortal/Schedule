@@ -41,7 +41,7 @@ echo "==> Ресурсы (иконки)"
 "$BT/aapt2" compile res/ -o build/res.zip
 
 echo "==> aapt2 link (манифест)"
-VC="${GITHUB_RUN_NUMBER:-$(date +%Y%m%d%H%M%S)}"
+VC="${GITHUB_RUN_NUMBER:-$(( $(date +%s) % 2000000000 ))}"
 "$BT/aapt2" link \
   --manifest AndroidManifest.xml \
   -I "$JAR" \
