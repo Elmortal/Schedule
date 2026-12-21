@@ -9,10 +9,22 @@ rm -rf build stage out
 mkdir -p build stage out rust/assets
 
 echo "==> Сайт расписания (из корня репозитория)"
-for f in index.html premium.html preview.jpg; do
+for f in index.html premium.html; do
   cp "../$f" "rust/assets/$f"
   echo "    $f — $(wc -c < "rust/assets/$f") байт"
 done
+# Превью: поддерживаем и .jpg, и .jpeg (владелец мог заменить файл)
+PREVIEW_SRC=""
+for cand in preview.jpg preview.jpeg; do
+  if [ -f "../$cand" ]; then PREVIEW_SRC="../$cand"; break; fi
+done
+if [ -n "$PREVIEW_SRC" ]; then
+  cp "$PREVIEW_SRC" rust/assets/preview.jpg
+  echo "    preview ← ${PREVIEW_SRC#../} — $(wc -c < rust/assets/preview.jpg) байт"
+else
+  : > rust/assets/preview.jpg
+  echo "    preview отсутствует — пустой placeholder для include_bytes"
+fi
 
 export PATH="$HOME/.cargo/bin:$PATH"
 BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
@@ -38,20 +50,25 @@ javac -nowarn -classpath "$JAR" -d build/classes java/is2125/schedule/*.java
 "$BT/d8" --lib "$JAR" --min-api 24 --output build/dex build/classes/is2125/schedule/*.class
 
 echo "==> Иконка приложения"
-ICON_SRC="../preview.jpg"
+ICON_SRC=""
 if python3 fetch_icon.py build/registry-icon.png; then
   ICON_SRC="build/registry-icon.png"
+elif [ -n "$PREVIEW_SRC" ]; then
+  ICON_SRC="$PREVIEW_SRC"
+  echo "    иконка по умолчанию (кроп ${PREVIEW_SRC#../})"
 else
-  echo "    иконка по умолчанию (кроп preview.jpg)"
+  echo "    источника нет — оставляем иконки из репозитория"
 fi
-command -v convert >/dev/null 2>&1 || sudo apt-get install -y imagemagick
-for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-  dir="res/mipmap-${d%%:*}"
-  size="${d##*:}"
-  mkdir -p "$dir"
-  convert "$ICON_SRC" -resize "${size}x${size}^" -gravity center -extent "${size}x${size}" "$dir/ic_launcher.png"
-done
-echo "    источник: $ICON_SRC"
+if [ -n "$ICON_SRC" ]; then
+  command -v convert >/dev/null 2>&1 || sudo apt-get install -y imagemagick
+  for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+    dir="res/mipmap-${d%%:*}"
+    size="${d##*:}"
+    mkdir -p "$dir"
+    convert "$ICON_SRC" -resize "${size}x${size}^" -gravity center -extent "${size}x${size}" "$dir/ic_launcher.png"
+  done
+  echo "    источник: $ICON_SRC"
+fi
 
 echo "==> Ресурсы (aapt2 compile)"
 "$BT/aapt2" compile --dir res -o build/res.zip

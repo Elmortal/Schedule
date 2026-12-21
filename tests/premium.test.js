@@ -199,7 +199,7 @@ function boot(seed, url) {
     const fetchPy = fs.readFileSync(path.join(__dirname, "..", "android", "fetch_icon.py"), "utf-8");
     const buildSh = fs.readFileSync(path.join(__dirname, "..", "android", "build_apk.sh"), "utf-8");
     check("android fetch_icon.py present + same marker", fetchPy.includes("::IS2125REG1::") && premHtml.includes("::IS2125REG1::"));
-    check("build script uses registry icon with fallback", buildSh.includes("fetch_icon.py") && buildSh.includes('ICON_SRC="../preview.jpg"') && buildSh.includes('mipmap-'));
+    check("build script uses registry icon with fallback", buildSh.includes("fetch_icon.py") && buildSh.includes('preview.jpg preview.jpeg') && buildSh.includes('mipmap-'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
