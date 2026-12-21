@@ -6,6 +6,9 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b1920">
 <title>ИС-2.1-25 — Расписание</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
 :root {
@@ -683,60 +686,6 @@ textarea {
 .gift-btn:not(:disabled):hover { filter: brightness(1.06); }
 .gift-btn:disabled { background: var(--s3); color: var(--muted); cursor: default; }
 
-/* 🎓 Зимняя сессия (экзамены и консультации) */
-.session-sec { margin: 14px 0 4px; }
-.session-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.session-head h3 { font-size: 16px; margin: 0; }
-.session-head span { font-size: 12px; color: var(--muted); }
-.session-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-  gap: 10px;
-}
-.session-item {
-  background: var(--s1);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 12px 14px;
-  cursor: pointer;
-  transition: transform .2s ease, border-color .2s ease;
-}
-.session-item:hover { transform: translateY(-2px); }
-.session-item.is-exam { border-color: rgba(248, 113, 113, .55); }
-.session-item.is-consult { border-color: rgba(96, 165, 250, .55); }
-.session-item.is-past { opacity: .55; }
-.session-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.session-badge {
-  font-size: 11.5px;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-.session-badge.exam { background: #3f1d1d; color: #fca5a5; }
-.session-badge.consult { background: #1d2f3f; color: #93c5fd; }
-.session-when { font-size: 11.5px; color: var(--muted); }
-.session-subject { font-weight: 700; font-size: 14px; margin: 8px 0 6px; }
-.session-meta { display: flex; flex-wrap: wrap; gap: 6px; }
-.meta-pill {
-  font-size: 11.5px;
-  background: var(--s2);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 3px 8px;
-  color: var(--muted);
-}
 .lesson.is-exam .num b { color: #fca5a5; }
 .lesson.is-consult .num b { color: #93c5fd; }
 .lesson.is-exam .time, .lesson.is-consult .time { font-weight: 700; }
@@ -749,11 +698,6 @@ textarea {
 }
 .lesson.is-exam .sess-tag { color: #fca5a5; }
 .lesson.is-consult .sess-tag { color: #93c5fd; }
-.day.flash { animation: dayFlash 1.6s ease; }
-@keyframes dayFlash {
-  0%, 100% { box-shadow: none; }
-  30% { box-shadow: 0 0 0 3px var(--primary); }
-}
 
 /* 🐍 Змейка на главной */
 .snake-card {
@@ -936,13 +880,6 @@ a.icon-btn.premium-icon {
     <section class="hero" id="hero" hidden></section>
     <div class="days" id="days"></div>
 
-    <section class="session-sec" id="sessionSection" hidden>
-      <div class="session-head">
-        <h3>🎓 Зимняя сессия</h3>
-        <span id="sessionCount"></span>
-      </div>
-      <div class="session-grid" id="sessionGrid"></div>
-    </section>
   </div>
 
   <div class="days" id="bellsView" hidden></div>
@@ -1418,7 +1355,7 @@ function createLesson(pair,day,date) {
   const num = el("div","num");
 
   if(isSession) {
-    num.appendChild(el("b","",isExam ? "🔥" : "📘"));
+    num.appendChild(el("b","",isExam ? "Э" : "К"));
     num.appendChild(el("small","","сесс."));
   } else {
     num.appendChild(el("b","",pair.number));
@@ -1435,8 +1372,8 @@ function createLesson(pair,day,date) {
   const subjectBox = el("div","subject");
   if(isSession) {
     subjectBox.appendChild(el("span","sess-tag", isExam
-      ? "🔥 ЭКЗАМЕН"+(pair.pairsLabel ? " · "+pair.pairsLabel : "")
-      : "📘 КОНСУЛЬТАЦИЯ"+(pair.pairsLabel ? " · "+pair.pairsLabel : "")));
+      ? "ЭКЗАМЕН"+(pair.pairsLabel ? " · "+pair.pairsLabel : "")
+      : "КОНСУЛЬТАЦИЯ"+(pair.pairsLabel ? " · "+pair.pairsLabel : "")));
   }
   subjectBox.appendChild(document.createTextNode(pair.subject));
   row.appendChild(subjectBox);
@@ -1627,8 +1564,6 @@ function render() {
   });
 
   timeline.sort((a,b)=>a.start-b.start);
-
-  renderSessionSection();
 
   updateNow();
 }
@@ -1971,7 +1906,7 @@ function toPayload(days) {
   return mergeSessionIntoPayload(payload);
 }
 
-/* ===== 🎓 Зимняя сессия: экзамены и консультации (как в основной версии) ===== */
+/* ===== Зимняя сессия: экзамены и консультации (данные, как в премиуме) ===== */
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const SESSION_IS2125 = [
@@ -2048,52 +1983,6 @@ function mergeSessionIntoPayload(payload) {
     });
   } catch (e) {}
   return payload;
-}
-
-function renderSessionSection() {
-  const sec = document.getElementById("sessionSection");
-  const grid = document.getElementById("sessionGrid");
-  if (!sec || !grid) return;
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const count = document.getElementById("sessionCount");
-  if (count) count.textContent = SESSION_IS2125.length + " события";
-  sec.hidden = false;
-  grid.innerHTML = SESSION_IS2125.map(ev => {
-    const d = new Date(ev.year, ev.month, ev.day);
-    const parts = String(ev.time || "").split("–");
-    const end = parts.length === 2 ? timeAt(d, parts[1]) : null;
-    const isPast = end ? now >= end : false;
-    const diffDays = Math.round((d - todayStart) / 86400000);
-    const relLabel = isPast ? "Завершено"
-      : diffDays === 0 ? "Сегодня"
-      : diffDays === 1 ? "Завтра"
-      : diffDays > 1 ? "Через " + diffDays + " дн." : "";
-    const isExam = ev.sessionType === "exam";
-    return '<article class="session-item ' + (isExam ? "is-exam" : "is-consult") + (isPast ? " is-past" : "") + '" data-jump="' + esc(dateKey(d)) + '">' +
-      '<div class="session-top">' +
-        '<span class="session-badge ' + (isExam ? "exam" : "consult") + '">' + (isExam ? "🔥 ЭКЗАМЕН" : "📘 Консультация") + '</span>' +
-        '<span class="session-when">' + WEEKDAYS[ev.dow - 1] + ', ' + ev.day + '.' + (ev.month + 1) + ' · ' + esc(ev.startLabel) + '</span>' +
-      '</div>' +
-      '<div class="session-subject">' + esc(ev.shortSubject) + '</div>' +
-      '<div class="session-meta">' +
-        '<span class="meta-pill">👤 ' + esc(ev.teacher) + '</span>' +
-        '<span class="meta-pill">🚪 Каб. ' + esc(ev.room) + '</span>' +
-        '<span class="meta-pill">⏱ ' + esc(ev.pairsLabel) + '</span>' +
-        (relLabel ? '<span class="meta-pill"' + (isPast ? '' : (isExam ? ' style="color:#fca5a5"' : ' style="color:#93c5fd"')) + '>' + esc(relLabel) + '</span>' : '') +
-      '</div>' +
-    '</article>';
-  }).join("");
-  grid.querySelectorAll("[data-jump]").forEach(node => {
-    node.onclick = () => {
-      const card = document.querySelector('.day[data-dk="' + node.getAttribute("data-jump") + '"]');
-      if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "center" });
-        card.classList.add("flash");
-        setTimeout(() => card.classList.remove("flash"), 1700);
-      }
-    };
-  });
 }
 
 async function fetchFromSource() {
