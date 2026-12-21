@@ -316,6 +316,12 @@ function boot(seed, url) {
     const nsc = fs.readFileSync(path.join(__dirname, "..", "android", "res", "xml", "network_security_config.xml"), "utf-8");
     check("NSC: cleartext only loopback", nsc.includes('cleartextTrafficPermitted="false"') && nsc.includes("127.0.0.1") && nsc.includes("localhost"));
     check("manifest uses NSC, blanket cleartext gone", mfest.includes("networkSecurityConfig") && !mfest.includes('usesCleartextTraffic="true"'));
+
+    console.log("\n— 💾 Данные переживают обновление (стабильный порт) —");
+    const libRs = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "src", "lib.rs"), "utf-8");
+    check("stable port replaces :0 random", libRs.includes("fn bind_stable") && libRs.includes("47821") && libRs.includes('bind_stable().expect'));
+    check("random bind only as last resort", !libRs.includes('TcpListener::bind("127.0.0.1:0").expect'));
+    check("port/origin rationale documented", libRs.includes("localStorage"));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

@@ -53,10 +53,15 @@ fn handle(mut stream: TcpStream) {
 }
 
 /// Поднимает сервер (один раз на процесс) и возвращает адрес главной страницы.
+///
+/// ВАЖНО: порт должен быть СТАБИЛЬНЫМ между запусками. Origin
+/// `http://127.0.0.1:<port>` — это ключ хранилища localStorage WebView:
+/// при случайном порте кошелёк/подписка/настройки «сбрасывались» бы при
+/// каждом перезапуске и при обновлении приложения.
 fn start_server() -> String {
     static URL: OnceLock<String> = OnceLock::new();
     URL.get_or_init(|| {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("не удалось привязать порт");
+        let listener = bind_stable().expect("не удалось привязать порт");
         let port = listener.local_addr().expect("local_addr").port();
         thread::spawn(move || {
             for stream in listener.incoming() {
@@ -71,6 +76,17 @@ fn start_server() -> String {
         format!("http://127.0.0.1:{port}/index.html")
     })
     .clone()
+}
+
+/// Фиксированный диапазон вместо «0»: сначала пробуем постоянные порты
+/// (стабильный origin → сохранность данных), крайний случай — случайный.
+fn bind_stable() -> std::io::Result<TcpListener> {
+    for port in [47821u16, 47822, 47823, 47824] {
+        if let Ok(l) = TcpListener::bind(("127.0.0.1", port)) {
+            return Ok(l);
+        }
+    }
+    TcpListener::bind("127.0.0.1:0")
 }
 
 /// JNI: `Native.startServer()` → «http://127.0.0.1:PORT/index.html».
