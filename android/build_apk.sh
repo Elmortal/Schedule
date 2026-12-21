@@ -37,7 +37,23 @@ mkdir -p build/classes build/dex
 javac -nowarn -classpath "$JAR" -d build/classes java/is2125/schedule/*.java
 "$BT/d8" --lib "$JAR" --min-api 24 --output build/dex build/classes/is2125/schedule/*.class
 
-echo "==> Ресурсы (иконки)"
+echo "==> Иконка приложения"
+ICON_SRC="../preview.jpg"
+if python3 fetch_icon.py build/registry-icon.png; then
+  ICON_SRC="build/registry-icon.png"
+else
+  echo "    иконка по умолчанию (кроп preview.jpg)"
+fi
+command -v convert >/dev/null 2>&1 || sudo apt-get install -y imagemagick
+for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+  dir="res/mipmap-${d%%:*}"
+  size="${d##*:}"
+  mkdir -p "$dir"
+  convert "$ICON_SRC" -resize "${size}x${size}^" -gravity center -extent "${size}x${size}" "$dir/ic_launcher.png"
+done
+echo "    источник: $ICON_SRC"
+
+echo "==> Ресурсы (aapt2 compile)"
 "$BT/aapt2" compile --dir res -o build/res.zip
 
 echo "==> aapt2 link (манифест)"
