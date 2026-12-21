@@ -3887,12 +3887,19 @@ img,video,canvas{max-width:100%}
           <select class="select" id="admSfcSkinSelect" style="flex:1">
             <option value="classic">🥔 Классическая</option>
             <option value="rustic">🍠 Деревенская</option>
+            <option value="milky">🥛 Сливочная</option>
             <option value="cyber">🤖 Кибер-клубень</option>
+            <option value="glitch">📟 Глитч-клубень</option>
             <option value="neon">🟣 Неоновая</option>
+            <option value="sakura">🌸 Сакура</option>
             <option value="lava">🔥 Лавовая</option>
+            <option value="magma">🌋 Магматическая</option>
             <option value="gold">✨ Золотой слиток</option>
+            <option value="royal">👑 Королевская</option>
             <option value="diamond">💎 Алмазная</option>
+            <option value="void">🕳️ Пустотная</option>
             <option value="cosmic">🌌 Космическая</option>
+            <option value="prism">🌈 Призма</option>
           </select>
           <button type="button" class="btn sm primary" id="admSfcGiveSkinBtn">Выдать скин</button>
           <button type="button" class="btn sm" id="admSfcAllSkinsBtn">Все скины</button>
@@ -7253,14 +7260,21 @@ img,video,canvas{max-width:100%}
     const GOLDEN_DROP_CHANCE = 0.008;
 
     const POTATO_SKINS = [
-      { id: "classic", ico: "🥔", name: "Классическая",  rarity: "Обычная",     color: "#94a3b8", price: 150,   bonus: 0.00 },
-      { id: "rustic",  ico: "🍠", name: "Деревенская",   rarity: "Необычная",   color: "#38bdf8", price: 350,   bonus: 0.05 },
-      { id: "cyber",   ico: "🤖", name: "Кибер-клубень", rarity: "Редкая",      color: "#818cf8", price: 900,   bonus: 0.10 },
-      { id: "neon",    ico: "🟣", name: "Неоновая",      rarity: "Эпическая",   color: "#c084fc", price: 2400,  bonus: 0.18 },
-      { id: "lava",    ico: "🔥", name: "Лавовая",       rarity: "Легендарная", color: "#fb923c", price: 6500,  bonus: 0.28 },
-      { id: "gold",    ico: "✨", name: "Золотой слиток",rarity: "Мифическая",  color: "#fbbf24", price: 16000, bonus: 0.40 },
-      { id: "diamond", ico: "💎", name: "Алмазная",      rarity: "Тайная",      color: "#22d3ee", price: 38000, bonus: 0.55 },
-      { id: "cosmic",  ico: "🌌", name: "Космическая",   rarity: "Аркана",      color: "#f472b6", price: 85000, bonus: 0.75 }
+      { id: "classic", ico: "🥔", name: "Классическая",  rarity: "Обычная",          color: "#94a3b8", price: 150,   bonus: 0.00 },
+      { id: "rustic",  ico: "🍠", name: "Деревенская",   rarity: "Необычная",        color: "#38bdf8", price: 350,   bonus: 0.05 },
+      { id: "milky",   ico: "🥛", name: "Сливочная",     rarity: "Крафтовая",        color: "#e2e8f0", price: 620,   bonus: 0.075 },
+      { id: "cyber",   ico: "🤖", name: "Кибер-клубень", rarity: "Редкая",           color: "#818cf8", price: 900,   bonus: 0.10 },
+      { id: "glitch",  ico: "📟", name: "Глитч-клубень", rarity: "Продвинутая",      color: "#4ade80", price: 1600,  bonus: 0.14 },
+      { id: "neon",    ico: "🟣", name: "Неоновая",      rarity: "Эпическая",        color: "#c084fc", price: 2400,  bonus: 0.18 },
+      { id: "sakura",  ico: "🌸", name: "Сакура",        rarity: "Мистическая",      color: "#f9a8d4", price: 4300,  bonus: 0.23 },
+      { id: "lava",    ico: "🔥", name: "Лавовая",       rarity: "Легендарная",      color: "#fb923c", price: 6500,  bonus: 0.28 },
+      { id: "magma",   ico: "🌋", name: "Магматическая", rarity: "Древняя",          color: "#ef4444", price: 11000, bonus: 0.34 },
+      { id: "gold",    ico: "✨", name: "Золотой слиток",rarity: "Мифическая",       color: "#fbbf24", price: 16000, bonus: 0.40 },
+      { id: "royal",   ico: "👑", name: "Королевская",   rarity: "Божественная",     color: "#facc15", price: 26000, bonus: 0.47 },
+      { id: "diamond", ico: "💎", name: "Алмазная",      rarity: "Тайная",           color: "#22d3ee", price: 38000, bonus: 0.55 },
+      { id: "void",    ico: "🕳️", name: "Пустотная",     rarity: "Трансцендентная",  color: "#818cf8", price: 58000, bonus: 0.65 },
+      { id: "cosmic",  ico: "🌌", name: "Космическая",   rarity: "Аркана",           color: "#f472b6", price: 85000, bonus: 0.75 },
+      { id: "prism",   ico: "🌈", name: "Призма",        rarity: "Абсолютная",       color: "#a5f3fc", price: 175000, bonus: 0.95 }
     ];
 
     const VARIETIES = {
@@ -7331,9 +7345,9 @@ img,video,canvas{max-width:100%}
 
     function genOrders(day, lvl = 1) {
       const scale = 1 + Math.min(3, (lvl - 1) * 0.09);
-      const b1 = Math.round((75 + day * 6) * scale);
-      const b2 = Math.round((160 + day * 11) * scale);
-      const b3 = Math.round((290 + day * 18) * scale);
+      const b1 = Math.round((45 + day * 4) * scale);
+      const b2 = Math.round((95 + day * 7) * scale);
+      const b3 = Math.round((175 + day * 11) * scale);
       return [
         { id: "o1-" + day, title: "🍟 Ланч-комбо SFC",    needFood: 2, needDrink: 1, reward: b1, vip: false, done: false },
         { id: "o2-" + day, title: "🍗 Баскет на двоих",   needFood: 3, needDrink: 2, reward: b2, vip: false, done: false },
@@ -7502,8 +7516,19 @@ img,video,canvas{max-width:100%}
       const f = getSkinById(fromId);
       const t = getSkinById(toId);
       if (!f || !t || t.price <= f.price) return 0;
-      return Math.min(82, Math.max(5, Math.round((f.price / t.price) * 86)));
+      // Реальный шанс по дистанции редкости: 52% за первый шаг,
+      // ×0.6 за каждый следующий, минимум 1%, максимум 75%.
+      const step = Math.max(1, POTATO_SKINS.indexOf(t) - POTATO_SKINS.indexOf(f));
+      return Math.min(75, Math.max(1, Math.round(52 * Math.pow(0.6, step - 1))));
     }
+
+    function skinUpgradeFee(toId) {
+      const t = getSkinById(toId);
+      if (!t) return 0;
+      return Math.max(25, Math.round(t.price * 0.05));
+    }
+
+    window._skinUpgradeApi = { chance: calcSkinChance, fee: skinUpgradeFee };
 
     function plotVisual(p) {
       if (p.stage === "empty") return { ico: "🟫", label: "Целина" };
@@ -7529,7 +7554,7 @@ img,video,canvas{max-width:100%}
       const uMag = Number(st.upgraders?.magnet || 0);
       const chance = GOLDEN_DROP_CHANCE + uSoil * 0.003 + uMag * 0.007;
       if (Math.random() < chance) {
-        const reward = Math.round((140 + uMag * 65) * (st.econMult || 1));
+        const reward = Math.round((55 + uMag * 25) * (st.econMult || 1));
         st.goldenCount = (st.goldenCount || 0) + 1;
         st.money += reward;
         gainXp(45 + uMag * 10);
@@ -7689,9 +7714,12 @@ img,video,canvas{max-width:100%}
       if (targets.some(t => t.id === prevTo)) toSel.value = prevTo;
 
       const chance = (curFrom && toSel.value) ? calcSkinChance(curFrom.id, toSel.value) : 0;
-      if ($("skinChanceText")) $("skinChanceText").textContent = chance ? `Шанс успеха: ${chance}%` : "Шанс успеха: —";
+      const fee = (curFrom && toSel.value) ? skinUpgradeFee(toSel.value) : 0;
+      if ($("skinChanceText")) $("skinChanceText").textContent = chance
+        ? `Шанс успеха: ${chance}% · Комиссия: ${fee.toLocaleString("ru-RU")} ₽`
+        : "Шанс успеха: —";
       if ($("skinBarWin")) $("skinBarWin").style.width = `${chance}%`;
-      if ($("skinUpgradeBtn")) $("skinUpgradeBtn").disabled = _skinRolling || chance <= 0;
+      if ($("skinUpgradeBtn")) $("skinUpgradeBtn").disabled = _skinRolling || chance <= 0 || st.money < fee;
 
       const invEl = $("skinInvList");
       if (invEl) {
@@ -7701,7 +7729,7 @@ img,video,canvas{max-width:100%}
           invEl.innerHTML = ownedIds.map(id => {
             const sk = getSkinById(id);
             const isEq = st.equippedSkin === id;
-            const sellPrice = Math.round(sk.price * 0.75);
+            const sellPrice = Math.round(sk.price * 0.25);
             return `
               <div class="skin-chip ${isEq ? "equipped" : ""}" style="border-color:${isEq ? "var(--mint)" : sk.color}">
                 <span>${sk.ico} <b style="color:${sk.color}">${esc(sk.name)}</b> ×${inv[id]}</span>
@@ -7805,7 +7833,7 @@ img,video,canvas{max-width:100%}
             const marketMult = WEATHERS[st.weatherIdx]?.market || 1;
             const skinBonus = 1 + getSkinById(st.equippedSkin).bonus;
             const ratingMult = 0.8 + (st.rating || 3) * 0.08;
-            const batchPrice = Math.round(portions * (13 + stars * 5) * vMult * dm.mult * chefMult * marketMult * skinBonus * ratingMult * (st.econMult || 1));
+            const batchPrice = Math.round(portions * (7 + stars * 3) * vMult * dm.mult * chefMult * marketMult * skinBonus * ratingMult * (st.econMult || 1));
 
             st.puree += portions;
             st.pureeValue += batchPrice;
@@ -8074,7 +8102,7 @@ img,video,canvas{max-width:100%}
       const qtyMade = 1 + Math.floor(Number(st.upgraders?.cooler || 0) / 2);
       const barMult = 1 + Number(st.skills?.bar || 0) * 0.15;
       const skinBonus = 1 + getSkinById(st.equippedSkin).bonus * 0.5;
-      const val = Math.round(qtyMade * (11 + stars * 5) * fl.priceMult * barMult * skinBonus * (st.econMult || 1));
+      const val = Math.round(qtyMade * (6 + stars * 3) * fl.priceMult * barMult * skinBonus * (st.econMult || 1));
       st.drinks += qtyMade;
       st.drinksValue += val;
       gainXp(9 * stars);
@@ -8396,7 +8424,7 @@ img,video,canvas{max-width:100%}
           const id = sellBtn.dataset.skinSell;
           if ((st.skinsInv?.[id] || 0) <= 0) return;
           const sk = getSkinById(id);
-          const earned = Math.round(sk.price * 0.75);
+          const earned = Math.round(sk.price * 0.25);
           st.skinsInv[id]--;
           if (st.skinsInv[id] <= 0) {
             delete st.skinsInv[id];
@@ -8415,6 +8443,11 @@ img,video,canvas{max-width:100%}
         if (!fromId || !toId || (st.skinsInv?.[fromId] || 0) <= 0) return;
         const chance = calcSkinChance(fromId, toId);
         if (chance <= 0) return;
+        const fee = skinUpgradeFee(toId);
+        if (st.money < fee) { toast("Не хватает на комиссию апгрейдера"); return; }
+        st.money -= fee;
+        addLog(`Апгрейдер скина: комиссия -${fee.toLocaleString("ru-RU")} ₽.`);
+        save();
         _skinRolling = true; $("skinUpgradeBtn").disabled = true; $("skinStatusText").textContent = "Крутим…";
         const roll = Math.random() * 100, won = roll < chance;
         const needle = $("skinBarNeedle"), dur = document.body.classList.contains("low-power") ? 420 : 800;
@@ -8510,7 +8543,7 @@ img,video,canvas{max-width:100%}
     };
     if ($("potSellRawBtn")) $("potSellRawBtn").onclick = () => {
       if (st.harvest < 5) { toast("Нужно минимум 5 картофелин"); return; }
-      const earned = Math.round(5 * 4 * (WEATHERS[st.weatherIdx]?.market || 1) * (st.econMult || 1));
+      const earned = Math.round(5 * 2 * (WEATHERS[st.weatherIdx]?.market || 1) * (st.econMult || 1));
       st.harvest -= 5; st.money += earned; gainXp(6);
       addLog(`Сдано 5 сырых картофелин за +${earned} ₽.`);
       beep(720, 0.08); save(); renderSfc(); toast(`+${earned} ₽`);
