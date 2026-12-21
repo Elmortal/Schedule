@@ -4052,13 +4052,14 @@ img,video,canvas{max-width:100%}
     5:["08:30–09:50","10:00–11:20","11:30–12:50","13:20–14:40","14:50–16:10","16:20–17:40"],
     6:["08:30–09:30","09:40–10:40","10:50–11:50","12:20–13:20","13:30–14:30","14:40–15:40"]
   };
-  /* Winter Session 2026–2027 for ИС-2.1-25 (excluding Dec 22 ЭВМ consultation) */
+  /* Winter Session 2026–2027 for ИС-2.1-25 (excluding Dec 22 ЭВМ consultation; each spans 3 pairs) */
   const SESSION_IS2125 = [
     {
       year: 2026, month: 11, day: 25, dow: 5,
       number: 4,
-      startLabel: "13:20",
-      time: "13:20–14:40",
+      pairsLabel: "4–6 пары",
+      startLabel: "13:20–17:40",
+      time: "13:20–17:40",
       subject: "Теория вероятностей и математическая статистика (Консультация)",
       shortSubject: "Теория вероятностей и математическая статистика",
       teacher: "Твердохлебов Е.В.",
@@ -4068,8 +4069,9 @@ img,video,canvas{max-width:100%}
     {
       year: 2026, month: 11, day: 26, dow: 6,
       number: 1,
-      startLabel: "08:30",
-      time: "08:30–10:30",
+      pairsLabel: "1–3 пары",
+      startLabel: "08:30–11:50",
+      time: "08:30–11:50",
       subject: "Элементы высшей математики (ЭКЗАМЕН)",
       shortSubject: "Элементы высшей математики",
       teacher: "Едигарян М.С.",
@@ -4079,8 +4081,9 @@ img,video,canvas{max-width:100%}
     {
       year: 2026, month: 11, day: 28, dow: 1,
       number: 4,
-      startLabel: "13:20",
-      time: "13:20–15:20",
+      pairsLabel: "4–6 пары",
+      startLabel: "13:20–17:40",
+      time: "13:20–17:40",
       subject: "Теория вероятностей и математическая статистика (ЭКЗАМЕН)",
       shortSubject: "Теория вероятностей и математическая статистика",
       teacher: "Твердохлебов Е.В.",
@@ -4118,7 +4121,8 @@ img,video,canvas{max-width:100%}
           time: ev.time,
           group: "ИС-2.1-25",
           sessionType: ev.sessionType,
-          startLabel: ev.startLabel
+          startLabel: ev.startLabel,
+          pairsLabel: ev.pairsLabel
         });
         dayObj.pairs.sort((a, b) => (a.time || "").localeCompare(b.time || "") || a.number - b.number);
       }
@@ -4162,6 +4166,7 @@ img,video,canvas{max-width:100%}
           <div class="session-meta">
             <span class="meta-pill">👤 ${esc(ev.teacher)}</span>
             <span class="meta-pill">🚪 Каб. ${esc(ev.room)}</span>
+            <span class="meta-pill">⏱ ${esc(ev.pairsLabel)}</span>
             ${relLabel ? `<span class="meta-pill" style="color:${isPast ? "var(--muted)" : isExam ? "var(--red)" : "var(--mint)"}">${esc(relLabel)}</span>` : ""}
           </div>
         </article>`;
@@ -4666,7 +4671,7 @@ img,video,canvas{max-width:100%}
       <article class="${classes.join(" ")}" style="--pair-color:${color}" data-uid="${esc(uid)}" data-dkey="${esc(dateKey(d.date))}" data-pnum="${p.number}">
         <div class="pair-time">
           ${esc(p.time || "—")}
-          <div><span class="pair-num">${p.sessionType === "exam" ? "🔥 ЭКЗАМЕН" : p.sessionType === "consult" ? "📘 КОНСУЛЬТ." : p.number + " ПАРА"}</span></div>
+          <div><span class="pair-num">${p.sessionType === "exam" ? "🔥 ЭКЗАМЕН" : p.sessionType === "consult" ? "📘 КОНСУЛЬТ." : p.number + " ПАРА"}${p.pairsLabel ? " · " + esc(p.pairsLabel) : ""}</span></div>
           ${showDateTag ? `<div style="font-size:10px;color:var(--muted);margin-top:4px">${SHORT_DAYS[d.dow]}, ${fmtDate(d.date)}</div>` : ""}
         </div>
         <div>
