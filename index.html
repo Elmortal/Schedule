@@ -2439,6 +2439,36 @@ img,video,canvas{max-width:100%}
   }
 }
 
+/* ===== 🎰 Казино ===== */
+.casino-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.casino-tab{flex:1;min-width:120px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:14px;padding:10px 12px;font-weight:750;font-size:13px;cursor:pointer;transition:.16s}
+.casino-tab:hover{border-color:var(--line-strong);color:var(--text)}
+.casino-tab.active{border-color:var(--accent);color:var(--text);background:color-mix(in srgb, var(--accent) 16%, var(--surface2))}
+.casino-betbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface2);margin-bottom:14px}
+.casino-betbar>span{font-weight:750;font-size:13px;color:var(--muted)}
+.casino-betbar input{width:110px;min-width:0}
+.casino-chips{display:flex;gap:6px;flex-wrap:wrap}
+.casino-chips .pill{cursor:pointer;border:1px solid var(--line);background:var(--surface3);color:var(--text);font-size:12px;font-weight:750;padding:6px 12px;border-radius:999px}
+.casino-chips .pill:hover{border-color:var(--accent)}
+.casino-game{display:flex;flex-direction:column;gap:14px;align-items:center;padding:16px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface2)}
+.casino-reels{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.casino-reel{width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:42px;background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;box-shadow:inset 0 0 18px rgba(0,0,0,.35)}
+.casino-dice-num{font-size:56px;font-weight:850;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.casino-dice-targets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.casino-coin{font-size:64px;line-height:1}
+.casino-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.casino-result{min-height:24px;font-weight:800;font-size:15px;text-align:center}
+.casino-result.win{color:var(--mint)}
+.casino-result.lose{color:var(--pink)}
+.casino-stats{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--muted);font-weight:650}
+.casino-spin-anim{animation:cslot .12s linear infinite}
+@keyframes cslot{50%{transform:translateY(-3px)}}
+@media (max-width:430px){
+  .casino-reel{width:64px;height:64px;font-size:32px}
+  .casino-tab{min-width:0}
+  .casino-betbar input{width:90px}
+}
+
 </style>
 </head>
 <body>
@@ -2912,6 +2942,10 @@ img,video,canvas{max-width:100%}
         <div class="game-pick-ico">🐍</div>
         <div><b>Змейка</b><small>Классическая аркада</small></div>
       </button>
+      <button type="button" class="game-pick" data-game="casino">
+        <div class="game-pick-ico">🎰</div>
+        <div><b>Казино</b><small>Слоты, кости, рулетка</small></div>
+      </button>
     </div>
 
     <div class="games-meta">
@@ -3259,6 +3293,18 @@ img,video,canvas{max-width:100%}
             <button type="button" class="durak-seg-btn" data-game-mode="transfer">Переводной</button>
           </div>
         </div>
+        <div class="setting-row">
+          <div>
+            <b>💰 Ставка партии</b>
+            <small>Из общего кошелька: победитель получает ставку, проигравший платит её в кассу</small>
+          </div>
+          <div class="durak-seg" id="durakStakeSeg">
+            <button type="button" class="durak-seg-btn active" data-stake="0">0 ₽</button>
+            <button type="button" class="durak-seg-btn" data-stake="50">50 ₽</button>
+            <button type="button" class="durak-seg-btn" data-stake="100">100 ₽</button>
+            <button type="button" class="durak-seg-btn" data-stake="500">500 ₽</button>
+          </div>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
           <button class="btn primary" id="durakJoin">Создать / войти</button>
           <button class="btn" id="durakCopyRoom" disabled>Скопировать код</button>
@@ -3279,6 +3325,7 @@ img,video,canvas{max-width:100%}
             <span class="durak-pill" id="durakRulesBadge">Подкидной · 36</span>
             <span class="durak-pill deck" id="durakDeckCount">🂠 Колода: 0</span>
             <span class="durak-pill" id="durakTrump">Козырь: —</span>
+            <span class="durak-pill" id="durakStakePill" hidden>💰 Ставка: 0 ₽</span>
           </div>
         </div>
 
@@ -3385,6 +3432,72 @@ img,video,canvas{max-width:100%}
       </div>
 <div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="snake"></div></div>
     </div>
+    </div>
+
+    <div id="gamePanel-casino" class="hidden">
+      <div class="card day-card">
+        <div class="day-head">
+          <div>
+            <h3>🎰 Казино SFC</h3>
+            <p>Слоты, кости и рулетка на игровую валюту — общий кошелёк с рестораном и дураком</p>
+          </div>
+          <span class="count" id="casinoBalance">Касса: —</span>
+        </div>
+
+        <div class="casino-tabs" id="casinoTabs">
+          <button type="button" class="casino-tab active" data-casino="slots">🎰 Слоты</button>
+          <button type="button" class="casino-tab" data-casino="dice">🎲 Кости</button>
+          <button type="button" class="casino-tab" data-casino="roulette">🎡 Рулетка</button>
+        </div>
+
+        <div class="casino-betbar">
+          <span>Ставка</span>
+          <input type="number" class="input" id="casinoBet" value="10" min="1" step="1">
+          <div class="casino-chips">
+            <button type="button" class="pill" data-cbet="10">10</button>
+            <button type="button" class="pill" data-cbet="50">50</button>
+            <button type="button" class="pill" data-cbet="100">100</button>
+            <button type="button" class="pill" data-cbet="max">💰 Макс</button>
+          </div>
+        </div>
+
+        <div class="casino-game" id="casinoGame-slots">
+          <div class="casino-reels">
+            <div class="casino-reel" id="casinoReel0">🍒</div>
+            <div class="casino-reel" id="casinoReel1">🍋</div>
+            <div class="casino-reel" id="casinoReel2">🍇</div>
+          </div>
+          <button type="button" class="btn primary" id="casinoSpinBtn">🎰 Крутить</button>
+          <div class="casino-result" id="casinoSlotsResult"></div>
+          <div class="date-small">777 ×120 · ⭐⭐⭐ ×50 · 🍇🍇🍇 ×30 · 🔔🔔🔔 ×18 · 🍋🍋🍋 ×10 · 🍒🍒🍒 ×6 · пары 🍒 ×1.5</div>
+        </div>
+
+        <div class="casino-game hidden" id="casinoGame-dice">
+          <div class="casino-dice-num" id="casinoDiceNum">?</div>
+          <div class="casino-dice-targets">
+            <button type="button" class="btn" id="casinoDiceUnder">📉 Меньше 50 · ×1.96</button>
+            <button type="button" class="btn" id="casinoDiceOver">📈 Больше 50 · ×1.96</button>
+            <button type="button" class="btn" id="casinoDiceLucky">🍀 Ровно 7 · ×90</button>
+          </div>
+          <div class="casino-result" id="casinoDiceResult"></div>
+          <div class="date-small">Кубик 1–100: «меньше/больше 50» — почти шанс 50/50, «ровно 7» — редкий, но щедрый</div>
+        </div>
+
+        <div class="casino-game hidden" id="casinoGame-roulette">
+          <div class="casino-reel" id="casinoRouletteWheel" style="width:96px;height:96px;font-size:44px">🎡</div>
+          <div class="casino-dice-targets">
+            <button type="button" class="btn" id="casinoRouletteRed">🔴 Красное · ×2</button>
+            <button type="button" class="btn" id="casinoRouletteBlack">⚫ Чёрное · ×2</button>
+            <button type="button" class="btn" id="casinoRouletteZero">🟢 Зеро · ×36</button>
+          </div>
+          <div class="casino-result" id="casinoRouletteResult"></div>
+          <div class="date-small">Европейская рулетка 0–36: красное/чёрное ×2 (шанс 18/37), зеро — банк забирает все</div>
+        </div>
+
+        <div class="casino-stats" id="casinoStats">Ставок: 0 · Побед: 0 · Профит: 0 ₽</div>
+
+        <div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="casino"></div></div>
+      </div>
     </div>
   </section>
 
@@ -3720,6 +3833,7 @@ img,video,canvas{max-width:100%}
             <option value="durak">Дурак</option>
             <option value="snake">Змейка</option>
             <option value="soda">Газировка</option>
+            <option value="casino">Казино</option>
           </select>
         </div>
         <div class="adm-form-row">
@@ -5049,14 +5163,14 @@ img,video,canvas{max-width:100%}
   /* View & Mini-game Switching */
   let activeMiniGame = store.get("is2125-minigame", "potato");
   if (activeMiniGame === "soda") activeMiniGame = "potato"; /* старый сейв: газировка слита в ресторан */
-  if (!["potato","durak","snake"].includes(activeMiniGame)) activeMiniGame = "potato";
+  if (!["potato","durak","snake","casino"].includes(activeMiniGame)) activeMiniGame = "potato";
 
   function switchMiniGame(game) {
     if (game === "soda") game = "potato"; /* газировка слита в ресторан SFC */
-    if (!["potato","durak","snake"].includes(game)) game = "potato";
+    if (!["potato","durak","snake","casino"].includes(game)) game = "potato";
     activeMiniGame = game;
     store.set("is2125-minigame", game);
-    ["potato","durak","snake"].forEach(g => {
+    ["potato","durak","snake","casino"].forEach(g => {
       $("gamePanel-" + g)?.classList.toggle("hidden", g !== game);
     });
     document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
@@ -5610,7 +5724,7 @@ img,video,canvas{max-width:100%}
   /* Permanent Leaderboards across all games (never cleared by resets) */
   const PERM_LB_KEY = "is2125-permanent-leaderboards-v1";
   function loadPermLb() {
-    const base = { potato: [], durak: [], snake: [], soda: [] };
+    const base = { potato: [], durak: [], snake: [], soda: [], casino: [] };
     const saved = store.get(PERM_LB_KEY, null);
     if (!saved || typeof saved !== "object") return base;
     for (const k of Object.keys(base)) {
@@ -5672,7 +5786,7 @@ img,video,canvas{max-width:100%}
 
   function applyServerBoards(serverBoards) {
     if (!serverBoards || typeof serverBoards !== "object") return;
-    for (const g of ["potato", "durak", "snake", "soda"]) {
+    for (const g of ["potato", "durak", "snake", "soda", "casino"]) {
       if (Array.isArray(serverBoards[g])) {
         permLb[g] = serverBoards[g]
           .slice()
@@ -5983,6 +6097,11 @@ img,video,canvas{max-width:100%}
   let durakDeckSize = Number(localStorage.getItem("is2125-durak-deck") || 36);
   if (![24, 36, 54].includes(durakDeckSize)) durakDeckSize = 36;
   let durakMode = localStorage.getItem("is2125-durak-mode") === "transfer" ? "transfer" : "throwin";
+  let durakStake = Number(localStorage.getItem("is2125-durak-stake") || 0);
+  if (![0, 50, 100, 500].includes(durakStake)) durakStake = 0;
+  let durakBetSettled = false;
+  let durakEscrow = Number(localStorage.getItem("is2125-durak-escrow") || 0);
+  let durakEscrowTried = durakEscrow > 0;
   let durakSortMode = ["off", "suit", "rank"].includes(localStorage.getItem("is2125-durak-sort"))
     ? localStorage.getItem("is2125-durak-sort")
     : "off";
@@ -6028,8 +6147,21 @@ img,video,canvas{max-width:100%}
     document.querySelectorAll("#durakModeSeg [data-game-mode]").forEach(b => {
       b.classList.toggle("active", b.dataset.gameMode === durakMode);
     });
+    document.querySelectorAll("#durakStakeSeg [data-stake]").forEach(b => {
+      b.classList.toggle("active", Number(b.dataset.stake) === durakStake);
+    });
   }
   syncDurakLobbySegments();
+
+  document.querySelectorAll("#durakStakeSeg [data-stake]").forEach(b => {
+    b.onclick = () => {
+      durakStake = Number(b.dataset.stake);
+      localStorage.setItem("is2125-durak-stake", String(durakStake));
+      syncDurakLobbySegments();
+      const pill = $("durakStakePill");
+      if (pill) { pill.hidden = durakStake === 0; pill.textContent = `💰 Ставка: ${durakStake} ₽`; }
+    };
+  });
 
   document.querySelectorAll("#durakDeckSeg [data-deck-size]").forEach(b => {
     b.onclick = () => {
@@ -6084,6 +6216,29 @@ img,video,canvas{max-width:100%}
 
     durakState = s;
 
+    /* 💰 Ставка партии: резерв на старте, расчёт один раз на финише */
+    if (s.status !== "finished") durakBetSettled = false;
+    if (s.status === "waiting") {
+      if (durakEscrow > 0 && window.__wallet) { window.__wallet.add(durakEscrow); toast("💰 Ставка возвращена"); }
+      durakEscrow = 0; durakEscrowTried = false;
+      try { localStorage.removeItem("is2125-durak-escrow"); } catch (e) { }
+    }
+    if (s.status === "playing" && !durakEscrowTried && durakStake > 0 && durakToken && Array.isArray(s.players) && s.players.some(p => p.id === durakToken)) {
+      durakEscrowTried = true;
+      if (window.__wallet && window.__wallet.spend(durakStake)) {
+        durakEscrow = durakStake;
+        try { localStorage.setItem("is2125-durak-escrow", String(durakEscrow)); } catch (e) { }
+        toast(`💰 Ставка ${durakStake} ₽ зарезервирована`);
+      } else {
+        toast("💸 Недостаточно средств — партия без ставки");
+      }
+    }
+    const stakePill = $("durakStakePill");
+    if (stakePill) {
+      stakePill.hidden = !(durakStake > 0 || durakEscrow > 0);
+      stakePill.textContent = durakEscrow > 0 ? `💰 Ставка: ${durakEscrow} ₽ (в игре)` : `💰 Ставка: ${durakStake} ₽`;
+    }
+
     const isPlaying = s.status === "playing";
     const isAttacker = Boolean(durakToken && durakToken === s.attackerId);
     const isDefender = Boolean(durakToken && durakToken === s.defenderId);
@@ -6133,6 +6288,20 @@ img,video,canvas{max-width:100%}
         window._durakWon = true;
         const curWins = (permLb.durak.find(x => x.name.toLowerCase() === meP.name.toLowerCase())?.score || 0) + 1;
         recordGameScore("durak", meP.name, curWins, `${curWins} побед`, `колода ${s.deckSize}`);
+      }
+      /* 💰 Расчёт ставки: один раз на партию. winnerId = проигравший. */
+      if (!durakBetSettled) {
+        durakBetSettled = true;
+        if (durakEscrow > 0 && window.__wallet) {
+          const stake = durakEscrow;
+          durakEscrow = 0; durakEscrowTried = false;
+          try { localStorage.removeItem("is2125-durak-escrow"); } catch (e) { }
+          const iWon = Boolean(s.winnerId && meP && meP.id !== s.winnerId);
+          const iLost = Boolean(s.winnerId && meP && meP.id === s.winnerId);
+          if (iWon) { window.__wallet.add(stake * 2); toast(`🏆 Ставка выиграна: +${stake} ₽`); beep(880, 0.12); }
+          else if (iLost) { toast(`💸 Ставка проиграна: −${stake} ₽`); }
+          else { window.__wallet.add(stake); toast("💰 Ставка возвращена"); }
+        }
       }
       $("durakBannerText").textContent = loser
         ? `Партия завершена! В дураках остался: ${loser.name}`
@@ -6310,6 +6479,15 @@ img,video,canvas{max-width:100%}
     durakSocket = null;
     durakState = null;
     durakSelected.clear();
+    if (durakEscrow > 0 && window.__wallet && (!durakState || durakState.status !== "playing")) {
+      window.__wallet.add(durakEscrow);
+      toast("💰 Ставка возвращена (выход до начала партии)");
+    }
+    if (durakState && durakState.status === "playing" && durakEscrow > 0) {
+      toast("💸 Ставка сгорела (выход из активной партии)");
+    }
+    durakEscrow = 0; durakEscrowTried = false; durakBetSettled = false;
+    try { localStorage.removeItem("is2125-durak-escrow"); } catch (e) { }
     $("durakGame").hidden = true;
     $("durakLobby").style.display = "";
     $("durakStatus").textContent = "Не подключён";
@@ -6660,6 +6838,7 @@ img,video,canvas{max-width:100%}
       if (eatingRegular) {
         score += scoreMult;
         applesEaten++;
+        if (window.__wallet) window.__wallet.add(1); /* 🍎 → общий кошелёк */
         beep(720, 0.08);
         food = randomFreeCell();
         if (!food) return endSnakeGame(true);
@@ -6670,6 +6849,7 @@ img,video,canvas{max-width:100%}
       } else if (eatingBonus) {
         score += 3 * scoreMult;
         snakeStats.bonusEaten++;
+        if (window.__wallet) window.__wallet.add(5); /* ⭐ золотое яблоко → общий кошелёк */
         beep(980, 0.14);
         bonusFood = null;
         bonusTicks = 0;
@@ -7013,7 +7193,8 @@ img,video,canvas{max-width:100%}
 
     if ($("potDishMode")) $("potDishMode").value = st.dishMode;
 
-    function save() { store.set(STORAGE_KEY, st); }
+    function walletNotify() { try { document.dispatchEvent(new CustomEvent("wallet-changed")); } catch (e) { } }
+    function save() { store.set(STORAGE_KEY, st); walletNotify(); }
     function addLog(msg) {
       st.log.unshift(`День ${st.day}: ${msg}`);
       if (st.log.length > 24) st.log.length = 24;
@@ -8224,6 +8405,13 @@ img,video,canvas{max-width:100%}
     }, 1000);
 
     // Expose Admin API for SFC
+    // Единый кошелёк: общий для ресторана SFC, дурака (ставки) и казино
+    window.__wallet = {
+      get() { return st.money; },
+      add(v) { v = Math.round(Number(v) || 0); if (v > 0) { st.money += v; save(); renderSfc(); } return st.money; },
+      spend(v) { v = Math.round(Number(v) || 0); if (v <= 0) return true; if (st.money < v) return false; st.money -= v; save(); renderSfc(); return true; },
+      pay(v) { v = Math.round(Number(v) || 0); const p = Math.max(0, Math.min(v, st.money)); if (p > 0) { st.money -= p; save(); renderSfc(); } return p; }
+    };
     window._sfcAdmin = {
       setMoney(v) { st.money = Math.max(0, Math.floor(Number(v) || 0)); save(); renderSfc(); },
       addMoney(v) { st.money = Math.max(0, st.money + Math.floor(Number(v) || 0)); save(); renderSfc(); },
@@ -8357,6 +8545,180 @@ img,video,canvas{max-width:100%}
   })();
 
 
+  /* ===== 🎰 Казино: общий кошелёк с рестораном и дураком ===== */
+  (() => {
+    const CKEY = "is2125-casino-v1";
+    let cst = store.get(CKEY, null);
+    if (!cst || typeof cst !== "object") cst = { bets: 0, wins: 0, profit: 0, biggest: 0 };
+    cst.bets = Math.max(0, Math.round(Number(cst.bets) || 0));
+    cst.wins = Math.max(0, Math.round(Number(cst.wins) || 0));
+    cst.profit = Math.round(Number(cst.profit) || 0);
+    cst.biggest = Math.max(0, Math.round(Number(cst.biggest) || 0));
+    const saveC = () => store.set(CKEY, cst);
+    window._casinoSnapshot = () => ({ bets: cst.bets, wins: cst.wins, profit: cst.profit, biggest: cst.biggest });
+
+    const SYMS = ["🍒", "🍋", "🔔", "🍇", "⭐", "7️⃣"];
+    const WTS = [30, 22, 16, 12, 8, 4]; /* сумма 92 */
+    const PAY = { "7️⃣": 120, "⭐": 50, "🍇": 30, "🔔": 18, "🍋": 10, "🍒": 6 };
+    const PAIR_CHERRY = 1.5;
+    const RED_SET = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+
+    const $c = id => $(id);
+    let spinning = false;
+    const nf = v => Math.round(v).toLocaleString("ru-RU");
+
+    function wallet() { return window.__wallet ? window.__wallet.get() : 0; }
+
+    function syncCasino() {
+      const bal = $c("casinoBalance");
+      if (bal) bal.textContent = `Касса: ${nf(wallet())} ₽`;
+      const stt = $c("casinoStats");
+      if (stt) stt.textContent = `Ставок: ${cst.bets} · Побед: ${cst.wins} · Профит: ${nf(cst.profit)} ₽`;
+    }
+    document.addEventListener("wallet-changed", syncCasino);
+
+    function pickSym() {
+      let total = 0; for (let i = 0; i < WTS.length; i++) total += WTS[i];
+      let r = Math.random() * total;
+      for (let i = 0; i < SYMS.length; i++) { r -= WTS[i]; if (r < 0) return SYMS[i]; }
+      return SYMS[0];
+    }
+
+    function getBet() {
+      const v = Math.floor(Number($c("casinoBet").value) || 0);
+      if (v < 1) { toast("Минимальная ставка — 1 ₽"); return 0; }
+      if (v > wallet()) { toast("Недостаточно средств в кассе"); return 0; }
+      return v;
+    }
+
+    /* Ставка уже списана; win — множитель (0 = проигрыш). Возвращает выданную сумму. */
+    function settle(bet, win) {
+      cst.bets++;
+      let paid = 0;
+      if (win > 0) {
+        paid = Math.floor(bet * win);
+        if (window.__wallet) window.__wallet.add(paid);
+        cst.wins++;
+        cst.profit += paid - bet;
+        if (paid > cst.biggest) {
+          cst.biggest = paid;
+          recordGameScore("casino", "", paid, `${nf(paid)} ₽ выигрыша`, `ставок: ${cst.bets}`);
+        }
+      } else {
+        cst.profit -= bet;
+      }
+      saveC();
+      syncCasino();
+      return paid;
+    }
+
+    function takeBet() {
+      const bet = getBet();
+      if (!bet) return 0;
+      if (!window.__wallet || !window.__wallet.spend(bet)) { toast("Недостаточно средств в кассе"); return 0; }
+      return bet;
+    }
+
+    function showResult(id, text, win) {
+      const el = $c(id);
+      if (!el) return;
+      el.className = "casino-result " + (win ? "win" : "lose");
+      el.textContent = text;
+      if (win) beep(880, 0.1); else beep(220, 0.12);
+    }
+
+    /* 🎰 Слоты */
+    function spinSlots() {
+      if (spinning) return;
+      const bet = takeBet();
+      if (!bet) return;
+      spinning = true;
+      const btn = $c("casinoSpinBtn");
+      if (btn) btn.disabled = true;
+      const reels = [$c("casinoReel0"), $c("casinoReel1"), $c("casinoReel2")];
+      const final = [pickSym(), pickSym(), pickSym()];
+      let ticks = 0;
+      const iv = setInterval(() => {
+        ticks++;
+        reels.forEach(r => { if (r) r.textContent = SYMS[Math.floor(Math.random() * SYMS.length)]; });
+        if (ticks >= 9) {
+          clearInterval(iv);
+          reels.forEach((r, i) => { if (r) r.textContent = final[i]; });
+          let mult = 0;
+          if (final[0] === final[1] && final[1] === final[2]) mult = PAY[final[0]] || 0;
+          else if (final.filter(x => x === "🍒").length === 2) mult = PAIR_CHERRY;
+          const paid = settle(bet, mult);
+          showResult("casinoSlotsResult",
+            paid > 0 ? `${final.join(" ")} — выигрыш +${nf(paid)} ₽!` : `${final.join(" ")} — мимо (−${nf(bet)} ₽)`,
+            paid > 0);
+          spinning = false;
+          if (btn) btn.disabled = false;
+        }
+      }, 80);
+    }
+
+    /* 🎲 Кости 1–100 */
+    function playDice(kind) {
+      const bet = takeBet();
+      if (!bet) return;
+      const roll = 1 + Math.floor(Math.random() * 100);
+      let mult = 0;
+      if (kind === "under") mult = roll < 50 ? 1.96 : 0;
+      else if (kind === "over") mult = roll > 50 ? 1.96 : 0;
+      else mult = roll === 7 ? 90 : 0;
+      const paid = settle(bet, mult);
+      const num = $c("casinoDiceNum");
+      if (num) num.textContent = String(roll);
+      const label = kind === "under" ? "меньше 50" : kind === "over" ? "больше 50" : "ровно 7";
+      showResult("casinoDiceResult",
+        paid > 0 ? `Выпало ${roll} (${label}) — +${nf(paid)} ₽!` : `Выпало ${roll} (${label}) — −${nf(bet)} ₽`,
+        paid > 0);
+    }
+
+    /* 🎡 Рулетка 0–36 */
+    function playRoulette(kind) {
+      const bet = takeBet();
+      if (!bet) return;
+      const n = Math.floor(Math.random() * 37);
+      const isRed = RED_SET.has(n);
+      let mult = 0;
+      if (kind === "zero") mult = n === 0 ? 36 : 0;
+      else if (kind === "red") mult = isRed ? 2 : 0;
+      else mult = (n !== 0 && !isRed) ? 2 : 0;
+      const paid = settle(bet, mult);
+      const wheel = $c("casinoRouletteWheel");
+      if (wheel) wheel.textContent = n === 0 ? "🟢" : isRed ? "🔴" : "⚫";
+      const name = n === 0 ? "зеро" : isRed ? "красное" : "чёрное";
+      showResult("casinoRouletteResult",
+        paid > 0 ? `Выпало ${n} (${name}) — +${nf(paid)} ₽!` : `Выпало ${n} (${name}) — −${nf(bet)} ₽`,
+        paid > 0);
+    }
+
+    /* --- UI --- */
+    document.querySelectorAll("#casinoTabs [data-casino]").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#casinoTabs .casino-tab").forEach(x => x.classList.toggle("active", x === b));
+        ["slots", "dice", "roulette"].forEach(g => $c("casinoGame-" + g)?.classList.toggle("hidden", g !== b.dataset.casino));
+      };
+    });
+    document.querySelectorAll(".casino-chips [data-cbet]").forEach(b => {
+      b.onclick = () => {
+        const v = b.dataset.cbet === "max" ? Math.max(1, wallet()) : Number(b.dataset.cbet);
+        $c("casinoBet").value = String(v);
+      };
+    });
+    if ($c("casinoSpinBtn")) $c("casinoSpinBtn").onclick = spinSlots;
+    if ($c("casinoDiceUnder")) $c("casinoDiceUnder").onclick = () => playDice("under");
+    if ($c("casinoDiceOver")) $c("casinoDiceOver").onclick = () => playDice("over");
+    if ($c("casinoDiceLucky")) $c("casinoDiceLucky").onclick = () => playDice("lucky");
+    if ($c("casinoRouletteRed")) $c("casinoRouletteRed").onclick = () => playRoulette("red");
+    if ($c("casinoRouletteBlack")) $c("casinoRouletteBlack").onclick = () => playRoulette("black");
+    if ($c("casinoRouletteZero")) $c("casinoRouletteZero").onclick = () => playRoulette("zero");
+
+    syncCasino();
+  })();
+
+
   /* ===== M3E slider fill for range inputs ===== */
   (() => {
     const syncRange = el => {
@@ -8378,10 +8740,11 @@ img,video,canvas{max-width:100%}
     const ACHV_KEY = "is2125-achievements-v1";
     const GIFT_KEY = "is2125-daily-gift-v1";
     const VISITS_KEY = "is2125-games-visited-v1";
-    const ALL_GAMES = ["potato", "durak", "snake"];
+    const ALL_GAMES = ["potato", "durak", "snake", "casino"];
 
     const sfcSnap = () => (typeof window._sfcSnapshot === "function" ? window._sfcSnapshot() : null);
     const snakeSnap = () => (typeof window._snakeSnapshot === "function" ? window._snakeSnapshot() : null);
+    const casinoSnap = () => (typeof window._casinoSnapshot === "function" ? window._casinoSnapshot() : null);
     const num = v => Number(v) || 0;
 
     const ACHS = [
@@ -8423,9 +8786,16 @@ img,video,canvas{max-width:100%}
         prog: () => [window._durakJoined ? 1 : 0, 1] },
       { id: "durak_win", ico: "🛡", name: "Не дурак", desc: "Выиграть партию в дурака",
         prog: () => [window._durakWon ? 1 : 0, 1] },
+      /* 🎰 Казино */
+      { id: "casino_first", ico: "🎰", name: "Первая ставка", desc: "Сделать первую ставку в казино",
+        prog: () => { const s = casinoSnap(); return s ? [Math.min(num(s.bets), 1), 1] : [0, 1]; } },
+      { id: "casino_win", ico: "💎", name: "Крупный выигрыш", desc: "Выиграть 500 ₽ за один раз",
+        prog: () => { const s = casinoSnap(); return s ? [Math.min(num(s.biggest), 500), 500] : [0, 500]; } },
+      { id: "casino_profit", ico: "🤑", name: "Азартный инвестор", desc: "Набрать 1 000 ₽ профита в казино",
+        prog: () => { const s = casinoSnap(); return s ? [Math.min(Math.max(num(s.profit), 0), 1000), 1000] : [0, 1000]; } },
       /* 🎁 Мета */
-      { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 3 мини-игры",
-        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 3] },
+      { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 4 мини-игры",
+        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 4] },
       { id: "daily_3", ico: "🔥", name: "Три дня подряд", desc: "Забирать подарок 3 дня подряд",
         prog: () => [Math.min(num(gift.streak), 3), 3] }
     ];
@@ -10002,14 +10372,14 @@ img,video,canvas{max-width:100%}
       switchView("chat");
     };
 
-    const GAME_LABELS_ADM = { potato: "🍟 SFC", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Газировка" };
+    const GAME_LABELS_ADM = { potato: "🍟 SFC", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Газировка", casino: "🎰 Казино" };
 
     function renderAdminLbList() {
       const box = $("admLbList");
       if (!box) return;
       const scope = $("admDelNickScope")?.value || "all";
       const lb = window._getPermLb?.() || {};
-      const games = scope === "all" ? ["potato", "durak", "snake", "soda"] : [scope];
+      const games = scope === "all" ? ["potato", "durak", "snake", "soda", "casino"] : [scope];
       const rows = [];
       for (const g of games) {
         (lb[g] || []).forEach(r => {
