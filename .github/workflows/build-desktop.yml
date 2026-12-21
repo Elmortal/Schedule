@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          find desktop/src-tauri/target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -exec cp {} out/ \;
+          find desktop/src-tauri/target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -not -name "linuxdeploy*" -exec cp {} out/ \;
           ls -la out
           if [ -z "$(ls -A out)" ]; then
             echo "::error::Нет файлов бандла Tauri (проверь шаг сборки)"
