@@ -1,0 +1,8 @@
+target/
+build/
+stage/
+out/
+rust/assets/*.html
+rust/assets/*.jpg
+!rust/assets/.gitkeep
+*.apk
