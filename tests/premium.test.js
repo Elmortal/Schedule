@@ -319,6 +319,14 @@ function boot(seed, url) {
     check("NSC: cleartext only loopback", nsc.includes('cleartextTrafficPermitted="false"') && nsc.includes("127.0.0.1") && nsc.includes("localhost"));
     check("manifest uses NSC, blanket cleartext gone", mfest.includes("networkSecurityConfig") && !mfest.includes('usesCleartextTraffic="true"'));
 
+    console.log("\n— 📱 PWA для iPhone (Добавить на главный экран) —");
+    const man = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "manifest.webmanifest"), "utf-8"));
+    check("manifest basics", man.short_name === "Расписание" && man.start_url === "index.html" && man.display === "standalone" && Array.isArray(man.icons) && man.icons.length >= 2);
+    check("index apple PWA metas", idxHtml.includes('apple-mobile-web-app-capable" content="yes"') && idxHtml.includes('apple-mobile-web-app-title" content="Расписание"') && idxHtml.includes('rel="manifest" href="manifest.webmanifest"'));
+    check("premium apple touch icon + manifest", premHtml.includes('rel="apple-touch-icon" href="apple-touch-icon.png"') && premHtml.includes('rel="manifest" href="manifest.webmanifest"'));
+    const pngMagic = p => { const b = fs.readFileSync(p); return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47; };
+    check("icons on disk (180/192/512)", pngMagic(path.join(__dirname, "..", "apple-touch-icon.png")) && pngMagic(path.join(__dirname, "..", "icons", "icon-192.png")) && pngMagic(path.join(__dirname, "..", "icons", "icon-512.png")));
+
     console.log("\n— 💾 Данные переживают обновление (стабильный порт) —");
     const libRs = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "src", "lib.rs"), "utf-8");
     check("stable port replaces :0 random", libRs.includes("fn bind_stable") && libRs.includes("47821") && libRs.includes('bind_stable().expect'));
