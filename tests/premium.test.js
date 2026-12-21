@@ -342,6 +342,13 @@ function boot(seed, url) {
     check("tauri PNG icons are RGBA (color type 6)", pngColorType(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "32x32.png")) === 6 && pngColorType(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "icon.png")) === 6);
     check("assets copied in desktop workflow", deskWf.includes("cp index.html premium.html android/rust/assets/"));
 
+    console.log("\n— ⬆️ OTA для десктопа (Windows/Linux) —");
+    check("desktop checks version.json + pushes banner", deskMain.includes('RELEASE_URL') && deskMain.includes("version.json") && deskMain.includes("__onApkUpdate") && deskMain.includes("DESKTOP_BUILD_CODE"));
+    check("desktop install command wired", deskMain.includes("fn install_update") && deskMain.includes("generate_handler![install_update]") && deskMain.includes("__TAURI__.core.invoke('install_update')"));
+    check("windows silent install + linux appimage/deb paths", deskMain.includes("Schedule_1.0.0_x64-setup.exe") && deskMain.includes("/S") && deskMain.includes("APPIMAGE") && deskMain.includes("pkexec"));
+    check("withGlobalTauri enabled", JSON.parse(fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "tauri.conf.json"), "utf-8")).app.withGlobalTauri === true);
+    check("workflow: build code env + version.json published", deskWf.includes("DESKTOP_BUILD_CODE: ${{ github.run_number }}") && deskWf.includes('printf \'{\"versionCode\": %s') && deskWf.includes("channel\": \"desktop"));
+
     console.log("\n— 💾 Данные переживают обновление (стабильный порт) —");
     const libRs = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "src", "lib.rs"), "utf-8");
     check("stable port replaces :0 random", libRs.includes("fn bind_stable") && libRs.includes("47821") && libRs.includes('bind_stable().expect'));

@@ -7,6 +7,8 @@ description = "Десктоп-приложение «Расписание»: в�
 [dependencies]
 tauri = { version = "2", features = [] }
 schedule_core = { path = "../../android/rust" }
+ureq = { version = "2", features = ["json"] }
+serde_json = "1"
 
 [build-dependencies]
 tauri-build = { version = "2" }
