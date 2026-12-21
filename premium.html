@@ -2813,6 +2813,23 @@ img,video,canvas{max-width:100%}
           <div class="bell-row"><b>Кэш</b><span id="sideCache">пусто</span></div>
           <div class="callout">Нажми на преподавателя или кабинет в карточке пары, чтобы мгновенно отфильтровать занятия. Клик по 📝 открывает заметку и ДЗ.</div>
         </section>
+
+        <section class="card side-card">
+          <h4><span class="w-ico">🔗</span><span class="w-title">Аккаунт</span></h4>
+          <div class="date-small" id="xferStatus">Кошелёк, подписка и настройки — одни и те же в браузере и в приложении.</div>
+          <div class="tool-grid" style="margin-top:8px">
+            <button class="btn" id="xferMakeBtn">📱 Код для приложения</button>
+          </div>
+          <div id="xferOut" hidden style="margin-top:8px;text-align:center">
+            <div id="xferCode" style="font-size:22px;font-weight:800;letter-spacing:3px;font-family:monospace"></div>
+            <button class="btn sm" id="xferCopyBtn" style="margin-top:6px">Копировать код</button>
+            <div class="date-small" id="xferHint"></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px">
+            <input class="input" id="xferCodeIn" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" style="flex:1;min-width:0">
+            <button class="btn sm primary" id="xferApplyBtn">Привязать</button>
+          </div>
+        </section>
       </aside>
     </div>
 
@@ -6338,7 +6355,8 @@ img,video,canvas{max-width:100%}
       v: 1,
       balOps: Array.isArray(src.balOps) ? src.balOps : [],
       songs: Array.isArray(src.songs) ? src.songs : [],
-      icon: typeof src.icon === "string" && src.icon.startsWith("data:image/") ? src.icon : null
+      icon: typeof src.icon === "string" && src.icon.startsWith("data:image/") ? src.icon : null,
+      xfer: (src.xfer && typeof src.xfer === "object" && typeof src.xfer.code === "string") ? src.xfer : null
     }));
     const out = new Uint8Array(head.length + marker.length + json.length);
     out.set(head, 0);
@@ -6490,7 +6508,8 @@ img,video,canvas{max-width:100%}
       v: 1,
       balOps: (Array.isArray(reg?.balOps) ? reg.balOps : []).slice(-REG_MAX_OPS),
       songs: (Array.isArray(reg?.songs) ? reg.songs : []).slice(0, REG_MAX_SONGS),
-      icon: typeof reg?.icon === "string" && reg.icon.startsWith("data:image/") ? reg.icon.slice(0, 420000) : null
+      icon: typeof reg?.icon === "string" && reg.icon.startsWith("data:image/") ? reg.icon.slice(0, 420000) : null,
+      xfer: (reg?.xfer && typeof reg.xfer === "object" && typeof reg.xfer.code === "string") ? reg.xfer : null
     };
     await fetchDefaultWallpaper();
     let base = null;
@@ -11410,6 +11429,98 @@ img,video,canvas{max-width:100%}
       if (!confirm("Убрать иконку у всех (вернуть иконку по умолчанию)?")) return;
       admSetIcon(null);
       toast("Иконка возвращена по умолчанию");
+    };
+
+    // 🔗 Перенос аккаунта браузер → приложение: код живёт в общем реестре (10 минут, одноразовый)
+    // Экспорт — ТОЛЬКО allowlist: приватное (заметки, оценки, админ-ключи) в публичный реестр не попадает.
+    const XFER_TTL_MS = 10 * 60 * 1000;
+    const XFER_MAX = 120000;
+    const XFER_KEYS = [
+      "is2125-potato-sim-permanent", "is2125-premium-v1", "is2125-settings",
+      "is2125-custom-theme", "is2125-chat-name-v1", "is2125-chat-channel-v1",
+      "is2125-daily-gift-v1", "is2125-grant-claimed", "is2125-durak-escrow",
+      "is2125-durak-stake", "is2125-att", "is2125-notify", "is2125-sfc-tab",
+      "is2125-semesters-v1", "is2125-snake-best", "is2125-casino-v1",
+      "is2125-minigame", "is2125-achievements-v1", "is2125-games-visited-v1",
+      "is2125-potato-sim-v1", "is2125-potato-sim-v2", "is2125-potato-sim-v3",
+      "is2125-zen-songs-local-v1", "is2125-favs"
+    ];
+    function xferCode() {
+      const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      const buf = new Uint8Array(8);
+      try { window.crypto.getRandomValues(buf); }
+      catch (e) { for (let i = 0; i < 8; i++) buf[i] = (Math.random() * 256) | 0; }
+      let s = "";
+      for (let i = 0; i < 8; i++) s += abc[buf[i] % abc.length];
+      return s.slice(0, 4) + "-" + s.slice(4);
+    }
+    function xferCollect() {
+      const data = {};
+      let size = 0;
+      for (const k of XFER_KEYS) {
+        let v = null;
+        try { v = localStorage.getItem(k); } catch (e) {}
+        if (v == null) continue;
+        if (size + k.length + v.length > XFER_MAX) continue;
+        data[k] = v;
+        size += k.length + v.length;
+      }
+      return data;
+    }
+    function xferSetStatus(msg) { const el = $("xferStatus"); if (el) el.textContent = msg; }
+    if ($("xferMakeBtn")) $("xferMakeBtn").onclick = async () => {
+      const data = xferCollect();
+      const n = Object.keys(data).length;
+      if (!n) { xferSetStatus("Переносить пока нечего — данные ещё не созданы"); toast("Нечего переносить"); return; }
+      const code = xferCode();
+      try {
+        const reg = (await window._sharedRegistry?.get?.()) || { v: 1, balOps: [], songs: [] };
+        reg.xfer = { code, ts: Date.now(), data };
+        await window._sharedRegistry?.save?.(reg);
+        const out = $("xferOut");
+        if (out) out.hidden = false;
+        if ($("xferCode")) $("xferCode").textContent = code;
+        if ($("xferHint")) $("xferHint").textContent = "Введи этот код в приложении (⭐ → Аккаунт). Действует 10 минут · " + n + " ключей";
+        xferSetStatus("Код создан — открой приложение и введи его там");
+        toast("📱 Код " + code + " создан");
+      } catch (err) { toast(err.message || "Не удалось создать код"); }
+    };
+    if ($("xferCopyBtn")) $("xferCopyBtn").onclick = () => {
+      const code = ($("xferCode")?.textContent || "").trim();
+      if (!code) return;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(() => toast("Код скопирован")).catch(() => toast("Не удалось скопировать"));
+      else toast("Скопируй код вручную: " + code);
+    };
+    if ($("xferApplyBtn")) $("xferApplyBtn").onclick = async () => {
+      const raw = ($("xferCodeIn")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (raw.length !== 8) { xferSetStatus("Формат кода: XXXX-XXXX"); toast("Формат кода: XXXX-XXXX"); return; }
+      try {
+        const reg = await window._sharedRegistry?.get?.();
+        const x = reg && reg.xfer;
+        if (!x || String(x.code || "").replace(/[^A-Z0-9]/g, "").toUpperCase() !== raw) {
+          xferSetStatus("Код не найден — сгенерируй его в браузере (кнопка выше)");
+          toast("Код не найден");
+          return;
+        }
+        if (Date.now() - (Number(x.ts) || 0) > XFER_TTL_MS) {
+          xferSetStatus("Код истёк (10 минут) — сгенерируй новый в браузере");
+          toast("Код истёк");
+          return;
+        }
+        let n = 0;
+        const entries = x.data && typeof x.data === "object" ? Object.entries(x.data) : [];
+        for (const [k, v] of entries) {
+          if (!XFER_KEYS.includes(k) || typeof v !== "string") continue;
+          try { localStorage.setItem(k, v); n++; } catch (e) {}
+        }
+        if (!n) { xferSetStatus("В коде не найдено данных"); toast("Пустой код"); return; }
+        reg.xfer = null;
+        try { await window._sharedRegistry?.save?.(reg); } catch (e) {}
+        xferSetStatus("✓ Привязано: " + n + " ключей — перезагрузка…");
+        toast("🔗 Аккаунт привязан (" + n + ")");
+        if (window.AppUpdate) setTimeout(() => location.reload(), 1500);
+        else xferSetStatus("✓ Привязано: " + n + " ключей — обнови страницу (F5)");
+      } catch (err) { toast(err.message || "Ошибка привязки"); }
     };
 
     // Semester dates editor
