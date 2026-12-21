@@ -131,6 +131,54 @@ function boot(seed, url) {
     check("drinks nerfed (6+stars*3)", app.includes("6 + stars * 3") && !app.includes("11 + stars * 5"));
     check("raw potato sale halved", app.includes("5 * 2 * (WEATHERS") && !app.includes("5 * 4 * (WEATHERS"));
     check("golden potato nerfed (55+uMag*25)", app.includes("55 + uMag * 25") && !app.includes("140 + uMag * 65"));
+
+    console.log("\n— 🌐 Общий реестр (балансы игроков) —");
+    check("registry api exported", !!w._sharedRegistry && typeof w._sharedRegistry.encode === "function" && typeof w._sharedRegistry.decode === "function" && typeof w._sharedRegistry.decide === "function");
+    check("marker constant present", w._sharedRegistry.marker === "::IS2125REG1::" && premHtml.includes("::IS2125REG1::"));
+    const R = w._sharedRegistry;
+    const fakeBase = new TextEncoder().encode("PNG-BYTES-PLACEHOLDER");
+    const reg1 = { v: 1, balOps: [{ id: "b1", nick: "Вася", op: "set", amount: 5000, ts: 1700000000000 }], songs: [{ id: "g1", title: "Песня Тест", url: "https://x.example/a.mp3", ts: 1 }] };
+    const enc1 = R.encode(reg1, fakeBase);
+    const dec1 = R.decode(enc1);
+    check("registry roundtrip (cyrillic JSON)", !!dec1 && dec1.balOps[0].nick === "Вася" && dec1.songs[0].title === "Песня Тест");
+    const enc2 = R.encode({ v: 1, balOps: [], songs: [{ id: "g2", title: "Вторая", url: "https://x.example/b.mp3", ts: 2 }] }, enc1);
+    const dec2 = R.decode(enc2);
+    check("re-encode strips old tail", !!dec2 && dec2.songs.length === 1 && dec2.songs[0].id === "g2" && dec2.balOps.length === 0);
+    const ops = [
+      { id: "a", nick: "Вася", op: "set", amount: 100, ts: 100 },
+      { id: "b", nick: "ВАСЯ", op: "add", amount: 50, ts: 200 },
+      { id: "c", nick: "Петя", op: "set", amount: 999, ts: 300 }
+    ];
+    check("decide: nick match case-insensitive", R.decide(ops, "вася", {}).length === 2);
+    check("decide: applied map blocks old ops", R.decide(ops, "Вася", { "вася": 150 }).length === 1 && R.decide(ops, "Вася", { "вася": 150 })[0].id === "b");
+    check("decide: unknown nick → none", R.decide(ops, "Коля", {}).length === 0);
+    w.localStorage.setItem("is2125-chat-name-v1", "Вася");
+    const opTs = Date.now() + 60000;
+    w._applyBalancesFromRegistry({ v: 1, balOps: [{ id: "z1", nick: "Вася", op: "set", amount: 7777, ts: opTs }], songs: [] });
+    check("apply: set balance by chat nick", w.__wallet.get() === 7777);
+    w.__wallet.add(100);
+    w._applyBalancesFromRegistry({ v: 1, balOps: [{ id: "z1", nick: "Вася", op: "set", amount: 7777, ts: opTs }], songs: [] });
+    check("apply: applied-once (no re-apply)", w.__wallet.get() === 7877);
+    w._applyBalancesFromRegistry({ v: 1, balOps: [{ id: "z2", nick: "Вася", op: "sub", amount: 277, ts: opTs + 1 }], songs: [] });
+    check("apply: sub op deducts", w.__wallet.get() === 7600);
+    check("admin balance UI present", !!w.document.getElementById("admBalNick") && !!w.document.getElementById("admBalSetBtn") && !!w.document.getElementById("admBalAddBtn") && !!w.document.getElementById("admBalSubBtn") && !!w.document.getElementById("admBalClearBtn") && !!w.document.getElementById("admBalList"));
+    check("upload carries registry + delete preserves it", app.includes("encodeSharedRegistry(oldReg, parts.bytes)") && app.includes("keepReg"));
+    check("applied-key + save sink statics", premHtml.includes("is2125-bal-applied-v1") && app.includes("balOps.push"));
+
+    console.log("\n— 🎶 Песни (zen/наушники) —");
+    check("zen songs UI present", !!w.document.getElementById("zenSongs") && !!w.document.getElementById("zenSongTitle") && !!w.document.getElementById("zenSongUrl") && !!w.document.getElementById("zenSongAddLocal") && !!w.document.getElementById("zenSongAddGlobal") && !!w.document.getElementById("zenAudio"));
+    check("global add hidden for non-admin", w.document.getElementById("zenSongAddGlobal").classList.contains("hidden"));
+    w.document.getElementById("zenSongTitle").value = "Моя песня";
+    w.document.getElementById("zenSongUrl").value = "https://songs.example/moya.mp3";
+    w.document.getElementById("zenSongAddLocal").click();
+    const localSongs = JSON.parse(w.localStorage.getItem("is2125-zen-songs-local-v1") || "[]");
+    check("local song added (id prefix l)", localSongs.length === 1 && localSongs[0].title === "Моя песня" && String(localSongs[0].id).charAt(0) === "l");
+    check("song rendered with 📱 badge", w.document.getElementById("zenSongs").innerHTML.includes("📱") && w.document.getElementById("zenSongs").innerHTML.includes("Моя песня"));
+    w.document.getElementById("zenSongTitle").value = "Плохая";
+    w.document.getElementById("zenSongUrl").value = "ftp://nope";
+    w.document.getElementById("zenSongAddLocal").click();
+    check("invalid url rejected", JSON.parse(w.localStorage.getItem("is2125-zen-songs-local-v1") || "[]").length === 1);
+    check("global song flow statics", app.includes("zenSongDraft(\"g\")") && app.includes("_sharedRegistrySave") && app.includes("Песня добавлена для всех"));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
