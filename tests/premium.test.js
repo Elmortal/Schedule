@@ -229,6 +229,55 @@ function boot(seed, url) {
     check("gift link builder statics", idxHtml.includes("admAbsUrl") && idxHtml.includes("admGiveLink"));
     check("manifest: schedule:// deep link", mfest.includes('android:scheme="schedule"') && mfest.includes("BROWSABLE"));
     check("MainActivity routes deep links", mainAct.includes("pickDeepLinkTarget") && mainAct.includes('"schedule".equals') && mainAct.includes("[A-Za-z0-9._-]{1,64}"));
+
+    console.log("\n— 🔗 Перенос аккаунта (браузер → приложение) —");
+    check("xfer UI present", !!w.document.getElementById("xferMakeBtn") && !!w.document.getElementById("xferApplyBtn") && !!w.document.getElementById("xferCodeIn"));
+    check("xfer registry fields (source)", premHtml.includes("reg.xfer = { code, ts: Date.now(), data }") && premHtml.includes("xfer: (src.xfer && typeof src.xfer") && premHtml.includes("xfer: (reg?.xfer && typeof reg.xfer"));
+    // Экспорт: allowlist — кошелёк попадает, приватное (заметки/оценки/админ-ключ) — нет
+    w.localStorage.setItem("is2125-potato-sim-permanent", '{"b":500}');
+    w.localStorage.setItem("is2125-premium-v1", '{"plan":1}');
+    w.localStorage.setItem("is2125-notes", "ЛИЧНЫЕ ЗАМЕТКИ");
+    w.localStorage.setItem("is2125-gpa-grades-v1", "[5,5,4]");
+    w.localStorage.setItem("is2125-admin-key-v1", "SECRET");
+    let savedReg = null;
+    const origSave = w._sharedRegistry.save, origGet = w._sharedRegistry.get;
+    w._sharedRegistry.save = async (reg) => { savedReg = reg; };
+    w._sharedRegistry.get = async () => ({ v: 1, balOps: [], songs: [], icon: null, xfer: null });
+    w.document.getElementById("xferMakeBtn").click();
+    await new Promise(r => setTimeout(r, 30));
+    check("export creates code + stores xfer", !!savedReg && !!savedReg.xfer && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(savedReg.xfer.code || ""));
+    const xdata = (savedReg && savedReg.xfer && savedReg.xfer.data) || {};
+    check("export includes wallet + premium", xdata["is2125-potato-sim-permanent"] === '{"b":500}' && xdata["is2125-premium-v1"] === '{"plan":1}');
+    check("export EXCLUDES private keys", !("is2125-notes" in xdata) && !("is2125-gpa-grades-v1" in xdata) && !("is2125-admin-key-v1" in xdata));
+    check("code shown in UI", w.document.getElementById("xferCode").textContent === savedReg.xfer.code && w.document.getElementById("xferOut").hidden === false);
+    // Импорт: код принят, ключи применены, xfer очищен (одноразовый)
+    w.localStorage.removeItem("is2125-potato-sim-permanent");
+    savedReg = null;
+    const xferCodeVal = "ABCD-EFGH";
+    w._sharedRegistry.get = async () => ({ v: 1, balOps: [], songs: [], xfer: { code: xferCodeVal, ts: Date.now(), data: { "is2125-potato-sim-permanent": '{"b":777}', "is2125-admin-key-v1": "HACK" } } });
+    w.document.getElementById("xferCodeIn").value = "abcd-efgh";
+    w.document.getElementById("xferApplyBtn").click();
+    await new Promise(r => setTimeout(r, 40));
+    check("import applies allowlisted keys", w.localStorage.getItem("is2125-potato-sim-permanent") === '{"b":777}');
+    check("import ignores non-allowlist keys in payload", w.localStorage.getItem("is2125-admin-key-v1") !== "HACK");
+    check("import clears xfer (one-time)", !!savedReg && savedReg.xfer === null);
+    check("import status success", (w.document.getElementById("xferStatus").textContent || "").includes("Привязано"));
+    // Истёкший код — не применяется
+    w.localStorage.removeItem("is2125-potato-sim-permanent");
+    savedReg = null;
+    w._sharedRegistry.get = async () => ({ v: 1, balOps: [], songs: [], xfer: { code: "OLD-CODE1", ts: Date.now() - 11 * 60 * 1000, data: { "is2125-potato-sim-permanent": '{"b":1}' } } });
+    w.document.getElementById("xferCodeIn").value = "OLD-CODE1";
+    w.document.getElementById("xferApplyBtn").click();
+    await new Promise(r => setTimeout(r, 40));
+    check("expired code rejected", w.localStorage.getItem("is2125-potato-sim-permanent") === null && (w.document.getElementById("xferStatus").textContent || "").includes("истёк"));
+    // Неверный формат
+    w.document.getElementById("xferCodeIn").value = "12";
+    w.document.getElementById("xferApplyBtn").click();
+    await new Promise(r => setTimeout(r, 30));
+    check("bad format rejected", (w.document.getElementById("xferStatus").textContent || "").includes("Формат"));
+    w._sharedRegistry.save = origSave; w._sharedRegistry.get = origGet;
+    check("reload gated to app (source)", premHtml.includes("if (window.AppUpdate) setTimeout(() => location.reload()"));
+    check("xfer TTL + allowlist statics", premHtml.includes("XFER_TTL_MS = 10 * 60 * 1000") && premHtml.includes('"is2125-potato-sim-permanent", "is2125-premium-v1"'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
