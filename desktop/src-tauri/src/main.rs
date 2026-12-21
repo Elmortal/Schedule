@@ -1,11 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use tauri::Manager;
+
 /// Номер сборки, зашитый на этапе компиляции (CI передаёт DESKTOP_BUILD_CODE).
-/// Локальная сборка без переменной = «бесконечность» → баннер обновления не показывается.
-const VERSION_CODE: u64 = match option_env!("DESKTOP_BUILD_CODE") {
-    Some(s) => s.parse().unwrap_or(u64::MAX),
-    None => u64::MAX,
-};
+/// Локальная сборка без переменной = u64::MAX → баннер обновления не показывается.
+fn version_code() -> u64 {
+    option_env!("DESKTOP_BUILD_CODE")
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(u64::MAX)
+}
 
 const RELEASE_URL: &str = "https://github.com/Elmortal/Schedule/releases/download/desktop-latest/";
 
@@ -61,7 +64,8 @@ fn check_update(app: &tauri::AppHandle) {
         Err(_) => return,
     };
     let latest = v.get("versionCode").and_then(|x| x.as_u64()).unwrap_or(0);
-    if latest <= VERSION_CODE {
+    let current = version_code();
+    if latest <= current {
         return;
     }
     let name = v
@@ -71,7 +75,7 @@ fn check_update(app: &tauri::AppHandle) {
         .replace(['\\', '"'], "");
     let js = format!(
         "window.AppUpdate={{installLatest:function(){{window.__TAURI__.core.invoke('install_update');}}}};\
-         window.__onApkUpdate&&window.__onApkUpdate({{\"latest\":{latest},\"current\":{VERSION_CODE},\"versionName\":\"{name}\"}});"
+         window.__onApkUpdate&&window.__onApkUpdate({{\"latest\":{latest},\"current\":{current},\"versionName\":\"{name}\"}});"
     );
     eval_js(app, &js);
 }
