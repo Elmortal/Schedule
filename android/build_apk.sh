@@ -38,7 +38,7 @@ javac -nowarn -classpath "$JAR" -d build/classes java/is2125/schedule/*.java
 "$BT/d8" --lib "$JAR" --min-api 24 --output build/dex build/classes/is2125/schedule/*.class
 
 echo "==> Ресурсы (иконки)"
-"$BT/aapt2" compile res/ -o build/res.zip
+"$BT/aapt2" compile --dir res -o build/res.zip
 
 echo "==> aapt2 link (манифест)"
 VC="${GITHUB_RUN_NUMBER:-$(( $(date +%s) % 2000000000 ))}"
