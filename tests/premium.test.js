@@ -221,6 +221,14 @@ function boot(seed, url) {
     check("workflow publishes version.json", wf2.includes("version.json") && wf2.includes("versionCode"));
     const idxHtml = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf-8");
     check("index.html has OTA block too", idxHtml.includes("__onApkUpdate") && idxHtml.includes("AppUpdate.check"));
+
+    console.log("\n— 🔗 Ссылки: приложение ↔ веб —");
+    check("public url helper exported", typeof w.__publicUrl === "function" && w.__publicUrl().indexOf("https://") === 0);
+    check("shareSchedule attaches public url", premHtml.includes("url: window.__publicUrl"));
+    check("gift links escape 127.0.0.1 (source)", idxHtml.includes('if (h === "127.0.0.1" || h === "localhost")') && idxHtml.includes('return "https://elmortal.github.io/Schedule/" + String(pathAndQuery)'));
+    check("gift link builder statics", idxHtml.includes("admAbsUrl") && idxHtml.includes("admGiveLink"));
+    check("manifest: schedule:// deep link", mfest.includes('android:scheme="schedule"') && mfest.includes("BROWSABLE"));
+    check("MainActivity routes deep links", mainAct.includes("pickDeepLinkTarget") && mainAct.includes('"schedule".equals') && mainAct.includes("[A-Za-z0-9._-]{1,64}"));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
