@@ -2489,6 +2489,8 @@ img,video,canvas{max-width:100%}
       <button class="btn" id="refreshBtn" title="Обновить расписание (R)">↻ <span class="hide-sm">Обновить</span></button>
       <button class="iconbtn" id="quickThemeBtn" title="Переключить тему">◐</button>
       <button class="iconbtn" id="settingsBtn" title="Настройки">⚙</button>
+      <a class="iconbtn" id="basicVersionBtn" href="./index.html"
+         title="Обычная версия" aria-label="Обычная версия">🏠</a>
     </div>
   </header>
 
@@ -4225,6 +4227,18 @@ img,video,canvas{max-width:100%}
         document.body.appendChild(t);
         setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 3200);
       }
+    }
+  } catch (e) {}
+
+  // 🎨 Мини-иконка, установленная в админке обычной версии
+  try {
+    const fav = localStorage.getItem("is2125-favicon");
+    if (fav && fav.indexOf("data:image/") === 0) {
+      const fl = document.createElement("link");
+      fl.rel = "icon";
+      fl.href = fav;
+      fl.setAttribute("data-custom", "1");
+      document.head.appendChild(fl);
     }
   } catch (e) {}
 
