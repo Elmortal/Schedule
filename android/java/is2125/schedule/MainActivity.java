@@ -106,8 +106,27 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
-        web.loadUrl(url);
+        String deep = pickDeepLinkTarget();
+        web.loadUrl(deep == null ? url : url.substring(0, url.lastIndexOf('/') + 1) + deep);
         setupAppUpdate();
+    }
+
+    /**
+     * Deep link schedule://premium.html → "premium.html" (белый список символов).
+     * null — открываем главную, как обычно.
+     */
+    private String pickDeepLinkTarget() {
+        try {
+            Uri data = getIntent() == null ? null : getIntent().getData();
+            if (data == null || !"schedule".equals(data.getScheme())) return null;
+            String t = data.getHost();
+            if (t == null || t.isEmpty()) {
+                String ssp = data.getSchemeSpecificPart();
+                t = ssp == null ? "" : ssp.replaceFirst("^//", "");
+            }
+            if (t != null && t.matches("[A-Za-z0-9._-]{1,64}")) return t;
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     // ===== ⬆️ OTA: проверка обновления и установка APK через системный установщик =====

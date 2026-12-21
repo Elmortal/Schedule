@@ -5855,7 +5855,7 @@ img,video,canvas{max-width:100%}
   $("shareSchedule").onclick = () => {
     const d = selectedDayObj(); if (!d) return;
     const text = `Расписание ${settings.group} на ${fmtDate(d.date)}: ` + d.pairs.map(p => `${p.number}) ${p.subject} ${p.time}`).join("; ");
-    if (navigator.share) navigator.share({ title: "Расписание " + settings.group, text }).catch(() => {});
+    if (navigator.share) navigator.share({ title: "Расписание " + settings.group, text, url: window.__publicUrl ? window.__publicUrl() : undefined }).catch(() => {});
     else copyText(text, "Текст для отправки скопирован");
   };
   $("resetAttBtn").onclick = () => {
@@ -11949,6 +11949,14 @@ img,video,canvas{max-width:100%}
 </script>
 
 <script>
+  // 🔗 Публичная ссылка: внутри приложения (127.0.0.1) — канонический сайт, иначе текущая страница
+  window.__publicUrl = function () {
+    try {
+      const h = location.hostname;
+      if (h === "127.0.0.1" || h === "localhost") return "https://elmortal.github.io/Schedule/";
+      return location.href;
+    } catch (e) { return "https://elmortal.github.io/Schedule/"; }
+  };
   // ⬆️ OTA-обновление APK: Java-слой шлёт сюда свежую версию, кнопка ставит APK через установщик
   window.__onApkUpdate = function (info) {
     try {

@@ -2973,6 +2973,11 @@ function admNonce() {
 }
 
 function admAbsUrl(pathAndQuery) {
+  const h = location.hostname;
+  if (h === "127.0.0.1" || h === "localhost") {
+    // Внутри приложения ссылки обязаны быть публичными — 127.0.0.1 для других мёртв
+    return "https://elmortal.github.io/Schedule/" + String(pathAndQuery).replace(/^\/+/, "");
+  }
   const base = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
   return base + pathAndQuery;
 }
