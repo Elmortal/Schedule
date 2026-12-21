@@ -283,6 +283,39 @@ function boot(seed, url) {
     check("account card is FIRST in sidebar", !!firstSide && firstSide.id === "accountSection" && !!firstSide.querySelector("#xferMakeBtn"));
     check("account anchor + hash scroll", premHtml.includes('id="accountSection"') && premHtml.includes('location.hash === "#accountSection"') && premHtml.includes("scrollIntoView"));
     check("index links to account section", idxHtml.includes('href="premium.html#accountSection"'));
+
+    console.log("\n— 🎁 Коды-подарки (деньги/подписки) вместо ссылок —");
+    check("admin UI switched to codes", idxHtml.includes('id="admGiveMoneyBtn">Создать код<') && idxHtml.includes('id="admGiveSubBtn">Код подписки<') && idxHtml.includes("Код для получения") && idxHtml.includes("Код-подарок"));
+    check("redeem input present", idxHtml.includes('id="giftCodeIn"') && idxHtml.includes('id="giftCodeBtn"') && idxHtml.includes("Активировать"));
+    // чистые функции из index.html извлекаем и выполняем напрямую
+    const extractFn = (src, name) => {
+      const i = src.indexOf("function " + name + "(");
+      if (i < 0) return null;
+      let depth = 0, started = false, j = i;
+      for (; j < src.length; j++) {
+        if (src[j] === "{") { depth++; started = true; }
+        else if (src[j] === "}") { depth--; if (started && depth === 0) { j++; break; } }
+      }
+      try { return new Function(src.slice(i, j) + "; return " + name + ";")(); } catch (e) { return null; }
+    };
+    const sha = extractFn(idxHtml, "sha256Hex");
+    check("sha256 vector abc", !!sha && sha("abc") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    check("sha256 vector empty", !!sha && sha("") === "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    const mk = extractFn(idxHtml, "giveMakeCode");
+    const norm = extractFn(idxHtml, "giveCodeNorm");
+    const pretty = extractFn(idxHtml, "giveCodePretty");
+    const c1 = mk ? mk() : "";
+    check("code format 8 chars [a-z0-9]", /^[a-z0-9]{8}$/.test(c1));
+    check("pretty/norm roundtrip", !!norm && !!pretty && norm(pretty(c1)) === c1 && norm("ABCD-EFGH") === "abcdefgh");
+    check("protocol GIVEX statics", idxHtml.includes('GIVEX:" + sha256Hex(code) + ":money:') && idxHtml.includes('GIVEX:" + sha256Hex(code) + ":sub:'));
+    check("claim wiring + one-time GIVE", idxHtml.includes("async function giveClaimCode") && idxHtml.includes("giveRemoteClaim(code)") && idxHtml.includes("giveFetchLine(") && idxHtml.includes("givePostLine("));
+    check("claim rollback on used", idxHtml.includes('rv === "used"') && idxHtml.includes("addWallet(-amount, 0)"));
+    check("share now shares code text", idxHtml.includes('text: "🎁 Код: " + v'));
+
+    console.log("\n— 🛡 Network security config (Play Protect) —");
+    const nsc = fs.readFileSync(path.join(__dirname, "..", "android", "res", "xml", "network_security_config.xml"), "utf-8");
+    check("NSC: cleartext only loopback", nsc.includes('cleartextTrafficPermitted="false"') && nsc.includes("127.0.0.1") && nsc.includes("localhost"));
+    check("manifest uses NSC, blanket cleartext gone", mfest.includes("networkSecurityConfig") && !mfest.includes('usesCleartextTraffic="true"'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

@@ -921,6 +921,12 @@ a.icon-btn.premium-icon {
     <button class="gift-btn" id="giftBtn" type="button">Забрать</button>
   </div>
 
+  <div id="codeRedeem" style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+    <input class="search" id="giftCodeIn" placeholder="🎁 Код: XXXX-XXXX" maxlength="9" autocomplete="off" style="flex:1;min-width:150px">
+    <button class="btn primary" id="giftCodeBtn" type="button">Активировать</button>
+    <small id="giftCodeStatus" style="flex-basis:100%;color:var(--muted,#8b93a7)"></small>
+  </div>
+
   <div id="weekView">
     <section class="hero" id="hero" hidden></section>
     <div class="days" id="days"></div>
@@ -1127,13 +1133,13 @@ a.icon-btn.premium-icon {
 
       <div class="adm-section">
         <h4>💸 Выдать другим</h4>
-        <p class="adm-note">Ссылка-подарок: кто её откроет — получит начисление себе (один раз с браузера).</p>
+        <p class="adm-note">Код-подарок: дай код человеку — он вводит его на главной (деньги или подписка). Один раз для всех.</p>
         <div class="adm-row">
           <label class="adm-label">Деньги, ₽
             <input type="number" class="search" id="admGiveMoneyInput"
                    min="1" max="1000000" step="1" placeholder="5000">
           </label>
-          <button type="button" class="btn primary" id="admGiveMoneyBtn">Создать ссылку</button>
+          <button type="button" class="btn primary" id="admGiveMoneyBtn">Создать код</button>
         </div>
         <div class="adm-row">
           <label class="adm-label">Премиум-подписка
@@ -1143,10 +1149,10 @@ a.icon-btn.premium-icon {
               <option value="forever">Навсегда</option>
             </select>
           </label>
-          <button type="button" class="btn primary" id="admGiveSubBtn">Ссылка на подписку</button>
+          <button type="button" class="btn primary" id="admGiveSubBtn">Код подписки</button>
         </div>
         <div class="adm-row" id="admGiveOut" hidden>
-          <label class="adm-label">Ссылка для получения
+          <label class="adm-label">Код для получения
             <input type="text" class="search" id="admGiveLink" readonly>
           </label>
           <button type="button" class="btn" id="admGiveCopyBtn">Копировать</button>
@@ -2987,23 +2993,29 @@ function admGivePayload(obj) {
   return btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-$("admGiveMoneyBtn").onclick = () => {
+$("admGiveMoneyBtn").onclick = async () => {
   const amount = Math.round(Number($("admGiveMoneyInput").value));
   if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) {
     notice("Сумма от 1 до 1 000 000 ₽", true);
     return;
   }
-  $("admGiveLink").value = admAbsUrl("index.html?give=" + admGivePayload({ a: amount, n: admNonce() }));
+  const code = giveMakeCode();
+  const ok = await givePostLine("GIVEX:" + sha256Hex(code) + ":money:" + amount);
+  if (!ok) { notice("Сервер недоступен — код не создан, попробуй ещё раз", true); return; }
+  $("admGiveLink").value = giveCodePretty(code);
   $("admGiveOut").hidden = false;
-  notice("Ссылка-подарок на " + amount.toLocaleString("ru-RU") + " ₽ создана");
+  notice("Код на " + amount.toLocaleString("ru-RU") + " ₽ создан: " + giveCodePretty(code));
 };
 
-$("admGiveSubBtn").onclick = () => {
+$("admGiveSubBtn").onclick = async () => {
   const plan = $("admGiveSubSelect").value;
   if (["3d", "week", "forever"].indexOf(plan) === -1) { notice("Выбери тариф", true); return; }
-  $("admGiveLink").value = admAbsUrl("premium.html?sub=" + plan + "&n=" + admNonce());
+  const code = giveMakeCode();
+  const ok = await givePostLine("GIVEX:" + sha256Hex(code) + ":sub:" + plan);
+  if (!ok) { notice("Сервер недоступен — код не создан, попробуй ещё раз", true); return; }
+  $("admGiveLink").value = giveCodePretty(code);
   $("admGiveOut").hidden = false;
-  notice("Ссылка на премиум-подписку создана");
+  notice("Код подписки создан: " + giveCodePretty(code));
 };
 
 $("admGiveCopyBtn").onclick = async () => {
@@ -3025,7 +3037,7 @@ $("admGiveShareBtn").onclick = async () => {
   if (!v) return;
   try {
     if (navigator.share) {
-      await navigator.share({ title: "Подарок", url: v });
+      await navigator.share({ title: "Подарок", text: "🎁 Код: " + v });
     } else {
       await navigator.clipboard.writeText(v);
       notice("Ссылка скопирована");
@@ -3151,6 +3163,197 @@ function giveRemoteClaim(nonce) {
     ws.onclose = () => finish("offline");
   });
 }
+
+/* ===== 🎁 Коды-подарки (деньги и подписки) вместо ссылок =====
+   Админ создаёт код → в общий скрытый канал GIVE пишется строка
+   GIVEX:<sha256(code)>:money:<сумма> или GIVEX:<sha256(code)>:sub:<тариф>.
+   В канале лежит только хеш — по нему код не восстановить (sha256).
+   Активация: ввод кода → ищем строку по хешу → начисляем → одноразовость
+   через тот же канал: пишется GIVE:<code> (как у старых ссылок). */
+function sha256Hex(str) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bytes = [];
+  for (let i = 0; i < str.length; i++) bytes.push(str.charCodeAt(i) & 0xff);
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  const bitLen = str.length * 8;
+  for (let i = 7; i >= 0; i--) bytes.push(Math.floor(bitLen / Math.pow(2, i * 8)) & 0xff);
+  const w = new Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < bytes.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = ((bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3]) >>> 0;
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
+function giveMakeCode() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const buf = new Uint8Array(8);
+  try { window.crypto.getRandomValues(buf); }
+  catch (e) { for (let i = 0; i < 8; i++) buf[i] = (Math.random() * 256) | 0; }
+  let s = "";
+  for (let i = 0; i < 8; i++) s += abc[buf[i] % abc.length];
+  return s;
+}
+
+function giveCodePretty(code) {
+  return String(code).slice(0, 4).toUpperCase() + "-" + String(code).slice(4).toUpperCase();
+}
+
+function giveCodeNorm(raw) {
+  return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").toLowerCase();
+}
+
+function givePostLine(text) {
+  return new Promise(resolve => {
+    let done = false, sent = false, ws = null;
+    const finish = v => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { if (ws) ws.close(); } catch (e) {}
+      resolve(v);
+    };
+    const timer = setTimeout(() => finish(false), 7000);
+    try {
+      ws = new WebSocket(giveRemoteBase() + "/chat?channel=GIVE&name=" + encodeURIComponent("Админ"));
+    } catch (e) { return finish(false); }
+    ws.onmessage = ev => {
+      let m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m) return;
+      if (m.type === "chat_init" && !sent) {
+        try { ws.send(JSON.stringify({ type: "chat_msg", text: text })); sent = true; }
+        catch (e) { finish(false); }
+      } else if (m.type === "chat_msg" && sent && m.message && String(m.message.text || "") === text) {
+        finish(true);
+      } else if (m.type === "chat_error" && sent) {
+        finish(true);
+      }
+    };
+    ws.onerror = () => finish(false);
+  });
+}
+
+function giveFetchLine(prefix) {
+  return new Promise(resolve => {
+    let done = false, ws = null;
+    const finish = v => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { if (ws) ws.close(); } catch (e) {}
+      resolve(v);
+    };
+    const timer = setTimeout(() => finish(null), 7000);
+    try {
+      ws = new WebSocket(giveRemoteBase() + "/chat?channel=GIVE&name=" + encodeURIComponent("Сайт"));
+    } catch (e) { return finish(null); }
+    ws.onmessage = ev => {
+      let m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m) return;
+      if (m.type === "chat_init") {
+        const msgs = Array.isArray(m.messages) ? m.messages : [];
+        let hit = null;
+        for (const x of msgs) {
+          if (x && String(x.text || "").indexOf(prefix) === 0) { hit = x; break; }
+        }
+        finish(hit ? String(hit.text) : null);
+      }
+    };
+    ws.onerror = () => finish(null);
+  });
+}
+
+async function giveClaimCode() {
+  const statusEl = $("giftCodeStatus");
+  const set = m => { if (statusEl) statusEl.textContent = m; };
+  const code = giveCodeNorm($("giftCodeIn") ? $("giftCodeIn").value : "");
+  if (code.length !== 8) { set("Формат кода: XXXX-XXXX"); notice("Формат кода: XXXX-XXXX", true); return; }
+  let claimed = [];
+  try { claimed = JSON.parse(localStorage.getItem("is2125-grant-claimed")) || []; } catch (e) {}
+  if (claimed.indexOf(code) !== -1) { set("Этот код уже активирован"); notice("Код уже активирован"); return; }
+  set("Проверяем код…");
+  const line = await giveFetchLine("GIVEX:" + sha256Hex(code) + ":");
+  if (!line) { set("Код не найден (или сервер недоступен)"); notice("Код не найден", true); return; }
+  const parts = line.split(":");
+  const kind = parts[2];
+  const val = parts[3];
+  if (kind === "money") {
+    const amount = Math.round(Number(val));
+    if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) { set("Код повреждён"); return; }
+    claimed.push(code);
+    try { localStorage.setItem("is2125-grant-claimed", JSON.stringify(claimed.slice(-200))); } catch (e) {}
+    addWallet(amount, 0);
+    renderGift();
+    renderPremiumStatus();
+    set("💸 +" + amount.toLocaleString("ru-RU") + " ₽ по коду!");
+    notice("💸 Получено " + amount.toLocaleString("ru-RU") + " ₽ по коду!");
+    const rv = await giveRemoteClaim(code);
+    if (rv === "used") {
+      addWallet(-amount, 0);
+      renderGift();
+      renderPremiumStatus();
+      set("Код уже активирован другим — начисление отменено");
+      notice("Код уже использован другим человеком", true);
+    }
+  } else if (kind === "sub") {
+    const plan = val;
+    const days = plan === "3d" ? 3 : plan === "week" ? 7 : plan === "forever" ? 0 : -1;
+    if (days < 0) { set("Код повреждён"); return; }
+    claimed.push(code);
+    try { localStorage.setItem("is2125-grant-claimed", JSON.stringify(claimed.slice(-200))); } catch (e) {}
+    const SUB = "is2125-premium-v1";
+    let prev = null;
+    try { prev = localStorage.getItem(SUB); } catch (e) {}
+    let exp = 0, forever = false;
+    if (days === 0) forever = true;
+    else {
+      let cur = null;
+      try { cur = JSON.parse(localStorage.getItem(SUB)); } catch (e) {}
+      const base = (cur && cur.exp && cur.exp > Date.now()) ? cur.exp : Date.now();
+      exp = base + days * 86400000;
+    }
+    try { localStorage.setItem(SUB, JSON.stringify({ forever: forever, exp: exp, bought: Date.now() })); } catch (e) {}
+    renderPremiumStatus();
+    const label = days === 0 ? "навсегда" : (days === 3 ? "на 3 дня" : "на неделю");
+    set("⭐ Подписка " + label + " активирована!");
+    notice("⭐ Подписка " + label + " активирована!");
+    const rv = await giveRemoteClaim(code);
+    if (rv === "used") {
+      try {
+        if (prev === null) localStorage.removeItem(SUB);
+        else localStorage.setItem(SUB, prev);
+      } catch (e) {}
+      renderPremiumStatus();
+      set("Код уже активирован другим — подписка отменена");
+      notice("Код уже использован другим", true);
+    }
+  } else {
+    set("Код повреждён");
+  }
+}
+
+if ($("giftCodeBtn")) $("giftCodeBtn").onclick = () => { giveClaimCode().catch(() => {}); };
 
 async function checkGiveLink() {
   try {
