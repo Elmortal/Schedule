@@ -985,6 +985,12 @@ body.is-admin .chat-del-trigger{display:inline-block}
 .zen-pair{font-size:clamp(18px,3vw,26px);font-weight:750;margin:10px 0 4px;max-width:680px}
 .zen-sub{font-size:15px;color:var(--mint);font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:26px}
 .zen-sounds{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
+.zen-songs{max-width:340px;max-height:min(30vh,170px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin:0 auto 10px;text-align:left;padding-right:2px}
+.zen-song{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:6px 9px;font-size:13px;color:#e8ecff}
+.zen-song .zs-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.zen-song .pill{padding:3px 9px;font-size:12px}
+.zen-song-add{display:flex;flex-direction:column;gap:6px;width:340px;max-width:92vw;margin:0 auto 14px}
+.zen-song-add .input{width:100%;font-size:13px;text-align:center}
 .zen-close{position:fixed;top:20px;right:20px}
 
 
@@ -3861,6 +3867,28 @@ img,video,canvas{max-width:100%}
 
       <div class="adm-section">
         <div class="adm-head-row">
+          <h4><span class="adm-sec-ico">👥</span><span>Балансы игроков</span></h4>
+        </div>
+        <div class="adm-note">Меняет баланс <b>другого игрока</b>: операция применится у него при следующем открытии сайта. ID игрока — его <b>ник в чате</b> (регистр не важен).</div>
+        <div class="adm-form-row">
+          <input type="text" class="input" id="admBalNick" list="admBalNicks" maxlength="20" placeholder="Ник игрока…">
+          <datalist id="admBalNicks"></datalist>
+          <input type="number" class="input" id="admBalAmount" step="1" min="1" placeholder="Сумма ₽…" style="max-width:120px">
+        </div>
+        <div class="adm-form-row">
+          <button type="button" class="btn sm primary" id="admBalSetBtn">Установить</button>
+          <button type="button" class="btn sm mint" id="admBalAddBtn">＋ Начислить</button>
+          <button type="button" class="btn sm danger" id="admBalSubBtn">− Списать</button>
+        </div>
+        <div class="adm-form-row">
+          <button type="button" class="btn sm" id="admBalRefreshBtn">🔄 Обновить</button>
+          <button type="button" class="btn sm danger" id="admBalClearBtn">🗑 Очистить историю</button>
+        </div>
+        <div class="adm-lb-list" id="admBalList"></div>
+      </div>
+
+      <div class="adm-section">
+        <div class="adm-head-row">
           <h4><span class="adm-sec-ico">🍟</span><span>Управление SFC (картошка)</span></h4>
         </div>
         <div class="adm-note">Касса, опыт, ресурсы, ферма, скины и множитель экономики ресторана.</div>
@@ -4164,6 +4192,17 @@ img,video,canvas{max-width:100%}
     <button type="button" class="pill" data-zsound="brown">🌊 Глубокий шум</button>
     <button type="button" class="pill" data-zsound="lofi">🎵 Мягкий эмбиент</button>
   </div>
+  <div class="tiny-label" style="margin-bottom:6px">🎶 Песни</div>
+  <div class="zen-songs" id="zenSongs"></div>
+  <div class="zen-song-add">
+    <input type="text" class="input" id="zenSongTitle" maxlength="60" placeholder="Название песни…">
+    <input type="text" class="input" id="zenSongUrl" maxlength="500" placeholder="Ссылка на аудио (mp3)…">
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button type="button" class="btn sm" id="zenSongAddLocal">＋ Локально</button>
+      <button type="button" class="btn sm mint hidden" id="zenSongAddGlobal">🌐 Для всех</button>
+    </div>
+  </div>
+  <audio id="zenAudio" preload="none"></audio>
   <div style="display:flex;align-items:center;gap:10px;width:220px">
     <span class="date-small">🔈</span>
     <input type="range" id="zenVol" min="0" max="100" value="35" style="flex:1">
@@ -6203,13 +6242,30 @@ img,video,canvas{max-width:100%}
   window._getGlobalWpMeta = () => ({ ...globalDefaultWp });
   window._uploadGlobalWp = async (file, dim, adminKey) => {
     const optimized = await compressWallpaper(file);
+    // Сохранить хвост общего реестра (балансы/песни) из текущих обоев
+    let wall = optimized;
+    try {
+      await fetchDefaultWallpaper();
+      if (globalDefaultWp.hasWallpaper) {
+        const oldRaw = await (async () => {
+          const r = await fetch(`${defaultWpBaseUrl}?raw=1&v=${encodeURIComponent(globalDefaultWp.updatedAt || 1)}`);
+          if (!r.ok) throw new Error("Не удалось прочитать текущие обои — попробуй ещё раз");
+          return new Uint8Array(await r.arrayBuffer());
+        })();
+        const oldReg = decodeSharedRegistry(oldRaw);
+        const parts = dataUrlToBytes(optimized);
+        if (oldReg && parts) {
+          wall = `data:${parts.mime};base64,${bytesToBase64(encodeSharedRegistry(oldReg, parts.bytes))}`;
+        }
+      }
+    } catch (err) { throw err; }
     const res = await fetch(defaultWpBaseUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-admin-key": adminKey || ""
       },
-      body: JSON.stringify({ wallpaper: optimized, dim })
+      body: JSON.stringify({ wallpaper: wall, dim })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) throw new Error(data.error || "Не удалось загрузить обои");
@@ -6219,6 +6275,9 @@ img,video,canvas{max-width:100%}
     return globalDefaultWp;
   };
   window._removeGlobalWp = async (adminKey) => {
+    // Реестр (балансы/песни) переживает удаление обоев: запомним и вернём
+    let keepReg = null;
+    try { keepReg = await fetchSharedRegistry(); } catch {}
     const res = await fetch(defaultWpBaseUrl, {
       method: "DELETE",
       headers: { "x-admin-key": adminKey || "" }
@@ -6228,8 +6287,211 @@ img,video,canvas{max-width:100%}
     globalDefaultWp = { hasWallpaper: false, dim: 45, updatedAt: 0 };
     store.set(DEFAULT_WP_CACHE_KEY, globalDefaultWp);
     applyUserTheme();
+    try {
+      if (keepReg && ((keepReg.balOps || []).length || (keepReg.songs || []).length)) {
+        await saveSharedRegistry(keepReg);
+      }
+    } catch {}
     return globalDefaultWp;
   };
+
+  /* ===== 🌐 Общий реестр: балансы игроков + песни для всех =====
+     Сторадж без правок сервера: JSON хранится хвостом в файле общих обоев
+     после маркера (декодеры картинок хвост игнорируют). Пишет только админ. */
+  const REG_MARKER = "::IS2125REG1::";
+  const REG_BAL_APPLIED_KEY = "is2125-bal-applied-v1";
+  const REG_MAX_OPS = 100;
+  const REG_MAX_SONGS = 50;
+  const REG_TINY_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQAAAAA3bvkkAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAAnRSTlMAAHaTzTgAAAACYktHRAAB3YoTpAAAAAd0SU1FB+oMFQ0kD7Czt4wAAAAKSURBVAjXY2AAAAACAAHiIbwzAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTEyLTIxVDEzOjM2OjE1KzAwOjAwP0G0VAAAACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0xMi0yMVQxMzozNjoxNSswMDowME4cDOgAAAAASUVORK5CYII=";
+  let regCache = null;
+  let regParsedAt = 0;
+
+  function regMarkerBytes() { return new TextEncoder().encode(REG_MARKER); }
+
+  function lastBytesIndexOf(hay, needle) {
+    outer: for (let i = hay.length - needle.length; i >= 0; i--) {
+      for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer;
+      return i;
+    }
+    return -1;
+  }
+
+  function encodeSharedRegistry(reg, baseBytes) {
+    const marker = regMarkerBytes();
+    const idx = lastBytesIndexOf(baseBytes, marker);
+    const head = idx >= 0 ? baseBytes.subarray(0, idx) : baseBytes;
+    const src = reg && typeof reg === "object" ? reg : { v: 1, balOps: [], songs: [] };
+    const json = new TextEncoder().encode(JSON.stringify({
+      v: 1,
+      balOps: Array.isArray(src.balOps) ? src.balOps : [],
+      songs: Array.isArray(src.songs) ? src.songs : []
+    }));
+    const out = new Uint8Array(head.length + marker.length + json.length);
+    out.set(head, 0);
+    out.set(marker, head.length);
+    out.set(json, head.length + marker.length);
+    return out;
+  }
+
+  function decodeSharedRegistry(bytes) {
+    try {
+      if (!bytes || !bytes.length) return null;
+      const marker = regMarkerBytes();
+      const idx = lastBytesIndexOf(bytes, marker);
+      if (idx < 0) return null;
+      const reg = JSON.parse(new TextDecoder().decode(bytes.subarray(idx + marker.length)));
+      if (!reg || typeof reg !== "object") return null;
+      reg.balOps = Array.isArray(reg.balOps) ? reg.balOps : [];
+      reg.songs = Array.isArray(reg.songs) ? reg.songs : [];
+      return reg;
+    } catch { return null; }
+  }
+
+  function bytesToBase64(bytes) {
+    let s = "";
+    const CH = 0x8000;
+    for (let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    return btoa(s);
+  }
+
+  function dataUrlToBytes(u) {
+    const m = /^data:([^;,]+)(;[^,]*)?;base64,([\s\S]*)$/.exec(String(u || ""));
+    if (!m) return null;
+    const bin = atob(m[3]);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return { mime: m[1], bytes: out };
+  }
+
+  function sniffImageMime(b) {
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+    if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+    if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "image/webp";
+    return "image/png";
+  }
+
+  function tinyPngBytes() {
+    const d = dataUrlToBytes(REG_TINY_PNG);
+    return d ? d.bytes : new Uint8Array([137, 80, 78, 71]);
+  }
+
+  window._sharedRegistryCache = () => regCache;
+
+  function decideBalOps(ops, myNick, appliedMap) {
+    const nick = String(myNick || "").trim().toLowerCase();
+    if (!nick) return [];
+    return (Array.isArray(ops) ? ops : [])
+      .filter(op => op && String(op.nick || "").trim().toLowerCase() === nick
+        && ["set", "add", "sub"].includes(String(op.op))
+        && Number(op.ts) > Number((appliedMap || {})[nick] || 0))
+      .sort((a, b) => Number(a.ts) - Number(b.ts));
+  }
+
+  function applyBalancesFromRegistry(reg) {
+    try {
+      if (!reg) return;
+      const myNick = String(localStorage.getItem("is2125-chat-name-v1") || "").trim().toLowerCase();
+      if (!myNick) return;
+      let applied = {};
+      try { applied = JSON.parse(localStorage.getItem(REG_BAL_APPLIED_KEY) || "{}") || {}; } catch {}
+      const todo = decideBalOps(reg.balOps, myNick, applied);
+      if (!todo.length) return;
+      const api = window._sfcAdmin;
+      if (!api) return;
+      for (const op of todo) {
+        const amt = Math.abs(Math.floor(Number(op.amount) || 0));
+        if (op.op === "set") api.setMoney(amt);
+        else if (op.op === "add") api.addMoney(amt);
+        else api.addMoney(-amt);
+        applied[myNick] = Math.max(Number(applied[myNick]) || 0, Number(op.ts) || 0);
+      }
+      localStorage.setItem(REG_BAL_APPLIED_KEY, JSON.stringify(applied));
+      try { toast(`💰 Админ изменил твой баланс: ${Math.round(window.__wallet?.get?.() || 0).toLocaleString("ru-RU")} ₽`); } catch {}
+    } catch {}
+  }
+  window._applyBalancesFromRegistry = applyBalancesFromRegistry;
+
+  async function fetchSharedRegistry() {
+    try {
+      const metaRes = await fetch(defaultWpBaseUrl, { cache: "no-store" });
+      const meta = await metaRes.json().catch(() => ({}));
+      if (!metaRes.ok || !meta.ok) return regCache;
+      const updatedAt = Number(meta.updatedAt || 0);
+      if (!meta.hasWallpaper) {
+        regCache = null;
+        regParsedAt = 0;
+        window._renderZenSongs?.();
+        return null;
+      }
+      if (!(regCache && updatedAt === regParsedAt)) {
+        const rawRes = await fetch(`${defaultWpBaseUrl}?raw=1&v=${encodeURIComponent(updatedAt || 1)}`);
+        if (rawRes.ok) {
+          const bytes = new Uint8Array(await rawRes.arrayBuffer());
+          regCache = decodeSharedRegistry(bytes);
+          regParsedAt = updatedAt;
+        }
+      }
+      applyBalancesFromRegistry(regCache);
+      window._renderZenSongs?.();
+      return regCache;
+    } catch { return regCache; }
+  }
+
+  async function saveSharedRegistry(reg) {
+    const key = window._getAdminKey?.() || "";
+    if (!key) throw new Error("Нужен админ-ключ (открой админ-панель)");
+    const next = {
+      v: 1,
+      balOps: (Array.isArray(reg?.balOps) ? reg.balOps : []).slice(-REG_MAX_OPS),
+      songs: (Array.isArray(reg?.songs) ? reg.songs : []).slice(0, REG_MAX_SONGS)
+    };
+    await fetchDefaultWallpaper();
+    let base = null;
+    let dim = 0;
+    if (globalDefaultWp.hasWallpaper) {
+      const rawRes = await fetch(`${defaultWpBaseUrl}?raw=1&v=${encodeURIComponent(globalDefaultWp.updatedAt || 1)}`);
+      if (!rawRes.ok) throw new Error("Не удалось прочитать текущие обои — попробуй ещё раз");
+      base = new Uint8Array(await rawRes.arrayBuffer());
+      dim = Number(globalDefaultWp.dim ?? 45);
+    } else {
+      base = tinyPngBytes();
+      dim = 0;
+    }
+    const mime = sniffImageMime(base);
+    const out = encodeSharedRegistry(next, base);
+    const dataUrl = `data:${mime};base64,${bytesToBase64(out)}`;
+    if (dataUrl.length > 1400000) throw new Error("Реестр перерос лимит сервера — почисти историю");
+    const res = await fetch(defaultWpBaseUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-admin-key": key },
+      body: JSON.stringify({ wallpaper: dataUrl, dim })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || "Не удалось сохранить реестр");
+    globalDefaultWp = { hasWallpaper: true, dim: Number(data.dim ?? dim), updatedAt: Number(data.updatedAt || Date.now()) };
+    store.set(DEFAULT_WP_CACHE_KEY, globalDefaultWp);
+    applyUserTheme();
+    regCache = next;
+    regParsedAt = globalDefaultWp.updatedAt;
+    window._renderZenSongs?.();
+    window._renderAdmBalList?.();
+    window._syncAdminWpStatus?.();
+    return next;
+  }
+
+  window._sharedRegistry = {
+    marker: REG_MARKER,
+    encode: encodeSharedRegistry,
+    decode: decodeSharedRegistry,
+    decide: decideBalOps,
+    get: fetchSharedRegistry,
+    save: saveSharedRegistry
+  };
+  window._sharedRegistryGet = fetchSharedRegistry;
+  window._sharedRegistrySave = saveSharedRegistry;
+
+  setTimeout(() => { fetchSharedRegistry().catch(() => {}); }, 1200);
+  setInterval(() => { if (!document.hidden) fetchSharedRegistry().catch(() => {}); }, 60000);
 
   function syncCustomThemeControls() {
     try {
@@ -10538,6 +10800,7 @@ img,video,canvas{max-width:100%}
         $("admCustomAllowMedia").checked = Boolean(cCfg.allowMedia);
         syncAdminWpStatus();
         renderAdminLbList();
+        window._renderAdmBalList?.();
         if ($("admSfcMult") && window._sfcAdmin) $("admSfcMult").value = String(window._sfcAdmin.getMult());
         if ($("admSnakeGod")) $("admSnakeGod").checked = Boolean(window._snakeGodMode);
         if ($("admSnakeMult")) $("admSnakeMult").value = String(Number(window._snakeScoreMult) || 1);
@@ -10974,6 +11237,72 @@ img,video,canvas{max-width:100%}
       }
     };
 
+    // 👥 Балансы игроков: операции живут в общем реестре и применяются у игроков при входе
+    function paintAdmBalList(reg) {
+      const listEl = $("admBalList");
+      if (!listEl) return;
+      const ops = ((reg && reg.balOps) || []).slice().reverse();
+      if (!ops.length) {
+        listEl.innerHTML = '<div class="date-small">Операций пока нет</div>';
+        return;
+      }
+      listEl.innerHTML = ops.map(op => {
+        const amt = Math.abs(Math.floor(Number(op.amount) || 0));
+        const verb = op.op === "set" ? "установить" : (op.op === "sub" ? "списать" : "начислить");
+        const when = new Date(Number(op.ts) || 0).toLocaleString("ru-RU");
+        return `<div class="adm-lb-row"><span><b>${esc(op.nick)}</b> · ${verb} ${amt.toLocaleString("ru-RU")} ₽ <span class="date-small">${when}</span></span><button type="button" class="btn sm danger" data-bal-del="${esc(op.id)}">🗑</button></div>`;
+      }).join("");
+    }
+    window._renderAdmBalList = () => {
+      paintAdmBalList(window._sharedRegistryCache?.() || null);
+      Promise.resolve(window._sharedRegistry?.get?.()).then(r => paintAdmBalList(r)).catch(() => {});
+    };
+    if ($("admBalList")) $("admBalList").addEventListener("click", async e => {
+      const b = e.target.closest("[data-bal-del]");
+      if (!b) return;
+      try {
+        const reg = await window._sharedRegistry?.get?.();
+        if (!reg) return;
+        reg.balOps = (reg.balOps || []).filter(o => o.id !== b.getAttribute("data-bal-del"));
+        await window._sharedRegistry?.save?.(reg);
+        paintAdmBalList(reg);
+        toast("Операция удалена");
+      } catch (err) { toast(err.message || "Ошибка"); }
+    });
+    async function admBalOp(kind) {
+      const nick = ($("admBalNick")?.value || "").trim().slice(0, 20);
+      const amount = Math.abs(Math.floor(Number($("admBalAmount")?.value)));
+      if (!nick) { toast("Введи ник игрока"); return; }
+      if (!Number.isFinite(amount) || amount <= 0) { toast("Введи сумму больше нуля"); return; }
+      try {
+        const reg = (await window._sharedRegistry?.get?.()) || { v: 1, balOps: [], songs: [] };
+        reg.balOps = Array.isArray(reg.balOps) ? reg.balOps : [];
+        reg.balOps.push({
+          id: "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+          nick, op: kind, amount, ts: Date.now()
+        });
+        if (reg.balOps.length > 100) reg.balOps = reg.balOps.slice(-100);
+        await window._sharedRegistry?.save?.(reg);
+        paintAdmBalList(reg);
+        const verb = kind === "set" ? "Установлен баланс" : (kind === "sub" ? "Списано" : "Начислено");
+        toast(`👥 ${verb} ${amount.toLocaleString("ru-RU")} ₽ для «${nick}» — применится при его входе на сайт`);
+      } catch (err) { toast(err.message || "Ошибка сохранения"); }
+    }
+    if ($("admBalSetBtn")) $("admBalSetBtn").onclick = () => admBalOp("set");
+    if ($("admBalAddBtn")) $("admBalAddBtn").onclick = () => admBalOp("add");
+    if ($("admBalSubBtn")) $("admBalSubBtn").onclick = () => admBalOp("sub");
+    if ($("admBalRefreshBtn")) $("admBalRefreshBtn").onclick = () => window._renderAdmBalList?.();
+    if ($("admBalClearBtn")) $("admBalClearBtn").onclick = async () => {
+      if (!confirm("Удалить ВСЕ операции балансов? У игроков, кто ещё не заходил, изменения не применятся.")) return;
+      try {
+        const reg = (await window._sharedRegistry?.get?.()) || { v: 1, balOps: [], songs: [] };
+        reg.balOps = [];
+        await window._sharedRegistry?.save?.(reg);
+        paintAdmBalList(reg);
+        toast("История операций очищена");
+      } catch (err) { toast(err.message || "Ошибка"); }
+    };
+
     // Semester dates editor
     $("admSaveSemBtn").onclick = () => {
       window._setSemCfg?.($("admSem1").value, $("admSem2").value);
@@ -11342,6 +11671,7 @@ img,video,canvas{max-width:100%}
       zenOpen = true;
       $("zenOverlay").classList.add("open");
       updateZenClock();
+      renderZenSongs();
       clearInterval(zenTimer);
       zenTimer = setInterval(updateZenClock, 1000);
     }
@@ -11351,6 +11681,9 @@ img,video,canvas{max-width:100%}
       $("zenOverlay").classList.remove("open");
       clearInterval(zenTimer);
       stopAmbient();
+      try { if (zenAudio) zenAudio.pause(); } catch {}
+      zenPlayingId = "";
+      renderZenSongs();
       currentSound = "off";
       document.querySelectorAll("#zenSounds [data-zsound]").forEach(b => b.classList.toggle("active", b.dataset.zsound === "off"));
     }
@@ -11364,7 +11697,140 @@ img,video,canvas{max-width:100%}
     });
     $("zenVol").addEventListener("input", () => {
       if (masterGain) masterGain.gain.value = (Number($("zenVol").value) / 100) * 0.25;
+      if (zenAudio) zenAudio.volume = Math.min(1, Math.max(0, Number($("zenVol").value) / 100));
     });
+
+    /* 🎶 Песни в фокусе: глобальные (общий реестр, добавляет админ) + локальные (localStorage) */
+    const zenAudio = $("zenAudio");
+    const ZEN_LOCAL_SONGS_KEY = "is2125-zen-songs-local-v1";
+    let zenPlayingId = "";
+    if (zenAudio) zenAudio.volume = Math.min(1, Math.max(0, Number($("zenVol")?.value ?? 35) / 100));
+
+    function zenLocalSongs() {
+      try {
+        const a = JSON.parse(localStorage.getItem(ZEN_LOCAL_SONGS_KEY) || "[]");
+        return Array.isArray(a) ? a : [];
+      } catch { return []; }
+    }
+    function zenSaveLocalSongs(a) {
+      try { localStorage.setItem(ZEN_LOCAL_SONGS_KEY, JSON.stringify(a.slice(0, 50))); } catch {}
+    }
+    function zenAllSongs() {
+      const reg = window._sharedRegistryCache?.() || null;
+      const glob = ((reg && reg.songs) || []).map(s => ({ ...s, glob: true }));
+      const loc = zenLocalSongs().map(s => ({ ...s, glob: false }));
+      return glob.concat(loc);
+    }
+    function renderZenSongs() {
+      const box = $("zenSongs");
+      if (!box) return;
+      const admin = Boolean(window._getAdminKey?.());
+      const gbtn = $("zenSongAddGlobal");
+      if (gbtn) gbtn.classList.toggle("hidden", !admin);
+      const list = zenAllSongs();
+      if (!list.length) {
+        box.innerHTML = '<div class="date-small" style="opacity:.75">Пока нет песен — добавь первую 🎵</div>';
+        return;
+      }
+      box.innerHTML = list.map(s => `
+        <div class="zen-song">
+          <button type="button" class="pill" data-zs-play="${esc(s.id)}">${zenPlayingId === s.id ? "⏸" : "▶"}</button>
+          <span class="zs-title" title="${esc(s.title)}">${esc(s.title)}</span>
+          <span class="zs-badge">${s.glob ? "🌐" : "📱"}</span>
+          ${(s.glob ? admin : true) ? `<button type="button" class="pill" data-zs-del="${esc(s.id)}">🗑</button>` : ""}
+        </div>`).join("");
+    }
+    window._renderZenSongs = renderZenSongs;
+
+    function zenSongDraft(pfx) {
+      const title = ($("zenSongTitle")?.value || "").trim().slice(0, 60);
+      const url = ($("zenSongUrl")?.value || "").trim().slice(0, 500);
+      if (!title) { toast("Введи название песни"); return null; }
+      if (!/^(https?:\/\/|data:audio\/)/i.test(url)) { toast("Нужна ссылка на аудио (https://… или data:audio/…)"); return null; }
+      return { id: pfx + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title, url, ts: Date.now() };
+    }
+    function zenClearSongInputs() {
+      if ($("zenSongTitle")) $("zenSongTitle").value = "";
+      if ($("zenSongUrl")) $("zenSongUrl").value = "";
+    }
+    if ($("zenSongAddLocal")) $("zenSongAddLocal").onclick = () => {
+      const s = zenSongDraft("l");
+      if (!s) return;
+      const arr = zenLocalSongs();
+      arr.unshift(s);
+      zenSaveLocalSongs(arr);
+      zenClearSongInputs();
+      renderZenSongs();
+      toast("🎶 Песня добавлена в локальный список");
+    };
+    if ($("zenSongAddGlobal")) $("zenSongAddGlobal").onclick = async () => {
+      const s = zenSongDraft("g");
+      if (!s) return;
+      try {
+        const reg = (await window._sharedRegistryGet?.()) || { v: 1, balOps: [], songs: [] };
+        reg.songs = Array.isArray(reg.songs) ? reg.songs : [];
+        reg.songs.unshift(s);
+        await window._sharedRegistrySave?.(reg);
+        zenClearSongInputs();
+        renderZenSongs();
+        toast("🌐 Песня добавлена для всех игроков!");
+      } catch (err) { toast(err.message || "Не удалось добавить песню"); }
+    };
+    if ($("zenSongs")) $("zenSongs").addEventListener("click", async e => {
+      const pb = e.target.closest("[data-zs-play]");
+      if (pb) {
+        const id = pb.getAttribute("data-zs-play");
+        const s = zenAllSongs().find(x => String(x.id) === id);
+        if (!s || !zenAudio) return;
+        if (zenPlayingId === id && !zenAudio.paused) {
+          zenAudio.pause();
+          renderZenSongs();
+          return;
+        }
+        zenPlayingId = id;
+        zenAudio.src = s.url;
+        zenAudio.volume = Math.min(1, Math.max(0, Number($("zenVol")?.value ?? 35) / 100));
+        try {
+          await zenAudio.play();
+        } catch {
+          zenPlayingId = "";
+          toast("Не удалось загрузить песню — проверь ссылку");
+        }
+        renderZenSongs();
+        return;
+      }
+      const db = e.target.closest("[data-zs-del]");
+      if (db) {
+        const id = db.getAttribute("data-zs-del");
+        if (id.charAt(0) === "l") {
+          zenSaveLocalSongs(zenLocalSongs().filter(x => String(x.id) !== id));
+          if (zenPlayingId === id && zenAudio) { try { zenAudio.pause(); } catch {} zenPlayingId = ""; }
+          renderZenSongs();
+          toast("Песня удалена из локального списка");
+        } else {
+          if (!window._getAdminKey?.()) { toast("Удалять общие песни может только админ"); return; }
+          try {
+            const reg = await window._sharedRegistryGet?.();
+            if (!reg) return;
+            reg.songs = (reg.songs || []).filter(x => String(x.id) !== id);
+            await window._sharedRegistrySave?.(reg);
+            if (zenPlayingId === id && zenAudio) { try { zenAudio.pause(); } catch {} zenPlayingId = ""; }
+            renderZenSongs();
+            toast("Песня удалена из общего списка");
+          } catch (err) { toast(err.message || "Ошибка"); }
+        }
+      }
+    });
+    if (zenAudio) {
+      zenAudio.addEventListener("ended", () => { zenPlayingId = ""; renderZenSongs(); });
+      zenAudio.addEventListener("error", () => {
+        if (zenPlayingId) {
+          zenPlayingId = "";
+          renderZenSongs();
+          toast("Не удалось загрузить песню — проверь ссылку");
+        }
+      });
+    }
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && zenOpen) closeZen();
     });
