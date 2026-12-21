@@ -89,12 +89,18 @@ jobs:
           path: android/out/*.apk
           if-no-files-found: error
 
+      - name: OTA version.json
+        run: |
+          RC="${{ github.run_number }}"
+          printf '{"versionCode": %s, "versionName": "1.0.%s"}' "$RC" "$RC" > android/out/version.json
+          cat android/out/version.json
+
       - name: Publish release
         run: |
           if gh release view apk-latest >/dev/null 2>&1; then
-            gh release upload apk-latest android/out/*.apk --clobber
+            gh release upload apk-latest android/out/*.apk android/out/version.json --clobber
           else
-            gh release create apk-latest android/out/*.apk \
+            gh release create apk-latest android/out/*.apk android/out/version.json \
               --title "Расписание ИС-2.1-25 — APK" \
               --notes "Универсальный APK (arm64-v8a + armeabi-v7a + x86_64) и отдельные сборки под каждую архитектуру. Ядро на Rust, весь функционал — сайт расписания, вшитый при сборке."
           fi
