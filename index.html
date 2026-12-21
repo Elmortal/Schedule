@@ -921,12 +921,6 @@ a.icon-btn.premium-icon {
     <button class="gift-btn" id="giftBtn" type="button">Забрать</button>
   </div>
 
-  <div id="codeRedeem" style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
-    <input class="search" id="giftCodeIn" placeholder="🎁 Код: XXXX-XXXX" maxlength="9" autocomplete="off" style="flex:1;min-width:150px">
-    <button class="btn primary" id="giftCodeBtn" type="button">Активировать</button>
-    <small id="giftCodeStatus" style="flex-basis:100%;color:var(--muted,#8b93a7)"></small>
-  </div>
-
   <div id="weekView">
     <section class="hero" id="hero" hidden></section>
     <div class="days" id="days"></div>
@@ -979,6 +973,31 @@ a.icon-btn.premium-icon {
   <a class="footer-link" href="premium.html#accountSection">🔗 Аккаунт</a>
   <span id="premiumStatus" class="premium-status"></span>
 </footer>
+
+<div class="sheet" id="codeSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true"
+       aria-label="Премиум и коды">
+    <div class="handle"></div>
+
+    <div class="panel-head">
+      <h2>⭐ Премиум · коды</h2>
+      <button class="icon-btn" data-close
+              aria-label="Закрыть">✕</button>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+      <input class="search" id="giftCodeIn" placeholder="🎁 Код: XXXX-XXXX" maxlength="9" autocomplete="off" style="flex:1;min-width:150px">
+      <button class="btn primary" id="giftCodeBtn" type="button">Активировать</button>
+      <small id="giftCodeStatus" style="flex-basis:100%;color:var(--muted,#8b93a7)"></small>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <a class="btn primary" href="premium.html" style="flex:1;min-width:160px;text-align:center">⭐ Открыть премиум</a>
+      <a class="btn" href="premium.html#accountSection" style="flex:1;min-width:140px;text-align:center">🔗 Аккаунт</a>
+    </div>
+    <p class="adm-note" style="margin-top:10px">Код на деньги или подписку — сюда. Покупка премиума — по кнопке со звёздочкой.</p>
+  </div>
+</div>
 
 <div class="sheet" id="searchSheet" hidden>
   <div class="panel" role="dialog" aria-modal="true"
@@ -1942,6 +1961,7 @@ function closeSheets() {
   $("searchSheet").hidden = true;
   $("importSheet").hidden = true;
   $("adminSheet").hidden = true;
+  $("codeSheet").hidden = true;
 }
 
 function renderSearch() {
@@ -2313,6 +2333,15 @@ $("resetBtn").onclick = () => {
 document.querySelectorAll("[data-close]").forEach(btn=>{
   btn.onclick = closeSheets;
 });
+
+// ⭐ Звёздочка премиума: открывает шторку с вводом кода (вместо мгновенного перехода)
+$("premiumBtn").onclick = e => {
+  e.preventDefault();
+  closeSheets();
+  $("codeSheet").hidden = false;
+  const inp = $("giftCodeIn");
+  if (inp) setTimeout(() => { try { inp.focus(); } catch (err) {} }, 150);
+};
 
 document.querySelectorAll(".sheet").forEach(sheet=>{
   sheet.addEventListener("click",e=>{

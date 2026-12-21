@@ -286,7 +286,9 @@ function boot(seed, url) {
 
     console.log("\n— 🎁 Коды-подарки (деньги/подписки) вместо ссылок —");
     check("admin UI switched to codes", idxHtml.includes('id="admGiveMoneyBtn">Создать код<') && idxHtml.includes('id="admGiveSubBtn">Код подписки<') && idxHtml.includes("Код для получения") && idxHtml.includes("Код-подарок"));
-    check("redeem input present", idxHtml.includes('id="giftCodeIn"') && idxHtml.includes('id="giftCodeBtn"') && idxHtml.includes("Активировать"));
+    check("redeem input lives in ⭐ codeSheet", idxHtml.includes('id="codeSheet"') && /id="codeSheet"[\s\S]{0,2000}?id="giftCodeIn"/.test(idxHtml) && idxHtml.includes('id="giftCodeBtn"') && !idxHtml.includes('id="codeRedeem"'));
+    check("premiumBtn opens sheet with focus", idxHtml.includes('$("premiumBtn").onclick') && idxHtml.includes('$("codeSheet").hidden = false') && idxHtml.includes("inp.focus()"));
+    check("closeSheets covers codeSheet", /function closeSheets\(\) \{[\s\S]{0,240}?codeSheet[\s\S]{0,80}?\}/.test(idxHtml));
     // чистые функции из index.html извлекаем и выполняем напрямую
     const extractFn = (src, name) => {
       const i = src.indexOf("function " + name + "(");
