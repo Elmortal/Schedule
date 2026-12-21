@@ -9,6 +9,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <title>Расписание · ИС-2.1-25</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ИС-2.1-25">
+<meta property="og:title" content="Премиум-версия · ИС-2.1-25">
+<meta property="og:description" content="Полная версия: ресторан SFC, казино, дурак со ставками, змейка, достижения и общий кошелёк.">
+<meta property="og:url" content="https://elmortal.github.io/Schedule/premium.html">
+<meta property="og:image" content="https://elmortal.github.io/Schedule/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Премиум-версия · ИС-2.1-25">
+<meta name="twitter:description" content="Ресторан SFC, казино, дурак со ставками, змейка и общий кошелёк.">
+<meta name="twitter:image" content="https://elmortal.github.io/Schedule/preview.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -4193,6 +4205,49 @@ img,video,canvas{max-width:100%}
     return false;
   }
 
+  // Реестр одноразовых ссылок: скрытый канал GIVE на общем сервере чата
+  function giveRemoteBase() {
+    return (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+      .replace(/\/ws(\?.*)?$/, "")
+      .replace(/^https:/i, "wss:")
+      .replace(/^http:/i, "ws:");
+  }
+  function giveRemoteClaim(nonce) {
+    return new Promise(resolve => {
+      let done = false, sent = false, ws = null;
+      const line = "GIVE:" + nonce;
+      const finish = v => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { if (ws) ws.close(); } catch (e) {}
+        resolve(v);
+      };
+      const timer = setTimeout(() => finish("offline"), 7000);
+      try {
+        ws = new WebSocket(giveRemoteBase() + "/chat?channel=GIVE&name=" + encodeURIComponent("Сайт"));
+      } catch (e) { return finish("offline"); }
+      ws.onmessage = ev => {
+        let m = null;
+        try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (!m) return;
+        if (m.type === "chat_init" && !sent) {
+          const msgs = Array.isArray(m.messages) ? m.messages : [];
+          const used = msgs.some(x => x && String(x.text || "") === line);
+          if (used) return finish("used");
+          try { ws.send(JSON.stringify({ type: "chat_msg", text: line })); sent = true; }
+          catch (e) { finish("offline"); }
+        } else if (m.type === "chat_msg" && sent && m.message && String(m.message.text || "") === line) {
+          finish("fresh");
+        } else if (m.type === "chat_error" && sent) {
+          finish("fresh");
+        }
+      };
+      ws.onerror = () => finish("offline");
+      ws.onclose = () => finish("offline");
+    });
+  }
+
   // 💸 Подарок-подписка от администратора: ?sub=3d|week|forever&n=nonce
   try {
     const gu = new URL(location.href);
@@ -4210,6 +4265,8 @@ img,video,canvas{max-width:100%}
         if (fresh) {
           claimed.push(nonce);
           try { localStorage.setItem("is2125-grant-claimed", JSON.stringify(claimed.slice(-200))); } catch (e) {}
+          let prevSubRaw = null;
+          try { prevSubRaw = localStorage.getItem(SUB_KEY); } catch (e) {}
           let exp = 0, forever = false;
           if (days === 0) forever = true;
           else {
@@ -4219,6 +4276,19 @@ img,video,canvas{max-width:100%}
             exp = base + days * 86400000;
           }
           try { localStorage.setItem(SUB_KEY, JSON.stringify({ forever: forever, exp: exp, bought: Date.now() })); } catch (e) {}
+          // Одноразовость для всех: если ссылку уже забрали на другом
+          // устройстве — откатываем подписку и сообщаем об этом.
+          giveRemoteClaim(nonce).then(rv => {
+            if (rv !== "used") return;
+            try {
+              if (prevSubRaw === null) localStorage.removeItem(SUB_KEY);
+              else localStorage.setItem(SUB_KEY, prevSubRaw);
+            } catch (e) {}
+            if (t.parentNode) {
+              t.textContent = "Ссылка уже была использована другим человеком — подписка отменена";
+              t.style.background = "#fda4af";
+            }
+          });
         }
         const label = days === 0 ? "навсегда" : (days === 3 ? "на 3 дня" : "на неделю");
         const t = document.createElement("div");
