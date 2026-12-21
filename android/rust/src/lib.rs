@@ -58,7 +58,7 @@ fn handle(mut stream: TcpStream) {
 /// `http://127.0.0.1:<port>` — это ключ хранилища localStorage WebView:
 /// при случайном порте кошелёк/подписка/настройки «сбрасывались» бы при
 /// каждом перезапуске и при обновлении приложения.
-fn start_server() -> String {
+pub fn start_server() -> String {
     static URL: OnceLock<String> = OnceLock::new();
     URL.get_or_init(|| {
         let listener = bind_stable().expect("не удалось привязать порт");

@@ -1,0 +1,9 @@
+{
+  "name": "schedule-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Сборка десктоп-версии «Расписание» (Tauri)",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
