@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- OTA: установка обновлений APK через системный установщик -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:label="Расписание"
@@ -22,6 +24,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
-    </application>
+    </activity>
+
+    <!-- OTA: content:// для передачи скачанного APK установщику (file:// запрещён с Android 7) -->
+    <provider
+        android:name="is2125.schedule.ApkFileProvider"
+        android:authorities="is2125.schedule.apkprovider"
+        android:exported="false"
+        android:grantUriPermissions="true" />
+</application>
 </manifest>

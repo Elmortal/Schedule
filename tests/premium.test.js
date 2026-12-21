@@ -68,13 +68,13 @@ function boot(seed, url) {
   const w = dom.window;
   stubs(w);
   if (seed) for (const [k, v] of Object.entries(seed)) w.localStorage.setItem(k, v);
-  try { w.eval(gate); w.eval(app); } catch (e) { w.__evalError = e; }
+  try { for (const s of scripts) w.eval(s); } catch (e) { w.__evalError = e; }
   return w;
 }
 
 (async () => {
   console.log("\n— ⭐ Гейт подписки —");
-  check("two script blocks (gate + app)", scripts.length === 2);
+  check("three script blocks (gate + app + ota)", scripts.length === 3);
   {
     const w = boot(null);
     check("locked: no eval error", !w.__evalError);
@@ -200,6 +200,27 @@ function boot(seed, url) {
     const buildSh = fs.readFileSync(path.join(__dirname, "..", "android", "build_apk.sh"), "utf-8");
     check("android fetch_icon.py present + same marker", fetchPy.includes("::IS2125REG1::") && premHtml.includes("::IS2125REG1::"));
     check("build script uses registry icon with fallback", buildSh.includes("fetch_icon.py") && buildSh.includes('preview.jpg preview.jpeg') && buildSh.includes('mipmap-'));
+
+    console.log("\n— ⬆️ OTA-обновление APK —");
+    check("OTA banner API present", typeof w.__onApkUpdate === "function" && typeof w.__apkUpdateError === "function" && premHtml.includes("AppUpdate.check") && premHtml.includes("__onApkUpdate"));
+    w.__onApkUpdate({ latest: 9, current: 4, versionName: "1.0.9" });
+    const otaBar = w.document.getElementById("apkUpdateBar");
+    check("OTA bar rendered", !!otaBar && otaBar.textContent.indexOf("1.0.9") >= 0);
+    w.__onApkUpdate({ latest: 9, current: 4, versionName: "1.0.9" });
+    check("OTA bar deduped", w.document.querySelectorAll("#apkUpdateBar").length === 1);
+    check("OTA has action buttons", !!otaBar && otaBar.querySelectorAll("button").length === 2);
+    otaBar.remove();
+    check("OTA error handler safe", (w.__apkUpdateError("x'y"), true));
+    const mfest = fs.readFileSync(path.join(__dirname, "..", "android", "AndroidManifest.xml"), "utf-8");
+    check("manifest: install permission + provider", mfest.includes("REQUEST_INSTALL_PACKAGES") && mfest.includes("ApkFileProvider") && mfest.includes("apkprovider"));
+    const prov = fs.readFileSync(path.join(__dirname, "..", "android", "java", "is2125", "schedule", "ApkFileProvider.java"), "utf-8");
+    check("ApkFileProvider serves apk via content://", prov.includes("application/vnd.android.package-archive") && prov.includes("ParcelFileDescriptor") && prov.includes("MODE_READ_ONLY"));
+    const mainAct = fs.readFileSync(path.join(__dirname, "..", "android", "java", "is2125", "schedule", "MainActivity.java"), "utf-8");
+    check("MainActivity OTA interface", mainAct.includes('"AppUpdate"') && mainAct.includes("__onApkUpdate") && mainAct.includes("installLatest") && mainAct.includes("version.json") && mainAct.includes("pickApkAsset"));
+    const wf2 = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "build-apk.yml"), "utf-8");
+    check("workflow publishes version.json", wf2.includes("version.json") && wf2.includes("versionCode"));
+    const idxHtml = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf-8");
+    check("index.html has OTA block too", idxHtml.includes("__onApkUpdate") && idxHtml.includes("AppUpdate.check"));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

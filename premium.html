@@ -11947,5 +11947,40 @@ img,video,canvas{max-width:100%}
 
 })();
 </script>
+
+<script>
+  // ⬆️ OTA-обновление APK: Java-слой шлёт сюда свежую версию, кнопка ставит APK через установщик
+  window.__onApkUpdate = function (info) {
+    try {
+      if (!info || window.__apkUpdateShownFor === info.latest) return;
+      window.__apkUpdateShownFor = info.latest;
+      if (!document.body || document.getElementById("apkUpdateBar")) return;
+      var bar = document.createElement("div");
+      bar.id = "apkUpdateBar";
+      bar.style.cssText = "position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#17171b;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:14px;line-height:1.3";
+      var txt = document.createElement("span");
+      txt.style.flex = "1";
+      txt.textContent = "⬆️ Доступно обновление (" + (info.versionName || info.latest) + ")";
+      var go = document.createElement("button");
+      go.type = "button";
+      go.textContent = "Обновить";
+      go.style.cssText = "background:#5b8cff;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer";
+      go.onclick = function () { try { if (window.AppUpdate) window.AppUpdate.installLatest(); } catch (e) {} };
+      var later = document.createElement("button");
+      later.type = "button";
+      later.textContent = "✕";
+      later.style.cssText = "background:transparent;color:#aaa;border:0;font-size:16px;cursor:pointer";
+      later.onclick = function () { bar.remove(); };
+      bar.appendChild(txt); bar.appendChild(go); bar.appendChild(later);
+      document.body.appendChild(bar);
+    } catch (e) {}
+  };
+  window.__apkUpdateError = function (m) {
+    try { if (typeof toast === "function") toast("Ошибка обновления: " + m); } catch (e) {}
+  };
+  setTimeout(function () {
+    try { if (window.AppUpdate && window.AppUpdate.check) window.AppUpdate.check(); } catch (e) {}
+  }, 4000);
+</script>
 </body>
 </html>

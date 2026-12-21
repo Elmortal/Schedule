@@ -12,6 +12,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
@@ -106,6 +107,142 @@ public class MainActivity extends Activity {
 
         setContentView(web);
         web.loadUrl(url);
+        setupAppUpdate();
+    }
+
+    // ===== ⬆️ OTA: проверка обновления и установка APK через системный установщик =====
+
+    private int localVersionCode() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** Подбирает APK под ABI устройства (иначе — universal). */
+    private String pickApkAsset() {
+        try {
+            for (String abi : android.os.Build.SUPPORTED_ABIS) {
+                if ("arm64-v8a".equals(abi)) return "Schedule-arm64-v8a.apk";
+                if ("armeabi-v7a".equals(abi)) return "Schedule-armeabi-v7a.apk";
+                if ("x86_64".equals(abi)) return "Schedule-x86_64.apk";
+            }
+        } catch (Throwable ignored) {}
+        return "Schedule-universal.apk";
+    }
+
+    private String httpGet(String url, int timeoutMs) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        c.setConnectTimeout(timeoutMs);
+        c.setReadTimeout(timeoutMs);
+        c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", "Schedule-OTA");
+        try {
+            java.io.InputStream in = c.getInputStream();
+            try {
+                java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = r.readLine()) != null) sb.append(line);
+                r.close();
+                return sb.toString();
+            } finally {
+                in.close();
+            }
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private void setupAppUpdate() {
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public int getVersionCode() {
+                return localVersionCode();
+            }
+
+            @JavascriptInterface
+            public void check() {
+                new Thread(() -> {
+                    try {
+                        String js = httpGet(
+                                "https://github.com/Elmortal/Schedule/releases/download/apk-latest/version.json",
+                                12000);
+                        org.json.JSONObject v = new org.json.JSONObject(js);
+                        int latest = v.getInt("versionCode");
+                        int current = localVersionCode();
+                        if (latest > current) {
+                            String name = v.optString("versionName", "1.0." + latest).replace("\"", "");
+                            String payload = "{\"latest\":" + latest + ",\"current\":" + current
+                                    + ",\"versionName\":\"" + name + "\"}";
+                            runOnUiThread(() -> web.evaluateJavascript(
+                                    "window.__onApkUpdate&&window.__onApkUpdate(" + payload + ")", null));
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }, "ota-check").start();
+            }
+
+            @JavascriptInterface
+            public void installLatest() {
+                downloadAndInstall();
+            }
+        }, "AppUpdate");
+    }
+
+    private void downloadAndInstall() {
+        new Thread(() -> {
+            try {
+                String url = "https://github.com/Elmortal/Schedule/releases/download/apk-latest/"
+                        + pickApkAsset();
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(120000);
+                c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent", "Schedule-OTA");
+                java.io.File dir = getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+                if (dir == null) dir = getFilesDir();
+                java.io.File out = new java.io.File(dir, "update.apk");
+                try {
+                    java.io.InputStream in = c.getInputStream();
+                    try {
+                        java.io.OutputStream os = new java.io.FileOutputStream(out);
+                        try {
+                            byte[] buf = new byte[65536];
+                            int n;
+                            while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                        } finally {
+                            os.close();
+                        }
+                    } finally {
+                        in.close();
+                    }
+                } finally {
+                    c.disconnect();
+                }
+                is2125.schedule.ApkFileProvider.target = out;
+                runOnUiThread(() -> {
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(
+                            Uri.parse("content://" + getPackageName() + ".apkprovider/update.apk"),
+                            "application/vnd.android.package-archive");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try {
+                        startActivity(i);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Не удалось открыть установщик",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            } catch (Throwable t) {
+                String msg = t.getMessage() == null ? t.getClass().getSimpleName()
+                        : t.getMessage().replace("'", "");
+                runOnUiThread(() -> web.evaluateJavascript(
+                        "window.__apkUpdateError&&window.__apkUpdateError('" + msg + "')", null));
+            }
+        }, "ota-install").start();
     }
 
     @Override
