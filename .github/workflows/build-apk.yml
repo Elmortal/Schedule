@@ -45,7 +45,23 @@ jobs:
           cargo ndk --version
 
       - name: Build APK
-        run: bash android/build_apk.sh
+        run: |
+          if bash android/build_apk.sh > /tmp/build.log 2>&1; then
+            cat /tmp/build.log
+          else
+            status=$?
+            echo "=== ХВОСТ ЛОГА ==="
+            tail -n 60 /tmp/build.log
+            grep -nEi "error|failed|cannot|no such|not found|denied|undefined" /tmp/build.log | tail -n 6 | while IFS= read -r line; do
+              esc=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r/%0D/g')
+              echo "::error::$esc"
+            done
+            tail -n 4 /tmp/build.log | while IFS= read -r line; do
+              esc=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r/%0D/g')
+              echo "::error::| $esc"
+            done
+            exit $status
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
