@@ -1,0 +1,66 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "premium.html"
+      - "preview.jpg"
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "30 6 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Android NDK
+        run: |
+          yes | sdkmanager "ndk;25.2.9519653" >/dev/null || true
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
+          ls -d "$ANDROID_HOME"/ndk/*
+
+      - name: Rust toolchain
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          . "$HOME/.cargo/env" 2>/dev/null || true
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          rustc --version
+
+      - name: cargo-ndk
+        run: |
+          . "$HOME/.cargo/env" 2>/dev/null || true
+          cargo install cargo-ndk --locked
+          cargo ndk --version
+
+      - name: Build APK
+        run: bash android/build_apk.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schedule-apk
+          path: android/out/*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        run: |
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest android/out/*.apk --clobber
+          else
+            gh release create apk-latest android/out/*.apk \
+              --title "Расписание ИС-2.1-25 — APK" \
+              --notes "Универсальный APK (arm64-v8a + armeabi-v7a + x86_64) и отдельные сборки под каждую архитектуру. Ядро на Rust, весь функционал — сайт расписания, вшитый при сборке."
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

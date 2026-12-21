@@ -1,0 +1,19 @@
+[package]
+name = "schedule_core"
+version = "1.0.0"
+edition = "2021"
+description = "Ядро приложения «Расписание ИС-2.1-25»: встроенный HTTP-сервер со всем сайтом"
+
+[lib]
+name = "schedule_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = true
+panic = "abort"
