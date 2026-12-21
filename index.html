@@ -686,8 +686,6 @@ textarea {
 .gift-btn:not(:disabled):hover { filter: brightness(1.06); }
 .gift-btn:disabled { background: var(--s3); color: var(--muted); cursor: default; }
 
-.lesson.is-exam .num b { color: #fca5a5; }
-.lesson.is-consult .num b { color: #93c5fd; }
 .lesson.is-exam .time, .lesson.is-consult .time { font-weight: 700; }
 .sess-tag {
   display: block;
@@ -696,8 +694,6 @@ textarea {
   letter-spacing: .02em;
   margin-bottom: 3px;
 }
-.lesson.is-exam .sess-tag { color: #fca5a5; }
-.lesson.is-consult .sess-tag { color: #93c5fd; }
 
 /* 🐍 Змейка на главной */
 .snake-card {
@@ -778,6 +774,43 @@ textarea {
   text-align: center;
   margin-top: 8px;
 }
+
+/* 🔐 Админ-панель */
+.adm-note { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; }
+.adm-note b { color: var(--text); }
+.adm-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 10px;
+}
+.adm-row .search { margin: 0; padding: 10px 14px; flex: 1; width: auto; min-width: 100px; }
+.adm-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 120px;
+}
+.adm-label .search { margin: 0; padding: 10px 14px; width: 100%; }
+.adm-row .btn { margin-top: 0; padding: 11px 16px; }
+.adm-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+.adm-err { color: var(--error); font-size: 12px; min-height: 16px; margin-top: 4px; }
+.adm-badge { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+.adm-section { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.adm-section h4 { font-size: 14.5px; margin: 0 0 8px; }
+#adminLoginBox .search { margin: 0; padding: 12px 16px; }
 
 /* ⭐ Премиум-версия */
 a.icon-btn.premium-icon {
@@ -888,7 +921,7 @@ a.icon-btn.premium-icon {
     <div class="snake-head">
       <div class="snake-title">
         🐍 Змейка
-        <small>яблоко +1 ₽ · золотое +5 ₽ — на общий кошелёк</small>
+        <small id="snakePayHint">яблоко +1 ₽ · золотое +5 ₽ — на общий кошелёк</small>
       </div>
       <div class="snake-stats">
         <span>Счёт <b id="snakeScore">0</b></span>
@@ -984,6 +1017,104 @@ a.icon-btn.premium-icon {
     <button class="btn ghost" data-close>
       Отмена
     </button>
+  </div>
+</div>
+
+<div class="sheet" id="adminSheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true"
+       aria-label="Панель администратора">
+    <div class="handle"></div>
+
+    <div class="panel-head">
+      <h2>🔐 Панель администратора</h2>
+      <button class="icon-btn" data-close
+              aria-label="Закрыть">✕</button>
+    </div>
+
+    <div id="adminLoginBox">
+      <p class="adm-note">Доступ по секретному ключу сервера (<code>ADMIN_KEY</code>).</p>
+      <div class="adm-row">
+        <input type="password" class="search" id="adminKeyInput"
+               placeholder="Введи админ-ключ…" autocomplete="current-password">
+        <button type="button" class="btn primary" id="adminLoginBtn">Войти</button>
+      </div>
+      <label class="adm-check">
+        <input type="checkbox" id="adminRemember" checked>
+        Запомнить на этом устройстве
+      </label>
+      <div class="adm-err" id="adminAuthErr"></div>
+    </div>
+
+    <div id="adminPanelBody" hidden>
+      <div class="adm-badge">● Режим администратора активен</div>
+
+      <div class="adm-section">
+        <h4>💰 Кошелёк</h4>
+        <p class="adm-note">Общий баланс: <b id="admWalletNow">0</b> ₽</p>
+        <div class="adm-row">
+          <input type="number" class="search" id="admWalletInput"
+                 min="0" step="1" placeholder="Сумма ₽…">
+          <button type="button" class="btn primary" id="admWalletSetBtn">Установить</button>
+        </div>
+        <div class="adm-row">
+          <button type="button" class="btn" data-adm-money="1000">＋1 000 ₽</button>
+          <button type="button" class="btn" data-adm-money="10000">＋10 000 ₽</button>
+          <button type="button" class="btn" data-adm-money="100000">＋100 000 ₽</button>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <h4>⚙️ Настройки заработка</h4>
+        <p class="adm-note">Сколько денег начисляется за змейку и за ежедневный подарок.</p>
+        <div class="adm-row">
+          <label class="adm-label">Змейка: яблоко, ₽
+            <input type="number" class="search" id="admSnakeAppleInput"
+                   min="0" step="1">
+          </label>
+          <label class="adm-label">Змейка: золотое, ₽
+            <input type="number" class="search" id="admSnakeGoldenInput"
+                   min="0" step="1">
+          </label>
+        </div>
+        <div class="adm-row">
+          <label class="adm-label">Подарок: базовая награда, ₽
+            <input type="number" class="search" id="admGiftBaseInput"
+                   min="0" step="1">
+          </label>
+          <button type="button" class="btn primary" id="admEcoSaveBtn">Сохранить</button>
+        </div>
+        <p class="adm-note">Подарок: серия растёт на +150 ₽ за день, потолок — база +1 400 ₽.</p>
+      </div>
+
+      <div class="adm-section">
+        <h4>🎁 Подарок</h4>
+        <div class="adm-row">
+          <button type="button" class="btn" id="admGiftResetBtn">Сбросить кулдаун</button>
+          <button type="button" class="btn" id="admGiftClaimBtn">Забрать сейчас</button>
+        </div>
+        <div class="adm-row">
+          <label class="adm-label">Серия подарка
+            <input type="number" class="search" id="admGiftStreakInput"
+                   min="0" step="1" placeholder="0…">
+          </label>
+          <button type="button" class="btn primary" id="admGiftStreakBtn">Установить</button>
+        </div>
+      </div>
+
+      <div class="adm-section">
+        <h4>🐍 Змейка</h4>
+        <div class="adm-row">
+          <label class="adm-label">Рекорд
+            <input type="number" class="search" id="admSnakeBestInput"
+                   min="0" step="1" placeholder="0…">
+          </label>
+          <button type="button" class="btn primary" id="admSnakeBestBtn">Установить рекорд</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn ghost" id="admLogoutBtn"
+              style="width:100%">Выйти из админки</button>
+    </div>
   </div>
 </div>
 
@@ -1745,6 +1876,7 @@ function home() {
 function closeSheets() {
   $("searchSheet").hidden = true;
   $("importSheet").hidden = true;
+  $("adminSheet").hidden = true;
 }
 
 function renderSearch() {
@@ -2150,8 +2282,9 @@ function pluralDays(n) {
 
 function giftReward(streak) {
   const s = Math.max(1, streak);
+  const base = admEconomy().giftBase;
   return {
-    money: Math.min(250 + (s - 1) * 150, 1650),
+    money: Math.min(base + (s - 1) * 150, base + 1400),
     xp: Math.min(100 + (s - 1) * 50, 600)
   };
 }
@@ -2305,7 +2438,7 @@ function claimGift() {
     } else if (!running) {
       overlay.classList.remove("hidden");
       if (h4) h4.textContent = "🐍 Змейка";
-      if (p) p.innerHTML = "Собирай яблоки — каждое +1 ₽ на кошелёк.<br>Золотое яблоко: +5 ₽ и +3 очка!";
+      if (p) p.innerHTML = "Собирай яблоки — каждое +" + admEconomy().snakeApple + " ₽ на кошелёк.<br>Золотое яблоко: +" + admEconomy().snakeGolden + " ₽ и +3 очка!";
       if (playBtn) playBtn.textContent = "▶ Начать";
     } else {
       overlay.classList.add("hidden");
@@ -2350,7 +2483,8 @@ function claimGift() {
     score += isGolden ? 3 : 1;
     earned += isGolden ? 5 : 1;
     if (score > best) { best = score; saveBest(); }
-    addWallet(isGolden ? 5 : 1, 0);
+    const eco = admEconomy();
+    addWallet(isGolden ? eco.snakeGolden : eco.snakeApple, 0);
     if (isGolden) {
       golden = null;
       placeApple();
@@ -2482,12 +2616,301 @@ function claimGift() {
       eat(!!isGolden);
       draw();
       updateHud();
+    },
+    setBest: v => {
+      best = Math.max(0, Math.round(Number(v) || 0));
+      saveBest();
+      updateHud();
+    },
+    refresh: () => {
+      updateHud();
+      draw();
     }
   };
 
   draw();
   updateHud();
 })();
+
+/* ===== 🔐 Админ-панель (обычная версия) =====
+   Тот же секретный ключ сервера (ADMIN_KEY), что и в премиуме.
+   Открытие: удержание логотипа 1.5с → 3 тапа по заголовку,
+   либо Ctrl+Alt+Shift+P. Настройки заработка хранятся в
+   is2125-admin-economy-v1 и применяются к змейке и подарку. */
+function admEconomy() {
+  const def = { snakeApple: 1, snakeGolden: 5, giftBase: 250 };
+  try {
+    const c = JSON.parse(localStorage.getItem("is2125-admin-economy-v1"));
+    if (!c || typeof c !== "object") return def;
+    const n = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : d);
+    return {
+      snakeApple: n(c.snakeApple, def.snakeApple),
+      snakeGolden: n(c.snakeGolden, def.snakeGolden),
+      giftBase: n(c.giftBase, def.giftBase)
+    };
+  } catch (e) { return def; }
+}
+
+function saveAdmEconomy(c) {
+  try { localStorage.setItem("is2125-admin-economy-v1", JSON.stringify(c)); } catch (e) {}
+}
+
+const ADM_KEY_STORAGE = "is2125-admin-key-v1";
+let admVerified = false;
+let admActiveKey = "";
+
+try {
+  admActiveKey = localStorage.getItem(ADM_KEY_STORAGE) || sessionStorage.getItem(ADM_KEY_STORAGE) || "";
+} catch (e) {}
+
+function admVerifyUrl() {
+  return (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+    .replace(/^wss:/i, "https:")
+    .replace(/^ws:/i, "http:")
+    .replace(/\/ws(\?.*)?$/, "/admin-verify");
+}
+
+async function admVerify(key, silent) {
+  if (!key) return false;
+  const err = $("adminAuthErr");
+  if (err && !silent) err.textContent = "Проверка ключа…";
+  try {
+    const res = await fetch(admVerifyUrl(), {
+      method: "POST",
+      headers: { "x-admin-key": key }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      admActiveKey = key;
+      admVerified = true;
+      if (err) err.textContent = "";
+      admSyncUI();
+      return true;
+    }
+    admVerified = false;
+    if (err && !silent) err.textContent = data.error || "Неверный админ-ключ";
+    return false;
+  } catch (e) {
+    if (err && !silent) err.textContent = "Ошибка связи с сервером проверки";
+    return false;
+  }
+}
+
+function admMoney() {
+  try {
+    const st = JSON.parse(localStorage.getItem(WALLET_KEY));
+    return Math.max(0, Math.round(Number(st && st.money) || 0));
+  } catch (e) { return 0; }
+}
+
+function admSetMoney(v) {
+  try {
+    let st = JSON.parse(localStorage.getItem(WALLET_KEY));
+    if (!st || typeof st !== "object") st = {};
+    st.money = Math.max(0, Math.round(v));
+    st.xp = Math.max(0, Math.round(Number(st.xp || 0)));
+    localStorage.setItem(WALLET_KEY, JSON.stringify(st));
+    return true;
+  } catch (e) { return false; }
+}
+
+function admSyncUI() {
+  const box = $("adminLoginBox");
+  const body = $("adminPanelBody");
+  if (box) box.hidden = admVerified;
+  if (body) body.hidden = !admVerified;
+  if (admVerified) {
+    const eco = admEconomy();
+    $("admWalletNow").textContent = admMoney().toLocaleString("ru-RU");
+    $("admSnakeAppleInput").value = eco.snakeApple;
+    $("admSnakeGoldenInput").value = eco.snakeGolden;
+    $("admGiftBaseInput").value = eco.giftBase;
+    $("admGiftStreakInput").value = loadGift().streak;
+    let bestVal = 0;
+    try { bestVal = Number(JSON.parse(localStorage.getItem("is2125-snake-best"))) || 0; } catch (e) {}
+    $("admSnakeBestInput").value = bestVal;
+  }
+}
+
+function admRefreshPayText() {
+  const eco = admEconomy();
+  const hint = $("snakePayHint");
+  if (hint) hint.textContent = "яблоко +" + eco.snakeApple + " ₽ · золотое +" + eco.snakeGolden + " ₽ — на общий кошелёк";
+  if (window._mainSnake && window._mainSnake.refresh) window._mainSnake.refresh();
+}
+
+function openAdminSheet() {
+  const err = $("adminAuthErr");
+  if (err) err.textContent = "";
+  admSyncUI();
+  const sheet = $("adminSheet");
+  if (sheet) sheet.hidden = false;
+  if (!admVerified) setTimeout(() => { const k = $("adminKeyInput"); if (k) k.focus(); }, 40);
+}
+
+/* --- Секретные триггеры --- */
+let admHoldTimer = null;
+let admArmedUntil = 0;
+let admTitleTaps = 0;
+let admHoldDone = false;
+
+const admLogo = $("home");
+const admTitle = $("title");
+
+if (admLogo && admTitle) {
+  const startHold = e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    clearTimeout(admHoldTimer);
+    admHoldDone = false;
+    admHoldTimer = setTimeout(() => {
+      admArmedUntil = Date.now() + 8000;
+      admTitleTaps = 0;
+      admHoldDone = true;
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 1500);
+  };
+  const cancelHold = () => { clearTimeout(admHoldTimer); admHoldTimer = null; };
+
+  admLogo.addEventListener("pointerdown", startHold);
+  admLogo.addEventListener("pointerup", cancelHold);
+  admLogo.addEventListener("pointerleave", cancelHold);
+  admLogo.addEventListener("pointercancel", cancelHold);
+  admLogo.addEventListener("contextmenu", e => e.preventDefault());
+
+  const origHome = admLogo.onclick;
+  admLogo.onclick = e => {
+    if (admHoldDone && Date.now() <= admArmedUntil) {
+      admHoldDone = false;
+      return;
+    }
+    admHoldDone = false;
+    if (origHome) origHome(e);
+  };
+
+  admTitle.addEventListener("click", () => {
+    if (Date.now() > admArmedUntil) { admTitleTaps = 0; return; }
+    admTitleTaps++;
+    if (admTitleTaps >= 3) {
+      admArmedUntil = 0;
+      admTitleTaps = 0;
+      openAdminSheet();
+    }
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.altKey && e.shiftKey && e.code === "KeyP") {
+    e.preventDefault();
+    openAdminSheet();
+  }
+});
+
+/* --- Вход / выход --- */
+$("adminLoginBtn").onclick = async () => {
+  const k = $("adminKeyInput").value.trim();
+  if (!k) { $("adminAuthErr").textContent = "Введи ключ"; return; }
+  const ok = await admVerify(k, false);
+  if (ok) {
+    if ($("adminRemember").checked) localStorage.setItem(ADM_KEY_STORAGE, k);
+    else sessionStorage.setItem(ADM_KEY_STORAGE, k);
+    $("adminKeyInput").value = "";
+    notice("Вход в админ-панель выполнен");
+  }
+};
+
+$("adminKeyInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); $("adminLoginBtn").click(); }
+});
+
+$("admLogoutBtn").onclick = () => {
+  admActiveKey = "";
+  admVerified = false;
+  try {
+    localStorage.removeItem(ADM_KEY_STORAGE);
+    sessionStorage.removeItem(ADM_KEY_STORAGE);
+  } catch (e) {}
+  admSyncUI();
+  const sheet = $("adminSheet");
+  if (sheet) sheet.hidden = true;
+  notice("Выход из админ-панели");
+};
+
+/* --- 💰 Кошелёк --- */
+$("admWalletSetBtn").onclick = () => {
+  const v = Number($("admWalletInput").value);
+  if (!Number.isFinite(v) || v < 0) { notice("Укажи сумму от 0", true); return; }
+  if (admSetMoney(v)) {
+    notice("Баланс: " + Math.round(v).toLocaleString("ru-RU") + " ₽");
+    admSyncUI();
+  }
+};
+
+document.querySelectorAll("[data-adm-money]").forEach(btn => {
+  btn.onclick = () => {
+    const n = Number(btn.getAttribute("data-adm-money")) || 0;
+    addWallet(n, 0);
+    notice("+" + n.toLocaleString("ru-RU") + " ₽ к балансу");
+    admSyncUI();
+  };
+});
+
+/* --- ⚙️ Настройки заработка --- */
+$("admEcoSaveBtn").onclick = () => {
+  const apple = Math.round(Number($("admSnakeAppleInput").value));
+  const gold = Math.round(Number($("admSnakeGoldenInput").value));
+  const base = Math.round(Number($("admGiftBaseInput").value));
+  if (![apple, gold, base].every(v => Number.isFinite(v) && v >= 0)) {
+    notice("Проверь числа в настройках заработка", true);
+    return;
+  }
+  saveAdmEconomy({ snakeApple: apple, snakeGolden: gold, giftBase: base });
+  admRefreshPayText();
+  renderGift();
+  notice("Заработок сохранён: змейка +" + apple + "/+" + gold + " ₽, подарок от " + base + " ₽");
+};
+
+/* --- 🎁 Подарок --- */
+$("admGiftResetBtn").onclick = () => {
+  try { localStorage.removeItem(GIFT_KEY); } catch (e) {}
+  renderGift();
+  notice("Кулдаун подарка сброшен");
+};
+
+$("admGiftClaimBtn").onclick = () => {
+  const g = loadGift();
+  if (g.last === giftToday()) { notice("Подарок уже получен сегодня", true); return; }
+  claimGift();
+};
+
+$("admGiftStreakBtn").onclick = () => {
+  const v = Math.max(0, Math.round(Number($("admGiftStreakInput").value) || 0));
+  const g = loadGift();
+  g.streak = v;
+  saveGift(g);
+  renderGift();
+  notice("Серия подарка: " + v);
+};
+
+/* --- 🐍 Змейка --- */
+$("admSnakeBestBtn").onclick = () => {
+  const v = Math.max(0, Math.round(Number($("admSnakeBestInput").value) || 0));
+  try { localStorage.setItem("is2125-snake-best", JSON.stringify(v)); } catch (e) {}
+  if (window._mainSnake && window._mainSnake.setBest) window._mainSnake.setBest(v);
+  const el = $("snakeBest");
+  if (el) el.textContent = v;
+  notice("Рекорд змейки: " + v);
+};
+
+window._admin = {
+  open: openAdminSheet,
+  verify: admVerify,
+  economy: admEconomy,
+  saveEconomy: saveAdmEconomy
+};
+
+admRefreshPayText();
+if (admActiveKey) admVerify(admActiveKey, true);
 
 function renderPremiumStatus() {
   const node = document.getElementById("premiumStatus");
