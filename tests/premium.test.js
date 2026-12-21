@@ -337,6 +337,9 @@ function boot(seed, url) {
     const deskWf = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "build-desktop.yml"), "utf-8");
     check("desktop workflow: win+linux → release desktop-latest", deskWf.includes("windows-latest") && deskWf.includes("ubuntu-latest") && deskWf.includes("desktop-latest") && deskWf.includes("npx tauri build") && deskWf.includes("libwebkit2gtk-4.1-dev"));
     check("desktop icons on disk", fs.existsSync(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "icon.ico")) && pngMagic(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "icon.png")));
+    // Tauri generate_context! отвергает PNG без альфа-канала (color type 6 = RGBA) — иначе proc macro panic на Linux
+    const pngColorType = p => fs.readFileSync(p)[25];
+    check("tauri PNG icons are RGBA (color type 6)", pngColorType(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "32x32.png")) === 6 && pngColorType(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "icon.png")) === 6);
     check("assets copied in desktop workflow", deskWf.includes("cp index.html premium.html android/rust/assets/"));
 
     console.log("\n— 💾 Данные переживают обновление (стабильный порт) —");
