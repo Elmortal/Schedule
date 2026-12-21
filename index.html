@@ -1141,6 +1141,23 @@ a.icon-btn.premium-icon {
         </div>
       </div>
 
+      <div class="adm-section">
+        <h4>🎨 Мини-иконка сайта</h4>
+        <p class="adm-note">Картинка для вкладки браузера (png/svg/ico, до 300 КБ). Применяется сразу — и в обычной, и в премиум-версии.</p>
+        <div class="adm-row">
+          <label class="adm-label">Файл иконки
+            <input type="file" class="search" id="admFaviconInput"
+                   accept="image/*" style="padding:9px 14px">
+          </label>
+          <button type="button" class="btn" id="admFaviconResetBtn">Сбросить</button>
+        </div>
+        <div class="adm-row" id="admFaviconRow" hidden>
+          <span class="adm-note" style="margin:0">Сейчас:</span>
+          <img id="admFaviconPreview" alt=""
+               style="width:32px;height:32px;border-radius:8px;object-fit:cover;background:var(--s3)">
+        </div>
+      </div>
+
       <button type="button" class="btn ghost" id="admLogoutBtn"
               style="width:100%">Выйти из админки</button>
     </div>
@@ -2758,6 +2775,7 @@ function admSyncUI() {
     let bestVal = 0;
     try { bestVal = Number(JSON.parse(localStorage.getItem("is2125-snake-best"))) || 0; } catch (e) {}
     $("admSnakeBestInput").value = bestVal;
+    admFaviconSync();
   }
 }
 
@@ -2997,6 +3015,64 @@ $("admGiveShareBtn").onclick = async () => {
   } catch (e) {}
 };
 
+/* --- 🎨 Мини-иконка сайта --- */
+const FAVICON_KEY = "is2125-favicon";
+
+function applyFavicon() {
+  try {
+    const v = localStorage.getItem(FAVICON_KEY);
+    let link = document.querySelector('link[rel~="icon"]');
+    if (v && v.indexOf("data:image/") === 0) {
+      if (!link) {
+        link = document.createElement("link");
+        link.rel = "icon";
+        document.head.appendChild(link);
+      }
+      link.setAttribute("href", v);
+      link.setAttribute("data-custom", "1");
+    } else if (link && link.getAttribute("data-custom")) {
+      link.parentNode.removeChild(link);
+    }
+  } catch (e) {}
+}
+
+function admFaviconSync() {
+  const row = $("admFaviconRow");
+  const img = $("admFaviconPreview");
+  let v = null;
+  try { v = localStorage.getItem(FAVICON_KEY); } catch (e) {}
+  if (row) row.hidden = !v;
+  if (img && v) img.setAttribute("src", v);
+}
+
+$("admFaviconInput").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (f.type && f.type.indexOf("image/") !== 0) { notice("Нужен файл-картинка", true); return; }
+  if (f.size > 300 * 1024) { notice("Файл слишком большой — до 300 КБ", true); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    const data = String(rd.result || "");
+    if (data.indexOf("data:image/") !== 0) { notice("Не удалось прочитать картинку", true); return; }
+    try { localStorage.setItem(FAVICON_KEY, data); }
+    catch (e) { notice("Не удалось сохранить иконку", true); return; }
+    applyFavicon();
+    admFaviconSync();
+    notice("Мини-иконка обновлена");
+  };
+  rd.onerror = () => notice("Не удалось прочитать файл", true);
+  rd.readAsDataURL(f);
+});
+
+$("admFaviconResetBtn").onclick = () => {
+  try { localStorage.removeItem(FAVICON_KEY); } catch (e) {}
+  applyFavicon();
+  admFaviconSync();
+  const inp = $("admFaviconInput");
+  if (inp) inp.value = "";
+  notice("Мини-иконка сброшена");
+};
+
 window._admin = {
   open: openAdminSheet,
   verify: admVerify,
@@ -3004,6 +3080,8 @@ window._admin = {
   saveEconomy: saveAdmEconomy
 };
 
+applyFavicon();
+admFaviconSync();
 admRefreshPayText();
 if (admActiveKey) admVerify(admActiveKey, true);
 
