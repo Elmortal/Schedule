@@ -24,6 +24,17 @@ import android.widget.Toast;
  */
 public class MainActivity extends Activity {
     private static final String TAG = "ScheduleApp";
+    /** Публичный ключ подписи OTA-манифеста (tools/sign_release.py, signing/). */
+    private static final String OTA_PUBLIC_KEY =
+            "-----BEGIN PUBLIC KEY-----\n"
+            + "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA69PKk1FSw5sZBpIfv3kj\n"
+            + "yDEsv1mrPhSO2RwU4Ai0o/Ps8JQcaG1hwOnLIEd7G4pJXiA5YN6wbIsNS7//xQjj\n"
+            + "2yJKOTOlcDIp9L/rdn5WqBQeyHAj2zziqdIhLjqMhtqioBUghApjekYFaA6VwLMR\n"
+            + "Qm7cW3+joIAQ5RnS8DaGlIG+We5Z68W3GvUSwZiiloqFJ5vnmRJYMe+dNZKNHcTA\n"
+            + "Sp0yDSP9PtbRr/a7jl81JcMpTeiNFJfA3ULttdJp8G9dFCC8GXa+w9HgkmwtGdyO\n"
+            + "F8QdxmNR8jsP9sJ0RTrdp3QDCGbr4XryhpzdmD7/kD3Vpp5h2NOR6NOcLUueuW6V\n"
+            + "awIDAQAB\n"
+            + "-----END PUBLIC KEY-----\n";
     private WebView web;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -174,6 +185,72 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Ключ из PEM → RSA PublicKey (SPKI DER внутри Base64). */
+    private java.security.PublicKey otaPublicKey() throws Exception {
+        String pem = OTA_PUBLIC_KEY
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replaceAll("\\s", "");
+        byte[] der = android.util.Base64.decode(pem, android.util.Base64.DEFAULT);
+        return java.security.KeyFactory.getInstance("RSA")
+                .generatePublic(new java.security.spec.X509EncodedKeySpec(der));
+    }
+
+    /** Каноническая строка подписи — обязана совпадать с tools/sign_release.py и main.rs. */
+    private static String otaCanonical(org.json.JSONObject v) throws Exception {
+        org.json.JSONObject files = v.getJSONObject("files");
+        java.util.ArrayList<String> names = new java.util.ArrayList<>();
+        java.util.Iterator<String> it = files.keys();
+        while (it.hasNext()) names.add(it.next());
+        java.util.Collections.sort(names);
+        StringBuilder sb = new StringBuilder("v1\n");
+        sb.append(v.getLong("versionCode")).append('\n');
+        sb.append(v.getString("versionName")).append('\n');
+        sb.append(v.getString("channel")).append('\n');
+        for (String n : names) {
+            sb.append(n).append(':').append(files.getString(n)).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** Скачивает version.json и проверяет RSA-SHA256-подпись. Ошибка подписи → GeneralSecurityException. */
+    private org.json.JSONObject fetchVerifiedManifest() throws Exception {
+        String js = httpGet(
+                "https://github.com/Elmortal/Schedule/releases/download/apk-latest/version.json",
+                12000);
+        org.json.JSONObject v = new org.json.JSONObject(js);
+        if (!v.has("sig")) throw new java.security.SignatureException("нет подписи в манифесте");
+        java.security.Signature s = java.security.Signature.getInstance("SHA256withRSA");
+        s.initVerify(otaPublicKey());
+        s.update(otaCanonical(v).getBytes("UTF-8"));
+        byte[] sig = android.util.Base64.decode(v.getString("sig"), android.util.Base64.DEFAULT);
+        if (!s.verify(sig)) throw new java.security.SignatureException("подпись не прошла");
+        return v;
+    }
+
+    /** SHA-256 файла, lowercase hex. */
+    private static String sha256Hex(java.io.File f) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        java.io.InputStream in = new java.io.FileInputStream(f);
+        try {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+        } finally {
+            in.close();
+        }
+        byte[] d = md.digest();
+        StringBuilder sb = new StringBuilder();
+        for (byte b : d) sb.append(String.format("%02x", b & 0xff));
+        return sb.toString();
+    }
+
+    private void reportOtaError(String msg) {
+        String m = (msg == null ? "ошибка обновления" : msg).replace("'", "");
+        runOnUiThread(() -> web.evaluateJavascript(
+                "window.__apkUpdateError&&window.__apkUpdateError('" + m + "')", null));
+    }
+
     private void setupAppUpdate() {
         web.addJavascriptInterface(new Object() {
             @JavascriptInterface
@@ -185,10 +262,7 @@ public class MainActivity extends Activity {
             public void check() {
                 new Thread(() -> {
                     try {
-                        String js = httpGet(
-                                "https://github.com/Elmortal/Schedule/releases/download/apk-latest/version.json",
-                                12000);
-                        org.json.JSONObject v = new org.json.JSONObject(js);
+                        org.json.JSONObject v = fetchVerifiedManifest();
                         int latest = v.getInt("versionCode");
                         int current = localVersionCode();
                         if (latest > current) {
@@ -198,6 +272,8 @@ public class MainActivity extends Activity {
                             runOnUiThread(() -> web.evaluateJavascript(
                                     "window.__onApkUpdate&&window.__onApkUpdate(" + payload + ")", null));
                         }
+                    } catch (java.security.GeneralSecurityException e) {
+                        reportOtaError("подпись обновления: " + e.getMessage());
                     } catch (Throwable ignored) {
                     }
                 }, "ota-check").start();
@@ -213,8 +289,12 @@ public class MainActivity extends Activity {
     private void downloadAndInstall() {
         new Thread(() -> {
             try {
+                org.json.JSONObject man = fetchVerifiedManifest();
+                String asset = pickApkAsset();
+                String expect = man.getJSONObject("files").optString(asset, "");
+                if (expect.isEmpty()) throw new Exception("нет хеша для " + asset);
                 String url = "https://github.com/Elmortal/Schedule/releases/download/apk-latest/"
-                        + pickApkAsset();
+                        + asset;
                 java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(120000);
@@ -239,6 +319,10 @@ public class MainActivity extends Activity {
                     }
                 } finally {
                     c.disconnect();
+                }
+                String actual = sha256Hex(out);
+                if (!expect.equalsIgnoreCase(actual)) {
+                    throw new Exception("хеш обновления не совпал");
                 }
                 is2125.schedule.ApkFileProvider.target = out;
                 runOnUiThread(() -> {

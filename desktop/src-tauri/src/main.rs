@@ -12,6 +12,17 @@ fn version_code() -> u64 {
 
 const RELEASE_URL: &str = "https://github.com/Elmortal/Schedule/releases/download/desktop-latest/";
 
+/// Публичный ключ подписи OTA-манифеста (tools/sign_release.py, signing/).
+const OTA_PUBLIC_KEY: &str = "-----BEGIN PUBLIC KEY-----\n\
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA69PKk1FSw5sZBpIfv3kj\n\
+yDEsv1mrPhSO2RwU4Ai0o/Ps8JQcaG1hwOnLIEd7G4pJXiA5YN6wbIsNS7//xQjj\n\
+2yJKOTOlcDIp9L/rdn5WqBQeyHAj2zziqdIhLjqMhtqioBUghApjekYFaA6VwLMR\n\
+Qm7cW3+joIAQ5RnS8DaGlIG+We5Z68W3GvUSwZiiloqFJ5vnmRJYMe+dNZKNHcTA\n\
+Sp0yDSP9PtbRr/a7jl81JcMpTeiNFJfA3ULttdJp8G9dFCC8GXa+w9HgkmwtGdyO\n\
+F8QdxmNR8jsP9sJ0RTrdp3QDCGbr4XryhpzdmD7/kD3Vpp5h2NOR6NOcLUueuW6V\n\
+awIDAQAB\n\
+-----END PUBLIC KEY-----\n";
+
 fn main() {
     let url = schedule_core::start_server();
     tauri::Builder::default()
@@ -49,20 +60,89 @@ fn report(app: &tauri::AppHandle, msg: &str) {
     eval_js(app, &format!("window.__apkUpdateError&&window.__apkUpdateError('{msg}');"));
 }
 
-/// OTA-проверка: version.json в релизе desktop-latest → баннер «Обновить»
-/// (тот же UI, что в APK; кнопка зовёт команду install_update).
-fn check_update(app: &tauri::AppHandle) {
-    let text = match ureq::get(&format!("{RELEASE_URL}version.json"))
+fn fetch_version_json() -> Result<serde_json::Value, String> {
+    let resp = ureq::get(&format!("{RELEASE_URL}version.json"))
         .timeout(std::time::Duration::from_secs(12))
         .call()
-    {
-        Ok(r) => r,
-        Err(_) => return,
-    };
-    let v: serde_json::Value = match text.into_json() {
+        .map_err(|e| format!("нет version.json: {e}"))?;
+    resp.into_json().map_err(|e| format!("version.json битый: {e}"))
+}
+
+/// Проверка RSA-SHA256-подписи манифеста.
+/// Каноническая строка обязана совпадать с tools/sign_release.py и MainActivity.java.
+fn verify_manifest(v: &serde_json::Value) -> Result<(), String> {
+    use base64::Engine;
+    use rsa::pkcs1v15::VerifyingKey;
+    use rsa::pkcs8::DecodePublicKey;
+    use rsa::signature::Verifier;
+    use rsa::RsaPublicKey;
+
+    let code = v.get("versionCode").and_then(|x| x.as_u64()).ok_or("нет versionCode")?;
+    let name = v.get("versionName").and_then(|x| x.as_str()).ok_or("нет versionName")?;
+    let channel = v.get("channel").and_then(|x| x.as_str()).ok_or("нет channel")?;
+    let files = v.get("files").and_then(|x| x.as_object()).ok_or("нет files")?;
+    let sig_b64 = v.get("sig").and_then(|x| x.as_str()).ok_or("нет подписи")?;
+
+    let mut canon = format!("v1\n{code}\n{name}\n{channel}\n");
+    let mut names: Vec<&String> = files.keys().collect();
+    names.sort();
+    for n in names {
+        let h = files[n].as_str().ok_or("хеш не строка")?;
+        canon.push_str(n);
+        canon.push(':');
+        canon.push_str(h);
+        canon.push('\n');
+    }
+
+    let sig = base64::engine::general_purpose::STANDARD
+        .decode(sig_b64)
+        .map_err(|_| "подпись не base64".to_string())?;
+    let key = RsaPublicKey::from_public_key_pem(OTA_PUBLIC_KEY).map_err(|e| e.to_string())?;
+    let verifying_key = VerifyingKey::<sha2::Sha256>::new(key);
+    let sig = rsa::pkcs1v15::Signature::try_from(sig.as_slice())
+        .map_err(|_| "подпись битая".to_string())?;
+    verifying_key
+        .verify(canon.as_bytes(), &sig)
+        .map_err(|_| "подпись не прошла".to_string())
+}
+
+fn sha256_file(path: &std::path::Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut h = Sha256::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        let n = f.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Сверка скачанного файла с хешем из подписанного манифеста.
+fn check_hash(path: &std::path::Path, expect: &str) -> Result<(), String> {
+    let actual = sha256_file(path)?;
+    if actual != expect {
+        let _ = std::fs::remove_file(path);
+        return Err("хеш файла не совпал — обновление отклонено".to_string());
+    }
+    Ok(())
+}
+
+/// OTA-проверка: подписанный version.json в релизе desktop-latest → баннер «Обновить»
+/// (тот же UI, что в APK; кнопка зовёт команду install_update).
+fn check_update(app: &tauri::AppHandle) {
+    let v = match fetch_version_json() {
         Ok(v) => v,
         Err(_) => return,
     };
+    if let Err(e) = verify_manifest(&v) {
+        report(app, &format!("подпись обновления: {e}"));
+        return;
+    }
     let latest = v.get("versionCode").and_then(|x| x.as_u64()).unwrap_or(0);
     let current = version_code();
     if latest <= current {
@@ -96,14 +176,45 @@ fn download(name: &str, dest: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Обновление: качаем ТОЛЬКО новый установщик/AppImage из релиза.
+/// Обновление: качаем ТОЛЬКО новый установщик/AppImage из релиза,
+/// после проверки подписи манифеста и SHA-256 файла.
 /// Данные (кошелёк, подписка, настройки) сохраняются: они лежат в профиле
 /// WebView (LOCALAPPDATA / ~/.local/share), а установка меняет только файлы программы.
 fn do_update(app: tauri::AppHandle) {
+    // 1) Свежий манифест: подпись обязательна, хеш — из него же.
+    let man = match fetch_version_json().and_then(|v| {
+        verify_manifest(&v)?;
+        Ok(v)
+    }) {
+        Ok(v) => v,
+        Err(e) => {
+            report(&app, &format!("манифест обновления: {e}"));
+            return;
+        }
+    };
+    let asset = if cfg!(windows) {
+        "Schedule_1.0.0_x64-setup.exe"
+    } else if std::env::var("APPIMAGE").is_ok() {
+        "Schedule_1.0.0_amd64.AppImage"
+    } else {
+        "Schedule_1.0.0_amd64.deb"
+    };
+    let expect = match man
+        .get("files")
+        .and_then(|f| f.get(asset))
+        .and_then(|x| x.as_str())
+    {
+        Some(h) => h.to_lowercase(),
+        None => {
+            report(&app, &format!("нет хеша {asset} в манифесте"));
+            return;
+        }
+    };
+
     #[cfg(windows)]
     {
         let dest = std::env::temp_dir().join("schedule-setup.exe");
-        if let Err(e) = download("Schedule_1.0.0_x64-setup.exe", &dest) {
+        if let Err(e) = download(asset, &dest).and_then(|()| check_hash(&dest, &expect)) {
             report(&app, &e);
             return;
         }
@@ -124,7 +235,7 @@ fn do_update(app: tauri::AppHandle) {
         // AppImage: файл программы заменяется на месте, профиль не трогается.
         if let Ok(appimage) = std::env::var("APPIMAGE") {
             let tmp = std::path::PathBuf::from(format!("{appimage}.new"));
-            if let Err(e) = download("Schedule_1.0.0_amd64.AppImage", &tmp) {
+            if let Err(e) = download(asset, &tmp).and_then(|()| check_hash(&tmp, &expect)) {
                 report(&app, &e);
                 return;
             }
@@ -144,7 +255,7 @@ fn do_update(app: tauri::AppHandle) {
         }
         // .deb: ставим через pkexec (система спросит пароль) — данные не трогаются.
         let dest = std::env::temp_dir().join("schedule-update.deb");
-        if let Err(e) = download("Schedule_1.0.0_amd64.deb", &dest) {
+        if let Err(e) = download(asset, &dest).and_then(|()| check_hash(&dest, &expect)) {
             report(&app, &e);
             return;
         }

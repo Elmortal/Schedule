@@ -9,6 +9,9 @@ tauri = { version = "2", features = [] }
 schedule_core = { path = "../../android/rust" }
 ureq = { version = "2", features = ["json"] }
 serde_json = "1"
+base64 = "0.22"
+rsa = { version = "0.9", features = ["sha2", "pem"] }
+sha2 = "0.10"
 
 [build-dependencies]
 tauri-build = { version = "2" }
