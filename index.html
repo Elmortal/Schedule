@@ -9,6 +9,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ИС-2.1-25">
+<meta property="og:title" content="ИС-2.1-25 — Расписание и мини-игры">
+<meta property="og:description" content="Расписание занятий и звонков, зимняя сессия, ежедневный подарок, змейка за деньги и премиум-версия сайта.">
+<meta property="og:url" content="https://elmortal.github.io/Schedule/index.html">
+<meta property="og:image" content="https://elmortal.github.io/Schedule/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ИС-2.1-25 — Расписание и мини-игры">
+<meta name="twitter:description" content="Расписание занятий и звонков, зимняя сессия, подарок, змейка и премиум-версия.">
+<meta name="twitter:image" content="https://elmortal.github.io/Schedule/preview.jpg">
 
 <style>
 :root {
@@ -3086,9 +3098,55 @@ admRefreshPayText();
 if (admActiveKey) admVerify(admActiveKey, true);
 
 /* ===== 💸 Ссылка-подарок от администратора: ?give=… =====
-   Получатель открывает ссылку — браузер начисляет деньги себе
-   один раз (nonce в is2125-grant-claimed). */
-function checkGiveLink() {
+   Начисление мгновенное; nonce пишется в локальный кэш и в
+   скрытый канал GIVE на общем сервере чата — ссылка
+   одноразовая для ВСЕХ. Если сервер недоступен, остаётся
+   локальная защита (как раньше). */
+function giveRemoteBase() {
+  return (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+    .replace(/\/ws(\?.*)?$/, "")
+    .replace(/^https:/i, "wss:")
+    .replace(/^http:/i, "ws:");
+}
+
+function giveRemoteClaim(nonce) {
+  // "fresh" — записано на сервере; "used" — уже забрано другим; "offline" — сервер недоступен
+  return new Promise(resolve => {
+    let done = false, sent = false, ws = null;
+    const line = "GIVE:" + nonce;
+    const finish = v => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { if (ws) ws.close(); } catch (e) {}
+      resolve(v);
+    };
+    const timer = setTimeout(() => finish("offline"), 7000);
+    try {
+      ws = new WebSocket(giveRemoteBase() + "/chat?channel=GIVE&name=" + encodeURIComponent("Сайт"));
+    } catch (e) { return finish("offline"); }
+    ws.onmessage = ev => {
+      let m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m) return;
+      if (m.type === "chat_init" && !sent) {
+        const msgs = Array.isArray(m.messages) ? m.messages : [];
+        const used = msgs.some(x => x && String(x.text || "") === line);
+        if (used) return finish("used");
+        try { ws.send(JSON.stringify({ type: "chat_msg", text: line })); sent = true; }
+        catch (e) { finish("offline"); }
+      } else if (m.type === "chat_msg" && sent && m.message && String(m.message.text || "") === line) {
+        finish("fresh");
+      } else if (m.type === "chat_error" && sent) {
+        finish("fresh");
+      }
+    };
+    ws.onerror = () => finish("offline");
+    ws.onclose = () => finish("offline");
+  });
+}
+
+async function checkGiveLink() {
   try {
     const u = new URL(location.href);
     const g = u.searchParams.get("give");
@@ -3117,6 +3175,13 @@ function checkGiveLink() {
     renderGift();
     renderPremiumStatus();
     notice("💸 Получено " + amount.toLocaleString("ru-RU") + " ₽ от администратора!");
+    const remote = await giveRemoteClaim(nonce);
+    if (remote === "used") {
+      addWallet(-amount, 0);
+      renderGift();
+      renderPremiumStatus();
+      notice("Ссылка уже использована другим человеком — начисление отменено", true);
+    }
   } catch (e) {}
 }
 
