@@ -2146,29 +2146,106 @@ img,video,canvas{max-width:100%}
 @media(max-width:400px){.pair{grid-template-columns:minmax(0,1fr) auto}}
 
 
-/* ===== MOBILE WIDGETS ANTI-OVERFLOW ===== */
+/* ===== PC HORIZONTAL WIDGETS GRID & MOBILE ANTI-OVERFLOW ===== */
+/* 1. Desktop & Tablet: schedule full-width, widgets arranged in neat horizontal rows below (no tall sidebar or dead space) */
+.content {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 16px;
+}
+.side {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+}
+.side-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.side-card .weather-foot,
+.side-card .callout {
+  margin-top: auto;
+}
+.side-card #cdToggleAllBtn {
+  margin-top: auto;
+}
+
+@media (max-width: 1024px) {
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+/* 2. Universal anti-overflow for all containers, widgets, and buttons */
 .app, .content, .side, .side-card, .card, .day-card, .hero, .hero-main, .clock-card,
 .games-meta, .games-extra, .potato-box, .soda-box, .snake-box, .chat-main, .chat-sidebar,
-.teacher-panel, .teacher-results, .week-col, .chart-card, .lb-box {
+.teacher-panel, .teacher-results, .week-col, .chart-card, .lb-box, .adm-section {
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
 }
-.side-card, .card, .day-card, .games-extra, .potato-box, .soda-box, .snake-box {
+.side-card, .card, .day-card, .games-extra, .potato-box, .soda-box, .snake-box, .adm-section {
   overflow-x: clip;
 }
-.weather-main, .weather-foot, .robux-head, .robux-main, .cd-sem-head, .cd-next-hol-top,
-.rate-row, .cd-hol-row, .bell-row, .clock-row, .day-head, .gift-row, .achv-head {
-  min-width: 0;
+.side-card .btn,
+.games-extra .btn,
+.potato-box .btn,
+.soda-box .btn,
+.snake-box .btn,
+.adm-section .btn,
+.vpnus-actions .btn,
+.modal .btn {
   max-width: 100%;
-}
-.weather-main > *, .clock-row > *, .robux-main > *, .rate-left, .cd-hol-left, .bell-row > * {
   min-width: 0;
-}
-.next-title, .next-meta, .weather-desc, .robux-sub, .cd-sem-sub, .pair-title, .callout, .bell-note {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+.tool-grid .btn {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 9px 10px;
+}
+.weather-main, .weather-foot, .robux-head, .robux-main, .cd-sem-head, .cd-next-hol-top,
+.rate-row, .cd-hol-row, .bell-row, .clock-row, .day-head, .gift-row, .achv-head,
+.weather-picker > div {
+  min-width: 0;
+  max-width: 100%;
+}
+.weather-main > *, .clock-row > *, .robux-main > *, .rate-left, .cd-hol-left, .bell-row > *,
+.weather-picker > div > * {
+  min-width: 0;
+}
+.weather-picker > div {
+  flex-wrap: nowrap;
+}
+.weather-picker > div .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.weather-picker > div .btn {
+  flex-shrink: 0;
+}
+.next-title, .next-meta, .weather-desc, .robux-sub, .cd-sem-sub, .pair-title, .callout, .bell-note,
+.weather-foot span, .weather-foot a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 3. Strict mobile layout (<= 680px): zero horizontal overflow on widgets and buttons */
 @media (max-width: 680px) {
+  html, body {
+    max-width: 100vw;
+    overflow-x: clip;
+  }
   .app {
     width: 100%;
     max-width: 100vw;
@@ -2176,10 +2253,12 @@ img,video,canvas{max-width:100%}
   }
   .side {
     grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px;
     width: 100%;
   }
   .side-card {
     width: 100%;
+    height: auto;
     padding: 15px 14px;
     border-radius: 22px;
   }
@@ -2187,7 +2266,16 @@ img,video,canvas{max-width:100%}
     transform: none;
     border-radius: 22px;
   }
-  .search-wrap, .game-pick, .soda-actions .btn {
+  .btn, .pill {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .toolbar .btn {
+    white-space: nowrap;
+  }
+  .search-wrap, .game-pick, .soda-actions .btn, .adm-form-row .input, .adm-form-row .select {
     min-width: 0 !important;
   }
   .games-switcher {
@@ -2198,16 +2286,32 @@ img,video,canvas{max-width:100%}
   .weather-ico { font-size: 32px; }
   .weather-meta, .weather-days { gap: 5px; }
   .w-stat, .w-day { padding: 6px 4px; min-width: 0; }
-  .rate-conv { grid-template-columns: minmax(0, 1fr) 86px; }
+  .rate-conv { grid-template-columns: minmax(0, 1fr) minmax(94px, 108px); }
   .robux-main { flex-wrap: wrap; gap: 4px 8px; }
   .cd-sem-timer { font-size: 15px; }
   .cd-next-hol-timer { font-size: 14px; }
   .countdown { font-size: 20px; }
   .clock { font-size: 28px; }
   .ring-wrap, .ring-wrap svg { width: 66px; height: 66px; }
-  .tool-grid { gap: 6px; }
-  .tool-grid .btn { padding: 8px 8px; font-size: 11.5px; }
+  .tool-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tool-grid .btn {
+    padding: 8px 8px;
+    font-size: 11.5px;
+    gap: 5px;
+    min-height: 38px;
+  }
+  .bell-row {
+    gap: 6px;
+    font-size: 12.5px;
+  }
   .bell-row.now-bell { margin: 0; padding: 8px 6px; }
+  .weather-foot {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
   .snake-dpad {
     grid-template-columns: repeat(3, minmax(46px, 54px));
     grid-template-rows: repeat(2, 48px);
@@ -2216,42 +2320,123 @@ img,video,canvas{max-width:100%}
   .durak-lobby .setting-row input,
   .durak-lobby .setting-row .durak-seg { max-width: 100% !important; width: 100%; }
 }
+
 @media (max-width: 380px) {
   .side-card, .hero-main, .clock-card, .day-card { padding: 14px 12px; }
   .tool-grid { grid-template-columns: minmax(0, 1fr); }
   .rate-conv { grid-template-columns: minmax(0, 1fr); }
   .weather-meta { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 11px; }
   .soda-flavors { grid-template-columns: minmax(0, 1fr); }
+  .weather-picker > div { flex-wrap: wrap; }
+  .weather-picker > div .btn { width: 100%; }
 }
 
-/* ===== 🎰 Казино ===== */
-.casino-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.casino-tab{flex:1;min-width:120px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);border-radius:14px;padding:10px 12px;font-weight:750;font-size:13px;cursor:pointer;transition:.16s}
-.casino-tab:hover{border-color:var(--line-strong);color:var(--text)}
-.casino-tab.active{border-color:var(--accent);color:var(--text);background:color-mix(in srgb, var(--accent) 16%, var(--surface2))}
-.casino-betbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface2);margin-bottom:14px}
-.casino-betbar>span{font-weight:750;font-size:13px;color:var(--muted)}
-.casino-betbar input{width:110px;min-width:0}
-.casino-chips{display:flex;gap:6px;flex-wrap:wrap}
-.casino-chips .pill{cursor:pointer;border:1px solid var(--line);background:var(--surface3);color:var(--text);font-size:12px;font-weight:750;padding:6px 12px;border-radius:999px}
-.casino-chips .pill:hover{border-color:var(--accent)}
-.casino-game{display:flex;flex-direction:column;gap:14px;align-items:center;padding:16px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface2)}
-.casino-reels{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.casino-reel{width:84px;height:84px;display:flex;align-items:center;justify-content:center;font-size:42px;background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;box-shadow:inset 0 0 18px rgba(0,0,0,.35)}
-.casino-dice-num{font-size:56px;font-weight:850;letter-spacing:2px;font-variant-numeric:tabular-nums}
-.casino-dice-targets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.casino-coin{font-size:64px;line-height:1}
-.casino-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.casino-result{min-height:24px;font-weight:800;font-size:15px;text-align:center}
-.casino-result.win{color:var(--mint)}
-.casino-result.lose{color:var(--pink)}
-.casino-stats{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--muted);font-weight:650}
-.casino-spin-anim{animation:cslot .12s linear infinite}
-@keyframes cslot{50%{transform:translateY(-3px)}}
-@media (max-width:430px){
-  .casino-reel{width:64px;height:64px;font-size:32px}
-  .casino-tab{min-width:0}
-  .casino-betbar input{width:90px}
+
+/* ===== WINTER SESSION (CONSULTATIONS & EXAMS) ===== */
+.session-card {
+  margin-top: 14px;
+  border-color: color-mix(in srgb, var(--gold) 35%, var(--m3-outline));
+}
+.session-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.session-item {
+  border: 1px solid var(--m3-outline);
+  background: var(--m3-surface-low);
+  border-radius: 22px 22px 22px 8px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+  transition: transform .26s var(--m3-spring), border-color .2s ease, background .2s ease;
+}
+.session-item:hover {
+  transform: translateY(-2px);
+  background: var(--m3-surface-high);
+  border-color: var(--m3-outline-strong);
+}
+.session-item.is-exam {
+  border-left: 4px solid var(--red);
+}
+.session-item.is-consult {
+  border-left: 4px solid var(--cyan);
+}
+.session-item.is-past {
+  opacity: .58;
+}
+.session-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.session-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.session-badge.exam {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  color: var(--red);
+  border: 1px solid color-mix(in srgb, var(--red) 42%, transparent);
+}
+.session-badge.consult {
+  background: color-mix(in srgb, var(--cyan) 16%, transparent);
+  color: var(--cyan);
+  border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
+}
+.session-when {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.session-subject {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.session-meta {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.pair.is-exam {
+  border-color: color-mix(in srgb, var(--red) 42%, var(--m3-outline));
+}
+.pair.is-exam:before {
+  background: var(--red);
+}
+.pair.is-consult:before {
+  background: var(--cyan);
+}
+@media (max-width: 960px) {
+  .session-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .session-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .session-item {
+    padding: 13px 14px;
+  }
+  .session-item:hover {
+    transform: none;
+  }
 }
 
 </style>
@@ -2581,6 +2766,20 @@ img,video,canvas{max-width:100%}
       </aside>
     </div>
 
+    <section class="card day-card session-card hidden" id="sessionSection">
+      <div class="day-head">
+        <div>
+          <h3>🎓 Зимняя сессия · консультации и экзамены</h3>
+          <p>Группа ИС-2.1-25 · 2026–2027 уч. год (кликни по карточке, чтобы открыть день в расписании)</p>
+        </div>
+        <div class="day-head-right">
+          <span class="count" id="sessionCount">3 события</span>
+          <button type="button" class="btn sm" id="copySessionBtn">▣ Копировать</button>
+        </div>
+      </div>
+      <div class="session-grid" id="sessionGrid"></div>
+    </section>
+
     <div class="card day-card" id="teachersSection" style="margin-top:14px">
       <div class="day-head">
         <div><h3>👨‍🏫 Расписание преподавателей</h3><p>Выбери преподавателя или найди его по фамилии и инициалам</p></div>
@@ -2712,10 +2911,6 @@ img,video,canvas{max-width:100%}
       <button type="button" class="game-pick" data-game="snake">
         <div class="game-pick-ico">🐍</div>
         <div><b>Змейка</b><small>Классическая аркада</small></div>
-      </button>
-      <button type="button" class="game-pick" data-game="casino">
-        <div class="game-pick-ico">🎰</div>
-        <div><b>Казино 2 Туза</b><small>Слоты, кости, рулетка</small></div>
       </button>
     </div>
 
@@ -3064,18 +3259,6 @@ img,video,canvas{max-width:100%}
             <button type="button" class="durak-seg-btn" data-game-mode="transfer">Переводной</button>
           </div>
         </div>
-        <div class="setting-row">
-          <div>
-            <b>💰 Ставка партии</b>
-            <small>Из общего кошелька: победитель получает ставку, проигравший платит её в кассу</small>
-          </div>
-          <div class="durak-seg" id="durakStakeSeg">
-            <button type="button" class="durak-seg-btn active" data-stake="0">0 ₽</button>
-            <button type="button" class="durak-seg-btn" data-stake="50">50 ₽</button>
-            <button type="button" class="durak-seg-btn" data-stake="100">100 ₽</button>
-            <button type="button" class="durak-seg-btn" data-stake="500">500 ₽</button>
-          </div>
-        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
           <button class="btn primary" id="durakJoin">Создать / войти</button>
           <button class="btn" id="durakCopyRoom" disabled>Скопировать код</button>
@@ -3096,7 +3279,6 @@ img,video,canvas{max-width:100%}
             <span class="durak-pill" id="durakRulesBadge">Подкидной · 36</span>
             <span class="durak-pill deck" id="durakDeckCount">🂠 Колода: 0</span>
             <span class="durak-pill" id="durakTrump">Козырь: —</span>
-            <span class="durak-pill" id="durakStakePill" hidden>💰 Ставка: 0 ₽</span>
           </div>
         </div>
 
@@ -3203,72 +3385,6 @@ img,video,canvas{max-width:100%}
       </div>
 <div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="snake"></div></div>
     </div>
-    </div>
-
-    <div id="gamePanel-casino" class="hidden">
-      <div class="card day-card">
-        <div class="day-head">
-          <div>
-            <h3>🎰 Казино SFC</h3>
-            <p>Слоты, кости и рулетка на игровую валюту — общий кошелёк с рестораном и дураком</p>
-          </div>
-          <span class="count" id="casinoBalance">Касса: —</span>
-        </div>
-
-        <div class="casino-tabs" id="casinoTabs">
-          <button type="button" class="casino-tab active" data-casino="slots">🎰 Слоты</button>
-          <button type="button" class="casino-tab" data-casino="dice">🎲 Кости</button>
-          <button type="button" class="casino-tab" data-casino="roulette">🎡 Рулетка</button>
-        </div>
-
-        <div class="casino-betbar">
-          <span>Ставка</span>
-          <input type="number" class="input" id="casinoBet" value="10" min="1" step="1">
-          <div class="casino-chips">
-            <button type="button" class="pill" data-cbet="10">10</button>
-            <button type="button" class="pill" data-cbet="50">50</button>
-            <button type="button" class="pill" data-cbet="100">100</button>
-            <button type="button" class="pill" data-cbet="max">💰 Макс</button>
-          </div>
-        </div>
-
-        <div class="casino-game" id="casinoGame-slots">
-          <div class="casino-reels">
-            <div class="casino-reel" id="casinoReel0">🍒</div>
-            <div class="casino-reel" id="casinoReel1">🍋</div>
-            <div class="casino-reel" id="casinoReel2">🍇</div>
-          </div>
-          <button type="button" class="btn primary" id="casinoSpinBtn">🎰 Крутить</button>
-          <div class="casino-result" id="casinoSlotsResult"></div>
-          <div class="date-small">777 ×120 · ⭐⭐⭐ ×50 · 🍇🍇🍇 ×30 · 🔔🔔🔔 ×18 · 🍋🍋🍋 ×10 · 🍒🍒🍒 ×6 · пары 🍒 ×1.5</div>
-        </div>
-
-        <div class="casino-game hidden" id="casinoGame-dice">
-          <div class="casino-dice-num" id="casinoDiceNum">?</div>
-          <div class="casino-dice-targets">
-            <button type="button" class="btn" id="casinoDiceUnder">📉 Меньше 50 · ×1.96</button>
-            <button type="button" class="btn" id="casinoDiceOver">📈 Больше 50 · ×1.96</button>
-            <button type="button" class="btn" id="casinoDiceLucky">🍀 Ровно 7 · ×90</button>
-          </div>
-          <div class="casino-result" id="casinoDiceResult"></div>
-          <div class="date-small">Кубик 1–100: «меньше/больше 50» — почти шанс 50/50, «ровно 7» — редкий, но щедрый</div>
-        </div>
-
-        <div class="casino-game hidden" id="casinoGame-roulette">
-          <div class="casino-reel" id="casinoRouletteWheel" style="width:96px;height:96px;font-size:44px">🎡</div>
-          <div class="casino-dice-targets">
-            <button type="button" class="btn" id="casinoRouletteRed">🔴 Красное · ×2</button>
-            <button type="button" class="btn" id="casinoRouletteBlack">⚫ Чёрное · ×2</button>
-            <button type="button" class="btn" id="casinoRouletteZero">🟢 Зеро · ×36</button>
-          </div>
-          <div class="casino-result" id="casinoRouletteResult"></div>
-          <div class="date-small">Европейская рулетка 0–36: красное/чёрное ×2 (шанс 18/37), зеро — банк забирает все</div>
-        </div>
-
-        <div class="casino-stats" id="casinoStats">Ставок: 0 · Побед: 0 · Профит: 0 ₽</div>
-
-        <div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="casino"></div></div>
-      </div>
     </div>
   </section>
 
@@ -3604,7 +3720,6 @@ img,video,canvas{max-width:100%}
             <option value="durak">Дурак</option>
             <option value="snake">Змейка</option>
             <option value="soda">Газировка</option>
-            <option value="casino">Казино</option>
           </select>
         </div>
         <div class="adm-form-row">
@@ -3930,13 +4045,129 @@ img,video,canvas{max-width:100%}
   const SHORT_DAYS = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
   const THEMES = ["dark","neon","emerald","sunset","amoled","light"];
   const BELL = {
-    1:["08:30–09:50","10:00–11:20","11:30–12:50","13:20–14:40","14:50–16:10","16:20–17:40"],
+    1:["08:50–09:50","10:00–11:20","11:30–12:50","13:20–14:40","14:50–16:10","16:20–17:40"],
     2:["08:30–09:50","10:00–11:20","11:30–12:50","13:20–14:40","14:50–16:10","16:20–17:40"],
     3:["08:30–09:30","09:40–10:40","10:50–11:50","13:20–14:20","14:30–15:30","15:40–16:40"],
     4:["08:30–09:50","10:00–11:20","11:30–12:50","13:20–14:40","14:50–16:10","16:20–17:40"],
     5:["08:30–09:50","10:00–11:20","11:30–12:50","13:20–14:40","14:50–16:10","16:20–17:40"],
     6:["08:30–09:30","09:40–10:40","10:50–11:50","12:20–13:20","13:30–14:30","14:40–15:40"]
   };
+  /* Winter Session 2026–2027 for ИС-2.1-25 (excluding Dec 22 ЭВМ consultation) */
+  const SESSION_IS2125 = [
+    {
+      year: 2026, month: 11, day: 25, dow: 5,
+      number: 4,
+      startLabel: "13:20",
+      time: "13:20–14:40",
+      subject: "Теория вероятностей и математическая статистика (Консультация)",
+      shortSubject: "Теория вероятностей и математическая статистика",
+      teacher: "Твердохлебов Е.В.",
+      room: "104",
+      sessionType: "consult"
+    },
+    {
+      year: 2026, month: 11, day: 26, dow: 6,
+      number: 1,
+      startLabel: "08:30",
+      time: "08:30–10:30",
+      subject: "Элементы высшей математики (ЭКЗАМЕН)",
+      shortSubject: "Элементы высшей математики",
+      teacher: "Едигарян М.С.",
+      room: "206",
+      sessionType: "exam"
+    },
+    {
+      year: 2026, month: 11, day: 28, dow: 1,
+      number: 4,
+      startLabel: "13:20",
+      time: "13:20–15:20",
+      subject: "Теория вероятностей и математическая статистика (ЭКЗАМЕН)",
+      shortSubject: "Теория вероятностей и математическая статистика",
+      teacher: "Твердохлебов Е.В.",
+      room: "104",
+      sessionType: "exam"
+    }
+  ];
+
+  function isTargetSessionGroup() {
+    return clean(settings.group).toUpperCase().replace(/\s+/g, "") === "ИС-2.1-25";
+  }
+
+  function mergeSessionIntoSchedule(days) {
+    const out = Array.isArray(days) ? days.map(d => ({ ...d, pairs: [...(d.pairs || [])] })) : [];
+    if (!isTargetSessionGroup()) return out;
+
+    for (const ev of SESSION_IS2125) {
+      const evDate = new Date(ev.year, ev.month, ev.day);
+      const k = dateKey(evDate);
+      let dayObj = out.find(d => dateKey(d.date) === k);
+      if (!dayObj) {
+        dayObj = { date: evDate, dow: ev.dow, pairs: [] };
+        out.push(dayObj);
+      }
+      const already = dayObj.pairs.some(p =>
+        clean(p.subject).toLowerCase() === clean(ev.subject).toLowerCase() ||
+        (p.sessionType === ev.sessionType && clean(p.subject).toLowerCase().includes(ev.shortSubject.toLowerCase()))
+      );
+      if (!already) {
+        dayObj.pairs.push({
+          number: ev.number,
+          subject: ev.subject,
+          teacher: ev.teacher,
+          room: ev.room,
+          time: ev.time,
+          group: "ИС-2.1-25",
+          sessionType: ev.sessionType,
+          startLabel: ev.startLabel
+        });
+        dayObj.pairs.sort((a, b) => (a.time || "").localeCompare(b.time || "") || a.number - b.number);
+      }
+    }
+    return out.sort((a, b) => a.date - b.date);
+  }
+
+  function renderSessionSection() {
+    const sec = $("sessionSection");
+    const grid = $("sessionGrid");
+    if (!sec || !grid) return;
+    if (!isTargetSessionGroup()) {
+      sec.classList.add("hidden");
+      return;
+    }
+    sec.classList.remove("hidden");
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    $("sessionCount").textContent = `${SESSION_IS2125.length} события`;
+
+    grid.innerHTML = SESSION_IS2125.map(ev => {
+      const d = new Date(ev.year, ev.month, ev.day);
+      const dk = dateKey(d);
+      const r = pairRange({ date: d }, ev);
+      const isPast = r ? now >= r.end : false;
+      const diffDays = Math.round((d - todayStart) / 86400000);
+      const relLabel = isPast
+        ? "Завершено"
+        : diffDays === 0 ? "Сегодня"
+        : diffDays === 1 ? "Завтра"
+        : diffDays > 1 ? `Через ${diffDays} дн.`
+        : "";
+      const isExam = ev.sessionType === "exam";
+      return `
+        <article class="session-item ${isExam ? "is-exam" : "is-consult"} ${isPast ? "is-past" : ""}" data-session-jump="${esc(dk)}">
+          <div class="session-top">
+            <span class="session-badge ${isExam ? "exam" : "consult"}">${isExam ? "🔥 ЭКЗАМЕН" : "📘 Консультация"}</span>
+            <span class="session-when">${SHORT_DAYS[ev.dow]}, ${fmtDate(d)} · ${esc(ev.startLabel)}</span>
+          </div>
+          <div class="session-subject">${esc(ev.shortSubject)}</div>
+          <div class="session-meta">
+            <span class="meta-pill">👤 ${esc(ev.teacher)}</span>
+            <span class="meta-pill">🚪 Каб. ${esc(ev.room)}</span>
+            ${relLabel ? `<span class="meta-pill" style="color:${isPast ? "var(--muted)" : isExam ? "var(--red)" : "var(--mint)"}">${esc(relLabel)}</span>` : ""}
+          </div>
+        </article>`;
+    }).join("");
+  }
+
   const SUBJECT_PALETTE = [
     "#818cf8","#34d399","#38bdf8","#fb7185","#fbbf24",
     "#c084fc","#2dd4bf","#fb923c","#a3e635","#f472b6"
@@ -4159,7 +4390,7 @@ img,video,canvas{max-width:100%}
     if (!cached || !cached.html) return false;
     const data = parseHtml(cached.html);
     if (!data.length) return false;
-    schedule = data;
+    schedule = mergeSessionIntoSchedule(data);
     lastUpdated = new Date(cached.ts);
     $("sideCache").textContent = lastUpdated.toLocaleTimeString("ru-RU", { hour:"2-digit", minute:"2-digit" });
     if (!selectedDate) {
@@ -4216,7 +4447,7 @@ img,video,canvas{max-width:100%}
         const data = parseHtml(html);
         if (!data.length) throw new Error("Не удалось распознать дни расписания");
 
-        schedule = data;
+        schedule = mergeSessionIntoSchedule(data);
         lastUpdated = new Date();
         _schedBackoffUntil = 0;
         store.set("is2125-cache-" + settings.group, { html, ts: lastUpdated.toISOString() });
@@ -4235,7 +4466,13 @@ img,video,canvas{max-width:100%}
         const hasCache = schedule.length > 0 || loadFromCache();
         $("sourceState").textContent = hasCache ? "офлайн-кэш" : "ошибка";
         setStatus(hasCache ? "Показан офлайн-кэш" : "Нет связи с источником", true, hasCache ? "Офлайн" : "Ошибка");
-        if (!hasCache) {
+        if (!hasCache && isTargetSessionGroup()) {
+          schedule = mergeSessionIntoSchedule([]);
+          if (schedule.length) {
+            selectedDate = schedule[0].date;
+            renderAll();
+          }
+        } else if (!hasCache) {
           $("schedule").innerHTML = `
             <div class="empty">
               <b>Не удалось загрузить расписание</b>
@@ -4422,12 +4659,14 @@ img,video,canvas{max-width:100%}
     if (st.state === "current") classes.push("current");
     if (st.state === "past") classes.push("past");
     if (settings.dimPast) classes.push("dim-past");
+    if (p.sessionType === "exam") classes.push("is-exam");
+    if (p.sessionType === "consult") classes.push("is-consult");
 
     return `
       <article class="${classes.join(" ")}" style="--pair-color:${color}" data-uid="${esc(uid)}" data-dkey="${esc(dateKey(d.date))}" data-pnum="${p.number}">
         <div class="pair-time">
           ${esc(p.time || "—")}
-          <div><span class="pair-num">${p.number} ПАРА</span></div>
+          <div><span class="pair-num">${p.sessionType === "exam" ? "🔥 ЭКЗАМЕН" : p.sessionType === "consult" ? "📘 КОНСУЛЬТ." : p.number + " ПАРА"}</span></div>
           ${showDateTag ? `<div style="font-size:10px;color:var(--muted);margin-top:4px">${SHORT_DAYS[d.dow]}, ${fmtDate(d.date)}</div>` : ""}
         </div>
         <div>
@@ -4762,7 +5001,7 @@ img,video,canvas{max-width:100%}
         <div class="chart-card" style="${isToday ? "border-color:color-mix(in srgb,var(--mint) 55%,transparent)" : ""}">
           <h4><span>${name}</span>${isToday ? '<span style="color:var(--mint);font-size:11px">● Сегодня</span>' : ""}</h4>
           ${rows}
-          ${key === 1 ? '<div class="bell-note">Линейка: 08:15–08:30 · Классный час: 13:20–13:40</div>' : ""}
+          ${key === 1 ? '<div class="bell-note">Линейка: 08:15–08:30 · Классный час: 08:30–08:50 и 13:20–13:40</div>' : ""}
         </div>`;
     }).join("");
   }
@@ -4796,21 +5035,23 @@ img,video,canvas{max-width:100%}
     renderHomework();
     renderAnalytics();
     renderBells();
+  renderSessionSection();
     renderFavs();
+    renderSessionSection();
     updateLiveWidgets();
   }
 
   /* View & Mini-game Switching */
   let activeMiniGame = store.get("is2125-minigame", "potato");
   if (activeMiniGame === "soda") activeMiniGame = "potato"; /* старый сейв: газировка слита в ресторан */
-  if (!["potato","durak","snake","casino"].includes(activeMiniGame)) activeMiniGame = "potato";
+  if (!["potato","durak","snake"].includes(activeMiniGame)) activeMiniGame = "potato";
 
   function switchMiniGame(game) {
     if (game === "soda") game = "potato"; /* газировка слита в ресторан SFC */
-    if (!["potato","durak","snake","casino"].includes(game)) game = "potato";
+    if (!["potato","durak","snake"].includes(game)) game = "potato";
     activeMiniGame = game;
     store.set("is2125-minigame", game);
-    ["potato","durak","snake","casino"].forEach(g => {
+    ["potato","durak","snake"].forEach(g => {
       $("gamePanel-" + g)?.classList.toggle("hidden", g !== game);
     });
     document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
@@ -5150,6 +5391,31 @@ img,video,canvas{max-width:100%}
 
   $("exportIcs").onclick = exportCalendar;
   $("copyDayTop").onclick = copyDay;
+  if ($("sessionGrid")) {
+    $("sessionGrid").addEventListener("click", e => {
+      const card = e.target.closest("[data-session-jump]");
+      if (!card) return;
+      const target = schedule.find(x => dateKey(x.date) === card.dataset.sessionJump);
+      if (target) {
+        selectedDate = target.date;
+        renderSchedule();
+        $("scheduleView")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  }
+  if ($("copySessionBtn")) {
+    $("copySessionBtn").onclick = () => {
+      const lines = [
+        "🎓 Зимняя сессия · ИС-2.1-25 (2026–2027)",
+        ...SESSION_IS2125.map(ev => {
+          const d = new Date(ev.year, ev.month, ev.day);
+          const tag = ev.sessionType === "exam" ? "ЭКЗАМЕН" : "Консультация";
+          return `${DAY_NAMES[ev.dow]}, ${fmtDate(d)} · ${ev.startLabel} — ${ev.shortSubject} (${tag}), каб. ${ev.room}, ${ev.teacher}`;
+        })
+      ];
+      copyText(lines.join("\n"), "Расписание сессии скопировано");
+    };
+  }
   $("copyWeek").onclick = copyWeek;
   $("printDay").onclick = () => window.print();
   $("compactMode").onclick = () => {
@@ -5339,7 +5605,7 @@ img,video,canvas{max-width:100%}
   /* Permanent Leaderboards across all games (never cleared by resets) */
   const PERM_LB_KEY = "is2125-permanent-leaderboards-v1";
   function loadPermLb() {
-    const base = { potato: [], durak: [], snake: [], soda: [], casino: [] };
+    const base = { potato: [], durak: [], snake: [], soda: [] };
     const saved = store.get(PERM_LB_KEY, null);
     if (!saved || typeof saved !== "object") return base;
     for (const k of Object.keys(base)) {
@@ -5401,7 +5667,7 @@ img,video,canvas{max-width:100%}
 
   function applyServerBoards(serverBoards) {
     if (!serverBoards || typeof serverBoards !== "object") return;
-    for (const g of ["potato", "durak", "snake", "soda", "casino"]) {
+    for (const g of ["potato", "durak", "snake", "soda"]) {
       if (Array.isArray(serverBoards[g])) {
         permLb[g] = serverBoards[g]
           .slice()
@@ -5712,11 +5978,6 @@ img,video,canvas{max-width:100%}
   let durakDeckSize = Number(localStorage.getItem("is2125-durak-deck") || 36);
   if (![24, 36, 54].includes(durakDeckSize)) durakDeckSize = 36;
   let durakMode = localStorage.getItem("is2125-durak-mode") === "transfer" ? "transfer" : "throwin";
-  let durakStake = Number(localStorage.getItem("is2125-durak-stake") || 0);
-  if (![0, 50, 100, 500].includes(durakStake)) durakStake = 0;
-  let durakBetSettled = false;
-  let durakEscrow = Number(localStorage.getItem("is2125-durak-escrow") || 0);
-  let durakEscrowTried = durakEscrow > 0;
   let durakSortMode = ["off", "suit", "rank"].includes(localStorage.getItem("is2125-durak-sort"))
     ? localStorage.getItem("is2125-durak-sort")
     : "off";
@@ -5762,21 +6023,8 @@ img,video,canvas{max-width:100%}
     document.querySelectorAll("#durakModeSeg [data-game-mode]").forEach(b => {
       b.classList.toggle("active", b.dataset.gameMode === durakMode);
     });
-    document.querySelectorAll("#durakStakeSeg [data-stake]").forEach(b => {
-      b.classList.toggle("active", Number(b.dataset.stake) === durakStake);
-    });
   }
   syncDurakLobbySegments();
-
-  document.querySelectorAll("#durakStakeSeg [data-stake]").forEach(b => {
-    b.onclick = () => {
-      durakStake = Number(b.dataset.stake);
-      localStorage.setItem("is2125-durak-stake", String(durakStake));
-      syncDurakLobbySegments();
-      const pill = $("durakStakePill");
-      if (pill) { pill.hidden = durakStake === 0; pill.textContent = `💰 Ставка: ${durakStake} ₽`; }
-    };
-  });
 
   document.querySelectorAll("#durakDeckSeg [data-deck-size]").forEach(b => {
     b.onclick = () => {
@@ -5831,29 +6079,6 @@ img,video,canvas{max-width:100%}
 
     durakState = s;
 
-    /* 💰 Ставка партии: резерв на старте, расчёт один раз на финише */
-    if (s.status !== "finished") durakBetSettled = false;
-    if (s.status === "waiting") {
-      if (durakEscrow > 0 && window.__wallet) { window.__wallet.add(durakEscrow); toast("💰 Ставка возвращена"); }
-      durakEscrow = 0; durakEscrowTried = false;
-      try { localStorage.removeItem("is2125-durak-escrow"); } catch (e) { }
-    }
-    if (s.status === "playing" && !durakEscrowTried && durakStake > 0 && durakToken && Array.isArray(s.players) && s.players.some(p => p.id === durakToken)) {
-      durakEscrowTried = true;
-      if (window.__wallet && window.__wallet.spend(durakStake)) {
-        durakEscrow = durakStake;
-        try { localStorage.setItem("is2125-durak-escrow", String(durakEscrow)); } catch (e) { }
-        toast(`💰 Ставка ${durakStake} ₽ зарезервирована`);
-      } else {
-        toast("💸 Недостаточно средств — партия без ставки");
-      }
-    }
-    const stakePill = $("durakStakePill");
-    if (stakePill) {
-      stakePill.hidden = !(durakStake > 0 || durakEscrow > 0);
-      stakePill.textContent = durakEscrow > 0 ? `💰 Ставка: ${durakEscrow} ₽ (в игре)` : `💰 Ставка: ${durakStake} ₽`;
-    }
-
     const isPlaying = s.status === "playing";
     const isAttacker = Boolean(durakToken && durakToken === s.attackerId);
     const isDefender = Boolean(durakToken && durakToken === s.defenderId);
@@ -5903,20 +6128,6 @@ img,video,canvas{max-width:100%}
         window._durakWon = true;
         const curWins = (permLb.durak.find(x => x.name.toLowerCase() === meP.name.toLowerCase())?.score || 0) + 1;
         recordGameScore("durak", meP.name, curWins, `${curWins} побед`, `колода ${s.deckSize}`);
-      }
-      /* 💰 Расчёт ставки: один раз на партию. winnerId = проигравший. */
-      if (!durakBetSettled) {
-        durakBetSettled = true;
-        if (durakEscrow > 0 && window.__wallet) {
-          const stake = durakEscrow;
-          durakEscrow = 0; durakEscrowTried = false;
-          try { localStorage.removeItem("is2125-durak-escrow"); } catch (e) { }
-          const iWon = Boolean(s.winnerId && meP && meP.id !== s.winnerId);
-          const iLost = Boolean(s.winnerId && meP && meP.id === s.winnerId);
-          if (iWon) { window.__wallet.add(stake * 2); toast(`🏆 Ставка выиграна: +${stake} ₽`); beep(880, 0.12); }
-          else if (iLost) { toast(`💸 Ставка проиграна: −${stake} ₽`); }
-          else { window.__wallet.add(stake); toast("💰 Ставка возвращена"); }
-        }
       }
       $("durakBannerText").textContent = loser
         ? `Партия завершена! В дураках остался: ${loser.name}`
@@ -6094,15 +6305,6 @@ img,video,canvas{max-width:100%}
     durakSocket = null;
     durakState = null;
     durakSelected.clear();
-    if (durakEscrow > 0 && window.__wallet && (!durakState || durakState.status !== "playing")) {
-      window.__wallet.add(durakEscrow);
-      toast("💰 Ставка возвращена (выход до начала партии)");
-    }
-    if (durakState && durakState.status === "playing" && durakEscrow > 0) {
-      toast("💸 Ставка сгорела (выход из активной партии)");
-    }
-    durakEscrow = 0; durakEscrowTried = false; durakBetSettled = false;
-    try { localStorage.removeItem("is2125-durak-escrow"); } catch (e) { }
     $("durakGame").hidden = true;
     $("durakLobby").style.display = "";
     $("durakStatus").textContent = "Не подключён";
@@ -6453,7 +6655,6 @@ img,video,canvas{max-width:100%}
       if (eatingRegular) {
         score += scoreMult;
         applesEaten++;
-        if (window.__wallet) window.__wallet.add(1); /* 🍎 → общий кошелёк */
         beep(720, 0.08);
         food = randomFreeCell();
         if (!food) return endSnakeGame(true);
@@ -6464,7 +6665,6 @@ img,video,canvas{max-width:100%}
       } else if (eatingBonus) {
         score += 3 * scoreMult;
         snakeStats.bonusEaten++;
-        if (window.__wallet) window.__wallet.add(5); /* ⭐ золотое яблоко → общий кошелёк */
         beep(980, 0.14);
         bonusFood = null;
         bonusTicks = 0;
@@ -6808,8 +7008,7 @@ img,video,canvas{max-width:100%}
 
     if ($("potDishMode")) $("potDishMode").value = st.dishMode;
 
-    function walletNotify() { try { document.dispatchEvent(new CustomEvent("wallet-changed")); } catch (e) { } }
-    function save() { store.set(STORAGE_KEY, st); walletNotify(); }
+    function save() { store.set(STORAGE_KEY, st); }
     function addLog(msg) {
       st.log.unshift(`День ${st.day}: ${msg}`);
       if (st.log.length > 24) st.log.length = 24;
@@ -8020,13 +8219,6 @@ img,video,canvas{max-width:100%}
     }, 1000);
 
     // Expose Admin API for SFC
-    // Единый кошелёк: общий для ресторана SFC, дурака (ставки) и казино
-    window.__wallet = {
-      get() { return st.money; },
-      add(v) { v = Math.round(Number(v) || 0); if (v > 0) { st.money += v; save(); renderSfc(); } return st.money; },
-      spend(v) { v = Math.round(Number(v) || 0); if (v <= 0) return true; if (st.money < v) return false; st.money -= v; save(); renderSfc(); return true; },
-      pay(v) { v = Math.round(Number(v) || 0); const p = Math.max(0, Math.min(v, st.money)); if (p > 0) { st.money -= p; save(); renderSfc(); } return p; }
-    };
     window._sfcAdmin = {
       setMoney(v) { st.money = Math.max(0, Math.floor(Number(v) || 0)); save(); renderSfc(); },
       addMoney(v) { st.money = Math.max(0, st.money + Math.floor(Number(v) || 0)); save(); renderSfc(); },
@@ -8160,180 +8352,6 @@ img,video,canvas{max-width:100%}
   })();
 
 
-  /* ===== 🎰 Казино: общий кошелёк с рестораном и дураком ===== */
-  (() => {
-    const CKEY = "is2125-casino-v1";
-    let cst = store.get(CKEY, null);
-    if (!cst || typeof cst !== "object") cst = { bets: 0, wins: 0, profit: 0, biggest: 0 };
-    cst.bets = Math.max(0, Math.round(Number(cst.bets) || 0));
-    cst.wins = Math.max(0, Math.round(Number(cst.wins) || 0));
-    cst.profit = Math.round(Number(cst.profit) || 0);
-    cst.biggest = Math.max(0, Math.round(Number(cst.biggest) || 0));
-    const saveC = () => store.set(CKEY, cst);
-    window._casinoSnapshot = () => ({ bets: cst.bets, wins: cst.wins, profit: cst.profit, biggest: cst.biggest });
-
-    const SYMS = ["🍒", "🍋", "🔔", "🍇", "⭐", "7️⃣"];
-    const WTS = [30, 22, 16, 12, 8, 4]; /* сумма 92 */
-    const PAY = { "7️⃣": 120, "⭐": 50, "🍇": 30, "🔔": 18, "🍋": 10, "🍒": 6 };
-    const PAIR_CHERRY = 1.5;
-    const RED_SET = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-
-    const $c = id => $(id);
-    let spinning = false;
-    const nf = v => Math.round(v).toLocaleString("ru-RU");
-
-    function wallet() { return window.__wallet ? window.__wallet.get() : 0; }
-
-    function syncCasino() {
-      const bal = $c("casinoBalance");
-      if (bal) bal.textContent = `Касса: ${nf(wallet())} ₽`;
-      const stt = $c("casinoStats");
-      if (stt) stt.textContent = `Ставок: ${cst.bets} · Побед: ${cst.wins} · Профит: ${nf(cst.profit)} ₽`;
-    }
-    document.addEventListener("wallet-changed", syncCasino);
-
-    function pickSym() {
-      let total = 0; for (let i = 0; i < WTS.length; i++) total += WTS[i];
-      let r = Math.random() * total;
-      for (let i = 0; i < SYMS.length; i++) { r -= WTS[i]; if (r < 0) return SYMS[i]; }
-      return SYMS[0];
-    }
-
-    function getBet() {
-      const v = Math.floor(Number($c("casinoBet").value) || 0);
-      if (v < 1) { toast("Минимальная ставка — 1 ₽"); return 0; }
-      if (v > wallet()) { toast("Недостаточно средств в кассе"); return 0; }
-      return v;
-    }
-
-    /* Ставка уже списана; win — множитель (0 = проигрыш). Возвращает выданную сумму. */
-    function settle(bet, win) {
-      cst.bets++;
-      let paid = 0;
-      if (win > 0) {
-        paid = Math.floor(bet * win);
-        if (window.__wallet) window.__wallet.add(paid);
-        cst.wins++;
-        cst.profit += paid - bet;
-        if (paid > cst.biggest) {
-          cst.biggest = paid;
-          recordGameScore("casino", "", paid, `${nf(paid)} ₽ выигрыша`, `ставок: ${cst.bets}`);
-        }
-      } else {
-        cst.profit -= bet;
-      }
-      saveC();
-      syncCasino();
-      return paid;
-    }
-
-    function takeBet() {
-      const bet = getBet();
-      if (!bet) return 0;
-      if (!window.__wallet || !window.__wallet.spend(bet)) { toast("Недостаточно средств в кассе"); return 0; }
-      return bet;
-    }
-
-    function showResult(id, text, win) {
-      const el = $c(id);
-      if (!el) return;
-      el.className = "casino-result " + (win ? "win" : "lose");
-      el.textContent = text;
-      if (win) beep(880, 0.1); else beep(220, 0.12);
-    }
-
-    /* 🎰 Слоты */
-    function spinSlots() {
-      if (spinning) return;
-      const bet = takeBet();
-      if (!bet) return;
-      spinning = true;
-      const btn = $c("casinoSpinBtn");
-      if (btn) btn.disabled = true;
-      const reels = [$c("casinoReel0"), $c("casinoReel1"), $c("casinoReel2")];
-      const final = [pickSym(), pickSym(), pickSym()];
-      let ticks = 0;
-      const iv = setInterval(() => {
-        ticks++;
-        reels.forEach(r => { if (r) r.textContent = SYMS[Math.floor(Math.random() * SYMS.length)]; });
-        if (ticks >= 9) {
-          clearInterval(iv);
-          reels.forEach((r, i) => { if (r) r.textContent = final[i]; });
-          let mult = 0;
-          if (final[0] === final[1] && final[1] === final[2]) mult = PAY[final[0]] || 0;
-          else if (final.filter(x => x === "🍒").length === 2) mult = PAIR_CHERRY;
-          const paid = settle(bet, mult);
-          showResult("casinoSlotsResult",
-            paid > 0 ? `${final.join(" ")} — выигрыш +${nf(paid)} ₽!` : `${final.join(" ")} — мимо (−${nf(bet)} ₽)`,
-            paid > 0);
-          spinning = false;
-          if (btn) btn.disabled = false;
-        }
-      }, 80);
-    }
-
-    /* 🎲 Кости 1–100 */
-    function playDice(kind) {
-      const bet = takeBet();
-      if (!bet) return;
-      const roll = 1 + Math.floor(Math.random() * 100);
-      let mult = 0;
-      if (kind === "under") mult = roll < 50 ? 1.96 : 0;
-      else if (kind === "over") mult = roll > 50 ? 1.96 : 0;
-      else mult = roll === 7 ? 90 : 0;
-      const paid = settle(bet, mult);
-      const num = $c("casinoDiceNum");
-      if (num) num.textContent = String(roll);
-      const label = kind === "under" ? "меньше 50" : kind === "over" ? "больше 50" : "ровно 7";
-      showResult("casinoDiceResult",
-        paid > 0 ? `Выпало ${roll} (${label}) — +${nf(paid)} ₽!` : `Выпало ${roll} (${label}) — −${nf(bet)} ₽`,
-        paid > 0);
-    }
-
-    /* 🎡 Рулетка 0–36 */
-    function playRoulette(kind) {
-      const bet = takeBet();
-      if (!bet) return;
-      const n = Math.floor(Math.random() * 37);
-      const isRed = RED_SET.has(n);
-      let mult = 0;
-      if (kind === "zero") mult = n === 0 ? 36 : 0;
-      else if (kind === "red") mult = isRed ? 2 : 0;
-      else mult = (n !== 0 && !isRed) ? 2 : 0;
-      const paid = settle(bet, mult);
-      const wheel = $c("casinoRouletteWheel");
-      if (wheel) wheel.textContent = n === 0 ? "🟢" : isRed ? "🔴" : "⚫";
-      const name = n === 0 ? "зеро" : isRed ? "красное" : "чёрное";
-      showResult("casinoRouletteResult",
-        paid > 0 ? `Выпало ${n} (${name}) — +${nf(paid)} ₽!` : `Выпало ${n} (${name}) — −${nf(bet)} ₽`,
-        paid > 0);
-    }
-
-    /* --- UI --- */
-    document.querySelectorAll("#casinoTabs [data-casino]").forEach(b => {
-      b.onclick = () => {
-        document.querySelectorAll("#casinoTabs .casino-tab").forEach(x => x.classList.toggle("active", x === b));
-        ["slots", "dice", "roulette"].forEach(g => $c("casinoGame-" + g)?.classList.toggle("hidden", g !== b.dataset.casino));
-      };
-    });
-    document.querySelectorAll(".casino-chips [data-cbet]").forEach(b => {
-      b.onclick = () => {
-        const v = b.dataset.cbet === "max" ? Math.max(1, wallet()) : Number(b.dataset.cbet);
-        $c("casinoBet").value = String(v);
-      };
-    });
-    if ($c("casinoSpinBtn")) $c("casinoSpinBtn").onclick = spinSlots;
-    if ($c("casinoDiceUnder")) $c("casinoDiceUnder").onclick = () => playDice("under");
-    if ($c("casinoDiceOver")) $c("casinoDiceOver").onclick = () => playDice("over");
-    if ($c("casinoDiceLucky")) $c("casinoDiceLucky").onclick = () => playDice("lucky");
-    if ($c("casinoRouletteRed")) $c("casinoRouletteRed").onclick = () => playRoulette("red");
-    if ($c("casinoRouletteBlack")) $c("casinoRouletteBlack").onclick = () => playRoulette("black");
-    if ($c("casinoRouletteZero")) $c("casinoRouletteZero").onclick = () => playRoulette("zero");
-
-    syncCasino();
-  })();
-
-
   /* ===== M3E slider fill for range inputs ===== */
   (() => {
     const syncRange = el => {
@@ -8355,11 +8373,10 @@ img,video,canvas{max-width:100%}
     const ACHV_KEY = "is2125-achievements-v1";
     const GIFT_KEY = "is2125-daily-gift-v1";
     const VISITS_KEY = "is2125-games-visited-v1";
-    const ALL_GAMES = ["potato", "durak", "snake", "casino"];
+    const ALL_GAMES = ["potato", "durak", "snake"];
 
     const sfcSnap = () => (typeof window._sfcSnapshot === "function" ? window._sfcSnapshot() : null);
     const snakeSnap = () => (typeof window._snakeSnapshot === "function" ? window._snakeSnapshot() : null);
-    const casinoSnap = () => (typeof window._casinoSnapshot === "function" ? window._casinoSnapshot() : null);
     const num = v => Number(v) || 0;
 
     const ACHS = [
@@ -8401,16 +8418,9 @@ img,video,canvas{max-width:100%}
         prog: () => [window._durakJoined ? 1 : 0, 1] },
       { id: "durak_win", ico: "🛡", name: "Не дурак", desc: "Выиграть партию в дурака",
         prog: () => [window._durakWon ? 1 : 0, 1] },
-      /* 🎰 Казино */
-      { id: "casino_first", ico: "🎰", name: "Первая ставка", desc: "Сделать первую ставку в казино",
-        prog: () => { const s = casinoSnap(); return s ? [Math.min(num(s.bets), 1), 1] : [0, 1]; } },
-      { id: "casino_win", ico: "💎", name: "Крупный выигрыш", desc: "Выиграть 500 ₽ за один раз",
-        prog: () => { const s = casinoSnap(); return s ? [Math.min(num(s.biggest), 500), 500] : [0, 500]; } },
-      { id: "casino_profit", ico: "🤑", name: "Азартный инвестор", desc: "Набрать 1 000 ₽ профита в казино",
-        prog: () => { const s = casinoSnap(); return s ? [Math.min(Math.max(num(s.profit), 0), 1000), 1000] : [0, 1000]; } },
       /* 🎁 Мета */
-      { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 4 мини-игры",
-        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 4] },
+      { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 3 мини-игры",
+        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 3] },
       { id: "daily_3", ico: "🔥", name: "Три дня подряд", desc: "Забирать подарок 3 дня подряд",
         prog: () => [Math.min(num(gift.streak), 3), 3] }
     ];
@@ -9987,14 +9997,14 @@ img,video,canvas{max-width:100%}
       switchView("chat");
     };
 
-    const GAME_LABELS_ADM = { potato: "🍟 SFC", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Газировка", casino: "🎰 Казино" };
+    const GAME_LABELS_ADM = { potato: "🍟 SFC", durak: "🃏 Дурак", snake: "🐍 Змейка", soda: "🍺 Газировка" };
 
     function renderAdminLbList() {
       const box = $("admLbList");
       if (!box) return;
       const scope = $("admDelNickScope")?.value || "all";
       const lb = window._getPermLb?.() || {};
-      const games = scope === "all" ? ["potato", "durak", "snake", "soda", "casino"] : [scope];
+      const games = scope === "all" ? ["potato", "durak", "snake", "soda"] : [scope];
       const rows = [];
       for (const g of games) {
         (lb[g] || []).forEach(r => {
