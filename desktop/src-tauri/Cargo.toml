@@ -1,0 +1,17 @@
+[package]
+name = "schedule-desktop"
+version = "1.0.0"
+edition = "2021"
+description = "Десктоп-приложение «Расписание»: встроенный Rust-сервер со сайтом в окне WebView (Windows/Linux)"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+schedule_core = { path = "../../android/rust" }
+
+[build-dependencies]
+tauri-build = { version = "2" }
+
+[profile.release]
+lto = true
+opt-level = "s"
+strip = true

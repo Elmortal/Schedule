@@ -327,6 +327,18 @@ function boot(seed, url) {
     const pngMagic = p => { const b = fs.readFileSync(p); return b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47; };
     check("icons on disk (180/192/512)", pngMagic(path.join(__dirname, "..", "apple-touch-icon.png")) && pngMagic(path.join(__dirname, "..", "icons", "icon-192.png")) && pngMagic(path.join(__dirname, "..", "icons", "icon-512.png")));
 
+    console.log("\n— 🖥 Десктоп (Tauri: Windows/Linux) —");
+    const deskMain = fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "src", "main.rs"), "utf-8");
+    check("desktop reuses schedule_core + window «Расписание»", deskMain.includes("schedule_core::start_server()") && deskMain.includes('.title("Расписание")') && deskMain.includes("WebviewWindowBuilder"));
+    const deskConf = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "tauri.conf.json"), "utf-8"));
+    check("tauri conf valid", deskConf.productName === "Schedule" && deskConf.identifier === "is2125.schedule.desktop" && deskConf.bundle && deskConf.bundle.active === true && Array.isArray(deskConf.bundle.icon) && deskConf.bundle.icon.length >= 4);
+    const coreRs = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "src", "lib.rs"), "utf-8");
+    check("schedule_core shared (rlib + pub start_server)", fs.readFileSync(path.join(__dirname, "..", "android", "rust", "Cargo.toml"), "utf-8").includes('"cdylib", "rlib"') && coreRs.includes("pub fn start_server"));
+    const deskWf = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "build-desktop.yml"), "utf-8");
+    check("desktop workflow: win+linux → release desktop-latest", deskWf.includes("windows-latest") && deskWf.includes("ubuntu-latest") && deskWf.includes("desktop-latest") && deskWf.includes("npx tauri build") && deskWf.includes("libwebkit2gtk-4.1-dev"));
+    check("desktop icons on disk", fs.existsSync(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "icon.ico")) && pngMagic(path.join(__dirname, "..", "desktop", "src-tauri", "icons", "icon.png")));
+    check("assets copied in desktop workflow", deskWf.includes("cp index.html premium.html android/rust/assets/"));
+
     console.log("\n— 💾 Данные переживают обновление (стабильный порт) —");
     const libRs = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "src", "lib.rs"), "utf-8");
     check("stable port replaces :0 random", libRs.includes("fn bind_stable") && libRs.includes("47821") && libRs.includes('bind_stable().expect'));

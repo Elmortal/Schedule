@@ -1,0 +1,92 @@
+name: Build Desktop
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "premium.html"
+      - "preview.jpeg"
+      - "android/rust/**"
+      - "desktop/**"
+      - ".github/workflows/build-desktop.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "40 6 * * 1"
+
+jobs:
+  build:
+    name: ${{ matrix.asset }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: Schedule-desktop-windows-x64
+          - os: ubuntu-latest
+            asset: Schedule-desktop-linux-x64
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Зависимости Linux (WebKitGTK)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev build-essential curl wget file libxdo-dev libssl-dev
+
+      - name: Сайт внутрь ядра (include_bytes)
+        shell: bash
+        run: |
+          mkdir -p android/rust/assets
+          cp index.html premium.html android/rust/assets/
+          for c in preview.jpg preview.jpeg; do
+            if [ -f "$c" ]; then cp "$c" android/rust/assets/preview.jpg; break; fi
+          done
+          [ -f android/rust/assets/preview.jpg ] || : > android/rust/assets/preview.jpg
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Tauri CLI
+        working-directory: desktop
+        run: npm i --no-audit --no-fund
+
+      - name: Сборка и бандл
+        working-directory: desktop
+        run: npx tauri build
+
+      - name: Собрать артефакты
+        shell: bash
+        run: |
+          mkdir -p out
+          find desktop/src-tauri/target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -exec cp {} out/ \;
+          ls -la out
+          if [ -z "$(ls -A out)" ]; then
+            echo "::error::Нет файлов бандла Tauri (проверь шаг сборки)"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: out/*
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if gh release view desktop-latest >/dev/null 2>&1; then
+            gh release upload desktop-latest out/* --clobber
+          else
+            gh release create desktop-latest out/* \
+              --title "Расписание — десктоп (Windows/Linux)" \
+              --notes "Tauri + встроенный Rust-сервер со сайтом. Windows: .exe/.msi установщик. Linux: .deb / AppImage." \
+              || gh release upload desktop-latest out/* --clobber
+          fi
