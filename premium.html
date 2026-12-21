@@ -4191,6 +4191,43 @@ img,video,canvas{max-width:100%}
     return false;
   }
 
+  // 💸 Подарок-подписка от администратора: ?sub=3d|week|forever&n=nonce
+  try {
+    const gu = new URL(location.href);
+    const plan = gu.searchParams.get("sub");
+    const nonce = gu.searchParams.get("n");
+    if (plan || nonce) {
+      gu.searchParams.delete("sub");
+      gu.searchParams.delete("n");
+      history.replaceState(null, "", gu.pathname + gu.search + gu.hash);
+      const days = plan === "3d" ? 3 : plan === "week" ? 7 : plan === "forever" ? 0 : -1;
+      if (days >= 0 && /^[a-z0-9]{4,32}$/.test(nonce || "")) {
+        let claimed = [];
+        try { claimed = JSON.parse(localStorage.getItem("is2125-grant-claimed")) || []; } catch (e) {}
+        const fresh = claimed.indexOf(nonce) === -1;
+        if (fresh) {
+          claimed.push(nonce);
+          try { localStorage.setItem("is2125-grant-claimed", JSON.stringify(claimed.slice(-200))); } catch (e) {}
+          let exp = 0, forever = false;
+          if (days === 0) forever = true;
+          else {
+            let cur = null;
+            try { cur = JSON.parse(localStorage.getItem(SUB_KEY)); } catch (e) {}
+            const base = (cur && cur.exp && cur.exp > Date.now()) ? cur.exp : Date.now();
+            exp = base + days * 86400000;
+          }
+          try { localStorage.setItem(SUB_KEY, JSON.stringify({ forever: forever, exp: exp, bought: Date.now() })); } catch (e) {}
+        }
+        const label = days === 0 ? "навсегда" : (days === 3 ? "на 3 дня" : "на неделю");
+        const t = document.createElement("div");
+        t.textContent = fresh ? "⭐ Подарок: премиум " + label + " активирован!" : "Эта подписка уже активирована";
+        t.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#34d399;color:#04110e;padding:12px 18px;border-radius:999px;font-weight:800;font-size:14px;z-index:2147483001;box-shadow:0 8px 30px rgba(0,0,0,.45)";
+        document.body.appendChild(t);
+        setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 3200);
+      }
+    }
+  } catch (e) {}
+
   const sub = readSub();
   if (sub) { window.__premiumSub = sub; return; }
 

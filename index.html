@@ -1112,6 +1112,35 @@ a.icon-btn.premium-icon {
         </div>
       </div>
 
+      <div class="adm-section">
+        <h4>💸 Выдать другим</h4>
+        <p class="adm-note">Ссылка-подарок: кто её откроет — получит начисление себе (один раз с браузера).</p>
+        <div class="adm-row">
+          <label class="adm-label">Деньги, ₽
+            <input type="number" class="search" id="admGiveMoneyInput"
+                   min="1" max="1000000" step="1" placeholder="5000">
+          </label>
+          <button type="button" class="btn primary" id="admGiveMoneyBtn">Создать ссылку</button>
+        </div>
+        <div class="adm-row">
+          <label class="adm-label">Премиум-подписка
+            <select class="search" id="admGiveSubSelect">
+              <option value="3d">На 3 дня</option>
+              <option value="week" selected>На неделю</option>
+              <option value="forever">Навсегда</option>
+            </select>
+          </label>
+          <button type="button" class="btn primary" id="admGiveSubBtn">Ссылка на подписку</button>
+        </div>
+        <div class="adm-row" id="admGiveOut" hidden>
+          <label class="adm-label">Ссылка для получения
+            <input type="text" class="search" id="admGiveLink" readonly>
+          </label>
+          <button type="button" class="btn" id="admGiveCopyBtn">Копировать</button>
+          <button type="button" class="btn" id="admGiveShareBtn">Поделиться</button>
+        </div>
+      </div>
+
       <button type="button" class="btn ghost" id="admLogoutBtn"
               style="width:100%">Выйти из админки</button>
     </div>
@@ -2902,6 +2931,72 @@ $("admSnakeBestBtn").onclick = () => {
   notice("Рекорд змейки: " + v);
 };
 
+/* --- 💸 Выдать другим: ссылки-подарки --- */
+function admNonce() {
+  const abc = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const buf = new Uint8Array(12);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(buf);
+  else for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256);
+  let s = "";
+  for (let i = 0; i < buf.length; i++) s += abc[buf[i] % abc.length];
+  return s;
+}
+
+function admAbsUrl(pathAndQuery) {
+  const base = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
+  return base + pathAndQuery;
+}
+
+function admGivePayload(obj) {
+  return btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+$("admGiveMoneyBtn").onclick = () => {
+  const amount = Math.round(Number($("admGiveMoneyInput").value));
+  if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) {
+    notice("Сумма от 1 до 1 000 000 ₽", true);
+    return;
+  }
+  $("admGiveLink").value = admAbsUrl("index.html?give=" + admGivePayload({ a: amount, n: admNonce() }));
+  $("admGiveOut").hidden = false;
+  notice("Ссылка-подарок на " + amount.toLocaleString("ru-RU") + " ₽ создана");
+};
+
+$("admGiveSubBtn").onclick = () => {
+  const plan = $("admGiveSubSelect").value;
+  if (["3d", "week", "forever"].indexOf(plan) === -1) { notice("Выбери тариф", true); return; }
+  $("admGiveLink").value = admAbsUrl("premium.html?sub=" + plan + "&n=" + admNonce());
+  $("admGiveOut").hidden = false;
+  notice("Ссылка на премиум-подписку создана");
+};
+
+$("admGiveCopyBtn").onclick = async () => {
+  const v = $("admGiveLink").value;
+  if (!v) return;
+  try {
+    await navigator.clipboard.writeText(v);
+    notice("Ссылка скопирована");
+  } catch (e) {
+    const inp = $("admGiveLink");
+    inp.focus();
+    inp.select();
+    notice("Скопируй ссылку вручную", true);
+  }
+};
+
+$("admGiveShareBtn").onclick = async () => {
+  const v = $("admGiveLink").value;
+  if (!v) return;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Подарок", url: v });
+    } else {
+      await navigator.clipboard.writeText(v);
+      notice("Ссылка скопирована");
+    }
+  } catch (e) {}
+};
+
 window._admin = {
   open: openAdminSheet,
   verify: admVerify,
@@ -2911,6 +3006,43 @@ window._admin = {
 
 admRefreshPayText();
 if (admActiveKey) admVerify(admActiveKey, true);
+
+/* ===== 💸 Ссылка-подарок от администратора: ?give=… =====
+   Получатель открывает ссылку — браузер начисляет деньги себе
+   один раз (nonce в is2125-grant-claimed). */
+function checkGiveLink() {
+  try {
+    const u = new URL(location.href);
+    const g = u.searchParams.get("give");
+    if (!g) return;
+    u.searchParams.delete("give");
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+    let payload = null;
+    try {
+      let s = g.replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      payload = JSON.parse(atob(s));
+    } catch (e) { return; }
+    const amount = Math.round(Number(payload && payload.a));
+    const nonce = String((payload && payload.n) || "");
+    if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) return;
+    if (!/^[a-z0-9]{4,32}$/.test(nonce)) return;
+    let claimed = [];
+    try { claimed = JSON.parse(localStorage.getItem("is2125-grant-claimed")) || []; } catch (e) {}
+    if (claimed.indexOf(nonce) !== -1) {
+      notice("Этот подарок уже забран");
+      return;
+    }
+    claimed.push(nonce);
+    try { localStorage.setItem("is2125-grant-claimed", JSON.stringify(claimed.slice(-200))); } catch (e) {}
+    addWallet(amount, 0);
+    renderGift();
+    renderPremiumStatus();
+    notice("💸 Получено " + amount.toLocaleString("ru-RU") + " ₽ от администратора!");
+  } catch (e) {}
+}
+
+checkGiveLink();
 
 function renderPremiumStatus() {
   const node = document.getElementById("premiumStatus");
