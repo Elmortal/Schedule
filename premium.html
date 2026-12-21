@@ -3889,6 +3889,19 @@ img,video,canvas{max-width:100%}
 
       <div class="adm-section">
         <div class="adm-head-row">
+          <h4><span class="adm-sec-ico">📱</span><span>Иконка приложения</span></h4>
+        </div>
+        <div class="adm-note">Загруженная иконка применяется <b>для всех</b>: в браузере — сразу (фавиконка), в APK — при следующей сборке (CI подхватит её сам). Квадратная картинка, лучше от 512×512.</div>
+        <div class="adm-form-row">
+          <label class="btn sm primary" style="cursor:pointer;flex:1">🖼 Загрузить иконку<input type="file" id="admIconInput" accept="image/*" hidden></label>
+          <button type="button" class="btn sm danger" id="admIconRemoveBtn">Убрать</button>
+        </div>
+        <div class="date-small" id="admIconStatus">Статус: загрузка…</div>
+        <img id="admIconPreview" alt="" style="display:none;width:64px;height:64px;border-radius:14px;margin-top:8px;border:1px solid var(--line);object-fit:cover">
+      </div>
+
+      <div class="adm-section">
+        <div class="adm-head-row">
           <h4><span class="adm-sec-ico">🍟</span><span>Управление SFC (картошка)</span></h4>
         </div>
         <div class="adm-note">Касса, опыт, ресурсы, ферма, скины и множитель экономики ресторана.</div>
@@ -6324,7 +6337,8 @@ img,video,canvas{max-width:100%}
     const json = new TextEncoder().encode(JSON.stringify({
       v: 1,
       balOps: Array.isArray(src.balOps) ? src.balOps : [],
-      songs: Array.isArray(src.songs) ? src.songs : []
+      songs: Array.isArray(src.songs) ? src.songs : [],
+      icon: typeof src.icon === "string" && src.icon.startsWith("data:image/") ? src.icon : null
     }));
     const out = new Uint8Array(head.length + marker.length + json.length);
     out.set(head, 0);
@@ -6411,6 +6425,36 @@ img,video,canvas{max-width:100%}
   }
   window._applyBalancesFromRegistry = applyBalancesFromRegistry;
 
+  /* 📱 Иконка приложения из реестра: в браузере — сразу у всех (фавиконка),
+     в APK — при следующей сборке (CI читает реестр сам). */
+  function applyAppIcon(dataUrl) {
+    try {
+      const ok = typeof dataUrl === "string" && /^data:image\//.test(dataUrl);
+      if (!ok) {
+        document.querySelectorAll("link[data-app-icon]").forEach(el => el.remove());
+        return;
+      }
+      let link = document.querySelector('link[data-app-icon="page"]');
+      if (!link) {
+        link = document.createElement("link");
+        link.setAttribute("data-app-icon", "page");
+        link.setAttribute("rel", "icon");
+        document.head.appendChild(link);
+      }
+      link.setAttribute("type", (dataUrl.slice(5, dataUrl.indexOf(";")) || "image/png"));
+      link.setAttribute("href", dataUrl);
+      let apple = document.querySelector('link[data-app-icon="apple"]');
+      if (!apple) {
+        apple = document.createElement("link");
+        apple.setAttribute("data-app-icon", "apple");
+        apple.setAttribute("rel", "apple-touch-icon");
+        document.head.appendChild(apple);
+      }
+      apple.setAttribute("href", dataUrl);
+    } catch {}
+  }
+  window._applyAppIcon = applyAppIcon;
+
   async function fetchSharedRegistry() {
     try {
       const metaRes = await fetch(defaultWpBaseUrl, { cache: "no-store" });
@@ -6420,6 +6464,7 @@ img,video,canvas{max-width:100%}
       if (!meta.hasWallpaper) {
         regCache = null;
         regParsedAt = 0;
+        applyAppIcon(null);
         window._renderZenSongs?.();
         return null;
       }
@@ -6432,6 +6477,7 @@ img,video,canvas{max-width:100%}
         }
       }
       applyBalancesFromRegistry(regCache);
+      applyAppIcon(regCache && regCache.icon);
       window._renderZenSongs?.();
       return regCache;
     } catch { return regCache; }
@@ -6443,7 +6489,8 @@ img,video,canvas{max-width:100%}
     const next = {
       v: 1,
       balOps: (Array.isArray(reg?.balOps) ? reg.balOps : []).slice(-REG_MAX_OPS),
-      songs: (Array.isArray(reg?.songs) ? reg.songs : []).slice(0, REG_MAX_SONGS)
+      songs: (Array.isArray(reg?.songs) ? reg.songs : []).slice(0, REG_MAX_SONGS),
+      icon: typeof reg?.icon === "string" && reg.icon.startsWith("data:image/") ? reg.icon.slice(0, 420000) : null
     };
     await fetchDefaultWallpaper();
     let base = null;
@@ -6489,6 +6536,7 @@ img,video,canvas{max-width:100%}
   };
   window._sharedRegistryGet = fetchSharedRegistry;
   window._sharedRegistrySave = saveSharedRegistry;
+  window._sharedRegistryIcon = applyAppIcon;
 
   setTimeout(() => { fetchSharedRegistry().catch(() => {}); }, 1200);
   setInterval(() => { if (!document.hidden) fetchSharedRegistry().catch(() => {}); }, 60000);
@@ -10801,6 +10849,7 @@ img,video,canvas{max-width:100%}
         syncAdminWpStatus();
         renderAdminLbList();
         window._renderAdmBalList?.();
+        window._renderAdmIconStatus?.();
         if ($("admSfcMult") && window._sfcAdmin) $("admSfcMult").value = String(window._sfcAdmin.getMult());
         if ($("admSnakeGod")) $("admSnakeGod").checked = Boolean(window._snakeGodMode);
         if ($("admSnakeMult")) $("admSnakeMult").value = String(Number(window._snakeScoreMult) || 1);
@@ -11301,6 +11350,66 @@ img,video,canvas{max-width:100%}
         paintAdmBalList(reg);
         toast("История операций очищена");
       } catch (err) { toast(err.message || "Ошибка"); }
+    };
+
+    // 📱 Иконка приложения: реестр → фавиконка у всех в браузере + APK при следующей сборке
+    function renderAdmIconStatus(reg) {
+      const st = $("admIconStatus");
+      const img = $("admIconPreview");
+      const icon = reg && typeof reg.icon === "string" ? reg.icon : "";
+      if (st) st.textContent = icon
+        ? "Сейчас: своя иконка (из общего реестра — видна всем в браузере)"
+        : "Сейчас: иконка по умолчанию (кроп превью)";
+      if (img) {
+        if (icon) { img.src = icon; img.style.display = "block"; }
+        else { img.removeAttribute("src"); img.style.display = "none"; }
+      }
+    }
+    window._renderAdmIconStatus = () => {
+      renderAdmIconStatus(window._sharedRegistryCache?.() || null);
+      Promise.resolve(window._sharedRegistry?.get?.()).then(r => renderAdmIconStatus(r)).catch(() => {});
+    };
+    async function admSetIcon(dataUrl) {
+      try {
+        const reg = (await window._sharedRegistry?.get?.()) || { v: 1, balOps: [], songs: [] };
+        reg.icon = dataUrl || null;
+        await window._sharedRegistry?.save?.(reg);
+        window._applyAppIcon?.(reg.icon);
+        renderAdmIconStatus(reg);
+      } catch (err) { toast(err.message || "Ошибка сохранения иконки"); }
+    }
+    if ($("admIconInput")) $("admIconInput").onchange = e => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith("image/")) { toast("Нужно изображение"); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const S = 256;
+            const c = document.createElement("canvas");
+            c.width = S; c.height = S;
+            const ctx = c.getContext("2d");
+            const side = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+            let out = c.toDataURL("image/png");
+            if (out.length > 400000) out = c.toDataURL("image/jpeg", 0.85);
+            if (out.length > 400000) { toast("Иконка слишком тяжёлая — попробуй меньший файл"); return; }
+            admSetIcon(out);
+            toast("📱 Иконка обновлена: в браузере у всех сразу, в APK — при следующей сборке");
+          } catch { toast("Не удалось обработать изображение"); }
+        };
+        img.onerror = () => toast("Не удалось открыть изображение");
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    if ($("admIconRemoveBtn")) $("admIconRemoveBtn").onclick = () => {
+      if (!confirm("Убрать иконку у всех (вернуть иконку по умолчанию)?")) return;
+      admSetIcon(null);
+      toast("Иконка возвращена по умолчанию");
     };
 
     // Semester dates editor

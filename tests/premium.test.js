@@ -179,6 +179,27 @@ function boot(seed, url) {
     w.document.getElementById("zenSongAddLocal").click();
     check("invalid url rejected", JSON.parse(w.localStorage.getItem("is2125-zen-songs-local-v1") || "[]").length === 1);
     check("global song flow statics", app.includes("zenSongDraft(\"g\")") && app.includes("_sharedRegistrySave") && app.includes("Песня добавлена для всех"));
+
+    console.log("\n— 📱 Иконка приложения (реестр → фавиконка + APK) —");
+    check("icon api exported", typeof w._applyAppIcon === "function");
+    const iconB64 = "data:image/png;base64,iVBORw0KGgo=";
+    const regIcon = R.encode({ v: 1, balOps: [], songs: [], icon: iconB64 }, fakeBase);
+    const decIcon = R.decode(regIcon);
+    check("icon survives encode/decode", !!decIcon && decIcon.icon === iconB64);
+    const decBad = R.decode(R.encode({ v: 1, balOps: [], songs: [], icon: "javascript:x" }, fakeBase));
+    check("icon dropped unless data:image", !!decBad && decBad.icon === null);
+    w._applyAppIcon(iconB64);
+    const dynLink = w.document.querySelector('link[data-app-icon="page"]');
+    check("dynamic favicon applied", !!dynLink && dynLink.getAttribute("href") === iconB64 && dynLink.getAttribute("rel") === "icon");
+    check("apple-touch icon applied", !!w.document.querySelector('link[data-app-icon="apple"]'));
+    w._applyAppIcon(null);
+    check("icon removed on null", !w.document.querySelector("link[data-app-icon]"));
+    check("admin icon UI present", !!w.document.getElementById("admIconInput") && !!w.document.getElementById("admIconRemoveBtn") && !!w.document.getElementById("admIconStatus") && !!w.document.getElementById("admIconPreview"));
+    check("save/encode carry icon (source)", app.includes('reg.icon.startsWith("data:image/")') && app.includes('icon: typeof src.icon'));
+    const fetchPy = fs.readFileSync(path.join(__dirname, "..", "android", "fetch_icon.py"), "utf-8");
+    const buildSh = fs.readFileSync(path.join(__dirname, "..", "android", "build_apk.sh"), "utf-8");
+    check("android fetch_icon.py present + same marker", fetchPy.includes("::IS2125REG1::") && premHtml.includes("::IS2125REG1::"));
+    check("build script uses registry icon with fallback", buildSh.includes("fetch_icon.py") && buildSh.includes('ICON_SRC="../preview.jpg"') && buildSh.includes('mipmap-'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
