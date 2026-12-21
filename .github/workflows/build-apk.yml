@@ -8,6 +8,8 @@ on:
       - "premium.html"
       - "preview.jpg"
       - "android/**"
+      - "tools/**"
+      - "signing/**"
       - ".github/workflows/build-apk.yml"
   workflow_dispatch:
   schedule:
@@ -89,10 +91,13 @@ jobs:
           path: android/out/*.apk
           if-no-files-found: error
 
-      - name: OTA version.json
+      - name: OTA version.json (подписан RSA-SHA256)
         run: |
           RC="${{ github.run_number }}"
-          printf '{"versionCode": %s, "versionName": "1.0.%s"}' "$RC" "$RC" > android/out/version.json
+          echo "versionCode=$RC"
+          python3 tools/sign_release.py --key signing/update-private.pem --channel apk \
+            --version-code "$RC" --version-name "1.0.$RC" \
+            --out android/out/version.json android/out/*.apk
           cat android/out/version.json
 
       - name: Publish release

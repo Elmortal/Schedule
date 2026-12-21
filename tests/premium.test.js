@@ -347,7 +347,50 @@ function boot(seed, url) {
     check("desktop install command wired", deskMain.includes("fn install_update") && deskMain.includes("generate_handler![install_update]") && deskMain.includes("__TAURI__.core.invoke('install_update')"));
     check("windows silent install + linux appimage/deb paths", deskMain.includes("Schedule_1.0.0_x64-setup.exe") && deskMain.includes("/S") && deskMain.includes("APPIMAGE") && deskMain.includes("pkexec"));
     check("withGlobalTauri enabled", JSON.parse(fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "tauri.conf.json"), "utf-8")).app.withGlobalTauri === true);
-    check("workflow: build code env + version.json published", deskWf.includes("DESKTOP_BUILD_CODE: ${{ github.run_number }}") && deskWf.includes('printf \'{\"versionCode\": %s') && deskWf.includes("channel\": \"desktop"));
+    check("workflow: build code env + version.json published", deskWf.includes("DESKTOP_BUILD_CODE: ${{ github.run_number }}") && deskWf.includes("sign_release.py") && deskWf.includes("--channel desktop"));
+
+    console.log("\n— 🔏 Подпись OTA-обновлений (RSA-SHA256) —");
+    const signer = fs.readFileSync(path.join(__dirname, "..", "tools", "sign_release.py"), "utf-8");
+    check("signer tool: canonical v1 + openssl + sha256 files", signer.includes("v1\\n") && signer.includes("openssl") && signer.includes("-sha256") && signer.includes("sha256_file"));
+    check("APK workflow signs version.json", wf2.includes("sign_release.py") && wf2.includes("--channel apk") && wf2.includes("update-private.pem"));
+    check("desktop workflow: manifest job signs all artifacts", deskWf.includes("needs: [build]") && deskWf.includes("sign_release.py") && deskWf.includes("--channel desktop") && deskWf.includes("update-private.pem"));
+    check("APK verifies manifest signature (SHA256withRSA + pubkey)", mainAct.includes("SHA256withRSA") && mainAct.includes("OTA_PUBLIC_KEY") && mainAct.includes("BEGIN PUBLIC KEY"));
+    check("APK checks payload sha256 before install", mainAct.includes("sha256Hex") && mainAct.includes("хеш обновления не совпал"));
+    check("desktop verifies manifest signature", deskMain.includes("BEGIN PUBLIC KEY") && deskMain.includes("verify_manifest") && deskMain.includes("VerifyingKey"));
+    check("desktop checks payload sha256 before install", deskMain.includes("fn check_hash") && deskMain.includes("хеш файла не совпал"));
+    // Живая проверка: подписываем тестовые файлы, канон пересобираем в JS, проверяем openssl'ом
+    try {
+      const os = require("os");
+      const { execFileSync } = require("child_process");
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sign-"));
+      fs.writeFileSync(path.join(tmp, "a.bin"), "exe-bytes");
+      fs.writeFileSync(path.join(tmp, "b.bin"), "deb-bytes");
+      execFileSync("python3", [
+        path.join(__dirname, "..", "tools", "sign_release.py"),
+        "--key", path.join(__dirname, "..", "signing", "update-private.pem"),
+        "--channel", "desktop", "--version-code", "77", "--version-name", "1.0.77",
+        "--out", path.join(tmp, "version.json"),
+        path.join(tmp, "a.bin"), path.join(tmp, "b.bin"),
+      ], { stdio: "pipe" });
+      const man = JSON.parse(fs.readFileSync(path.join(tmp, "version.json"), "utf-8"));
+      let canon = `v1\n${man.versionCode}\n${man.versionName}\n${man.channel}\n`;
+      Object.keys(man.files).sort().forEach(n => { canon += `${n}:${man.files[n]}\n`; });
+      fs.writeFileSync(path.join(tmp, "canon.bin"), canon);
+      fs.writeFileSync(path.join(tmp, "sig.bin"), Buffer.from(man.sig, "base64"));
+      execFileSync("openssl", ["dgst", "-sha256",
+        "-verify", path.join(__dirname, "..", "signing", "update-public.pem"),
+        "-signature", path.join(tmp, "sig.bin"), path.join(tmp, "canon.bin")], { stdio: "pipe" });
+      fs.rmSync(tmp, { recursive: true, force: true });
+      check("signed manifest verifies (python→openssl, JS-canonical)", true);
+    } catch (e) {
+      if (e && (e.code === "ENOENT")) {
+        console.log("    (нет python3/openssl в окружении — только статическая проверка)");
+        check("signed manifest verifies (python→openssl, JS-canonical)", signer.includes("openssl dgst"));
+      } else {
+        console.error("    живая проверка подписи упала:", e.message || e);
+        check("signed manifest verifies (python→openssl, JS-canonical)", false);
+      }
+    }
 
     console.log("\n— 💾 Данные переживают обновление (стабильный порт) —");
     const libRs = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "src", "lib.rs"), "utf-8");

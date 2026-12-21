@@ -9,6 +9,8 @@ on:
       - "preview.jpeg"
       - "android/rust/**"
       - "desktop/**"
+      - "tools/**"
+      - "signing/**"
       - ".github/workflows/build-desktop.yml"
   workflow_dispatch:
   schedule:
@@ -81,9 +83,6 @@ jobs:
         run: |
           mkdir -p out
           find desktop/src-tauri/target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -not -name "linuxdeploy*" -exec cp {} out/ \;
-          RC="${{ github.run_number }}"
-          printf '{"versionCode": %s, "versionName": "1.0.%s", "channel": "desktop"}' "$RC" "$RC" > out/version.json
-          cat out/version.json
           ls -la out
           if [ -z "$(ls -A out)" ]; then
             echo "::error::Нет файлов бандла Tauri (проверь шаг сборки)"
@@ -108,3 +107,43 @@ jobs:
               --notes "Tauri + встроенный Rust-сервер со сайтом. Windows: .exe/.msi установщик. Linux: .deb / AppImage." \
               || gh release upload desktop-latest out/* --clobber
           fi
+
+  manifest:
+    name: version.json (подпись)
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+
+      - name: Подписать version.json (RSA-SHA256)
+        shell: bash
+        run: |
+          mkdir -p out
+          find all-artifacts -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -exec cp {} out/ \;
+          ls -la out
+          python3 tools/sign_release.py --key signing/update-private.pem --channel desktop \
+            --version-code "${{ github.run_number }}" \
+            --version-name "1.0.${{ github.run_number }}" \
+            --out out/version.json \
+            out/Schedule_1.0.0_x64-setup.exe \
+            out/Schedule_1.0.0_x64_en-US.msi \
+            out/Schedule_1.0.0_amd64.deb \
+            out/Schedule_1.0.0_amd64.AppImage
+          cat out/version.json
+
+      - name: Publish version.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if ! gh release view desktop-latest >/dev/null 2>&1; then
+            echo "::error::Релиз desktop-latest не создан — сборка не долетела"
+            exit 1
+          fi
+          gh release upload desktop-latest out/version.json --clobber
