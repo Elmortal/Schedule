@@ -60,6 +60,8 @@ jobs:
       - name: Сборка и бандл
         working-directory: desktop
         shell: bash
+        env:
+          DESKTOP_BUILD_CODE: ${{ github.run_number }}
         run: |
           set +e
           npx tauri build > "$RUNNER_TEMP/tauri-build.log" 2>&1
@@ -79,6 +81,9 @@ jobs:
         run: |
           mkdir -p out
           find desktop/src-tauri/target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -not -name "linuxdeploy*" -exec cp {} out/ \;
+          RC="${{ github.run_number }}"
+          printf '{"versionCode": %s, "versionName": "1.0.%s", "channel": "desktop"}' "$RC" "$RC" > out/version.json
+          cat out/version.json
           ls -la out
           if [ -z "$(ls -A out)" ]; then
             echo "::error::Нет файлов бандла Tauri (проверь шаг сборки)"
