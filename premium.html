@@ -2647,6 +2647,22 @@ img,video,canvas{max-width:100%}
       </main>
 
       <aside class="side">
+        <section class="card side-card" id="accountSection">
+          <h4><span class="w-ico">🔗</span><span class="w-title">Аккаунт</span></h4>
+          <div class="date-small" id="xferStatus">Кошелёк, подписка и настройки — одни и те же в браузере и в приложении.</div>
+          <div class="tool-grid" style="margin-top:8px">
+            <button class="btn" id="xferMakeBtn">📱 Код для приложения</button>
+          </div>
+          <div id="xferOut" hidden style="margin-top:8px;text-align:center">
+            <div id="xferCode" style="font-size:22px;font-weight:800;letter-spacing:3px;font-family:monospace"></div>
+            <button class="btn sm" id="xferCopyBtn" style="margin-top:6px">Копировать код</button>
+            <div class="date-small" id="xferHint"></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px">
+            <input class="input" id="xferCodeIn" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" style="flex:1;min-width:0">
+            <button class="btn sm primary" id="xferApplyBtn">Привязать</button>
+          </div>
+        </section>
         <section class="card side-card">
           <h4><span>⚡ Ближайшее событие</span><span id="nextBadge" style="font-size:11px;color:var(--mint)"></span></h4>
           <div id="nextClass" class="next-meta">После загрузки здесь появится ближайшая пара</div>
@@ -2814,22 +2830,6 @@ img,video,canvas{max-width:100%}
           <div class="callout">Нажми на преподавателя или кабинет в карточке пары, чтобы мгновенно отфильтровать занятия. Клик по 📝 открывает заметку и ДЗ.</div>
         </section>
 
-        <section class="card side-card">
-          <h4><span class="w-ico">🔗</span><span class="w-title">Аккаунт</span></h4>
-          <div class="date-small" id="xferStatus">Кошелёк, подписка и настройки — одни и те же в браузере и в приложении.</div>
-          <div class="tool-grid" style="margin-top:8px">
-            <button class="btn" id="xferMakeBtn">📱 Код для приложения</button>
-          </div>
-          <div id="xferOut" hidden style="margin-top:8px;text-align:center">
-            <div id="xferCode" style="font-size:22px;font-weight:800;letter-spacing:3px;font-family:monospace"></div>
-            <button class="btn sm" id="xferCopyBtn" style="margin-top:6px">Копировать код</button>
-            <div class="date-small" id="xferHint"></div>
-          </div>
-          <div style="display:flex;gap:6px;margin-top:10px">
-            <input class="input" id="xferCodeIn" placeholder="XXXX-XXXX" maxlength="9" autocomplete="off" style="flex:1;min-width:0">
-            <button class="btn sm primary" id="xferApplyBtn">Привязать</button>
-          </div>
-        </section>
       </aside>
     </div>
 
@@ -11522,6 +11522,15 @@ img,video,canvas{max-width:100%}
         else xferSetStatus("✓ Привязано: " + n + " ключей — обнови страницу (F5)");
       } catch (err) { toast(err.message || "Ошибка привязки"); }
     };
+    // Переход по ссылке premium.html#accountSection — показать карточку
+    if (location.hash === "#accountSection") setTimeout(() => {
+      const el = $("accountSection");
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.style.outline = "2px solid #5b8cff";
+        el.style.outlineOffset = "2px";
+      }
+    }, 400);
 
     // Semester dates editor
     $("admSaveSemBtn").onclick = () => {

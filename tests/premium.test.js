@@ -278,6 +278,11 @@ function boot(seed, url) {
     w._sharedRegistry.save = origSave; w._sharedRegistry.get = origGet;
     check("reload gated to app (source)", premHtml.includes("if (window.AppUpdate) setTimeout(() => location.reload()"));
     check("xfer TTL + allowlist statics", premHtml.includes("XFER_TTL_MS = 10 * 60 * 1000") && premHtml.includes('"is2125-potato-sim-permanent", "is2125-premium-v1"'));
+    // Находимость: карточка — ПЕРВАЯ в сайдбаре, якорь есть, ссылка с главной
+    const firstSide = w.document.querySelector("aside.side .side-card");
+    check("account card is FIRST in sidebar", !!firstSide && firstSide.id === "accountSection" && !!firstSide.querySelector("#xferMakeBtn"));
+    check("account anchor + hash scroll", premHtml.includes('id="accountSection"') && premHtml.includes('location.hash === "#accountSection"') && premHtml.includes("scrollIntoView"));
+    check("index links to account section", idxHtml.includes('href="premium.html#accountSection"'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
