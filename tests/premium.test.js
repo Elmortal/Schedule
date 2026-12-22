@@ -358,6 +358,10 @@ function boot(seed, url) {
     check("APK checks payload sha256 before install", mainAct.includes("sha256Hex") && mainAct.includes("хеш обновления не совпал"));
     check("desktop verifies manifest signature", deskMain.includes("BEGIN PUBLIC KEY") && deskMain.includes("verify_manifest") && deskMain.includes("VerifyingKey"));
     check("desktop checks payload sha256 before install", deskMain.includes("fn check_hash") && deskMain.includes("хеш файла не совпал"));
+    console.log("\n— 📦 Портативная версия Windows —");
+    check("workflow builds portable zip (exe+dll)", deskWf.includes("Schedule_1.0.0_x64-portable.zip") && deskWf.includes("Compress-Archive") && deskWf.includes("*.dll"));
+    check("portable zip requires dll inside (guard)", deskWf.includes("в портативном zip нет DLL"));
+    check("portable zip signed in manifest", deskWf.includes("out/Schedule_1.0.0_x64-portable.zip \\") || deskWf.includes("out/Schedule_1.0.0_x64-portable.zip\n") || deskWf.includes("portable.zip \\"));
     // Живая проверка: подписываем тестовые файлы, канон пересобираем в JS, проверяем openssl'ом
     try {
       const os = require("os");
