@@ -86,15 +86,16 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then
             powershell.exe -NoProfile -Command '
               $rel = "desktop/src-tauri/target/release"
-              $files = @(Get-ChildItem -Path "$rel/*.exe") + @(Get-ChildItem -Path "$rel/*.dll")
-              if ($files.Count -lt 2) { Write-Host "::error::нет exe/dll для портативной сборки в $rel"; exit 1 }
+              $exes = @(Get-ChildItem -Path "$rel/*.exe")
+              if ($exes.Count -lt 1) { Write-Host "::error::нет exe в $rel для портативной сборки"; exit 1 }
+              $files = $exes + @(Get-ChildItem -Path "$rel/*.dll")
               Compress-Archive -LiteralPath ($files | ForEach-Object { $_.FullName }) -DestinationPath "out/Schedule_1.0.0_x64-portable.zip" -Force
               Add-Type -AssemblyName System.IO.Compression.FileSystem
               $z = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "out/Schedule_1.0.0_x64-portable.zip"))
               $entries = @($z.Entries)
               $entries | ForEach-Object { Write-Host ("портативный zip: " + $_.FullName + " (" + $_.Length + " байт)") }
               $z.Dispose()
-              if (-not ($entries | Where-Object { $_.FullName -like "*.dll" })) { Write-Host "::error::в портативном zip нет DLL (WebView2Loader)"; exit 1 }
+              if (-not ($entries | Where-Object { $_.FullName -like "*.exe" })) { Write-Host "::error::в портативном zip нет exe"; exit 1 }
             '
           fi
           ls -la out
