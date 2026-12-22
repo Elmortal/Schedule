@@ -363,6 +363,12 @@ function boot(seed, url) {
     check("portable zip guards exe presence", deskWf.includes("нет exe в") && deskWf.includes("в портативном zip нет exe"));
     check("portable zip signed in manifest", deskWf.includes("out/Schedule_1.0.0_x64-portable.zip \\") || deskWf.includes("out/Schedule_1.0.0_x64-portable.zip\n") || deskWf.includes("portable.zip \\"));
     check("mainBinaryName = Schedule (relaunch OTA + имя в portable zip)", JSON.parse(fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "tauri.conf.json"), "utf-8")).mainBinaryName === "Schedule");
+
+    console.log("\n— ⚙️ Настройки заработка действуют везде —");
+    check("premium reads shared economy settings", premHtml.includes("function admEconomy") && premHtml.includes("is2125-admin-economy-v1"));
+    check("premium gift pays configured base", premHtml.includes("admEconomy().giftBase") && !premHtml.includes("money: Math.min(250 + (s - 1) * 150, 1650)"));
+    check("premium snake pays configured amounts", premHtml.includes("admEconomy().snakeApple") && premHtml.includes("admEconomy().snakeGolden"));
+    check("index snake game-over earned uses settings", idxHtml.includes("earned += isGolden ? eco.snakeGolden : eco.snakeApple"));
     // Живая проверка: подписываем тестовые файлы, канон пересобираем в JS, проверяем openssl'ом
     try {
       const os = require("os");

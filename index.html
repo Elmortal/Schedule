@@ -2582,9 +2582,9 @@ function claimGift() {
 
   function eat(isGolden) {
     score += isGolden ? 3 : 1;
-    earned += isGolden ? 5 : 1;
-    if (score > best) { best = score; saveBest(); }
     const eco = admEconomy();
+    earned += isGolden ? eco.snakeGolden : eco.snakeApple;
+    if (score > best) { best = score; saveBest(); }
     addWallet(isGolden ? eco.snakeGolden : eco.snakeApple, 0);
     if (isGolden) {
       golden = null;

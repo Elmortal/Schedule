@@ -7164,6 +7164,22 @@ img,video,canvas{max-width:100%}
 
   $("durakPass").onclick = () => durakSend("pass");
 
+  /* ⚙️ Настройки заработка из обычной версии (админ-панель там):
+     тот же ключ localStorage — правки сумм действуют на ОБЕИХ страницах. */
+  function admEconomy() {
+    const def = { snakeApple: 1, snakeGolden: 5, giftBase: 250 };
+    try {
+      const c = JSON.parse(localStorage.getItem("is2125-admin-economy-v1"));
+      if (!c || typeof c !== "object") return def;
+      const n = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : d);
+      return {
+        snakeApple: n(c.snakeApple, def.snakeApple),
+        snakeGolden: n(c.snakeGolden, def.snakeGolden),
+        giftBase: n(c.giftBase, def.giftBase)
+      };
+    } catch (e) { return def; }
+  }
+
   /* Fully Functioning Snake Game */
   (() => {
     const GRID = 20;
@@ -7426,7 +7442,7 @@ img,video,canvas{max-width:100%}
       if (eatingRegular) {
         score += scoreMult;
         applesEaten++;
-        if (window.__wallet) window.__wallet.add(1); /* 🍎 → общий кошелёк */
+        if (window.__wallet) window.__wallet.add(admEconomy().snakeApple); /* 🍎 → общий кошелёк (сумма из настроек) */
         beep(720, 0.08);
         food = randomFreeCell();
         if (!food) return endSnakeGame(true);
@@ -7437,7 +7453,7 @@ img,video,canvas{max-width:100%}
       } else if (eatingBonus) {
         score += 3 * scoreMult;
         snakeStats.bonusEaten++;
-        if (window.__wallet) window.__wallet.add(5); /* ⭐ золотое яблоко → общий кошелёк */
+        if (window.__wallet) window.__wallet.add(admEconomy().snakeGolden); /* ⭐ золотое яблоко → общий кошелёк (сумма из настроек) */
         beep(980, 0.14);
         bonusFood = null;
         bonusTicks = 0;
@@ -9449,8 +9465,9 @@ img,video,canvas{max-width:100%}
 
     function giftReward(streak) {
       const s = Math.max(1, streak);
+      const base = admEconomy().giftBase;
       return {
-        money: Math.min(250 + (s - 1) * 150, 1650),
+        money: Math.min(base + (s - 1) * 150, base + 1400),
         xp: Math.min(100 + (s - 1) * 50, 600)
       };
     }
