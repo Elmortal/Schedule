@@ -7180,6 +7180,35 @@ img,video,canvas{max-width:100%}
     } catch (e) { return def; }
   }
 
+  /* 🌍 Глобальные настройки заработка с сервера дурака (/economy):
+     зеркалим в localStorage — подарок и змейка сразу берут суммы «для всех». */
+  function syncEconomyFromServer() {
+    try {
+      const base = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+        .replace(/^wss:/i, "https:")
+        .replace(/^ws:/i, "http:")
+        .replace(/\/ws(\?.*)?$/, "");
+      fetch(base + "/economy", { method: "GET" })
+        .then(r => r.json())
+        .then(data => {
+          if (!data || !data.ok || !data.configured || !data.settings) return;
+          const s = data.settings;
+          const cur = admEconomy();
+          const pick = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : d);
+          try {
+            localStorage.setItem("is2125-admin-economy-v1", JSON.stringify({
+              snakeApple: pick(s.snakeApple, cur.snakeApple),
+              snakeGolden: pick(s.snakeGolden, cur.snakeGolden),
+              giftBase: pick(s.giftBase, cur.giftBase)
+            }));
+          } catch (e) {}
+          if (typeof window._renderGift === "function") window._renderGift();
+        })
+        .catch(() => {});
+    } catch (e) {}
+  }
+  syncEconomyFromServer();
+
   /* Fully Functioning Snake Game */
   (() => {
     const GRID = 20;
@@ -9650,6 +9679,7 @@ img,video,canvas{max-width:100%}
       }
       renderGiftTimer();
     }
+    window._renderGift = renderGift;
 
     if ($("giftClaimBtn")) {
       $("giftClaimBtn").onclick = () => {

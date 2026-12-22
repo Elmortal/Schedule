@@ -369,6 +369,13 @@ function boot(seed, url) {
     check("premium gift pays configured base", premHtml.includes("admEconomy().giftBase") && !premHtml.includes("money: Math.min(250 + (s - 1) * 150, 1650)"));
     check("premium snake pays configured amounts", premHtml.includes("admEconomy().snakeApple") && premHtml.includes("admEconomy().snakeGolden"));
     check("index snake game-over earned uses settings", idxHtml.includes("earned += isGolden ? eco.snakeGolden : eco.snakeApple"));
+
+    console.log("\n— 🌍 Глобальные настройки через сервер дурака —");
+    const durakSrc = fs.readFileSync(path.join(__dirname, "..", "durak-server", "src", "index.js"), "utf-8");
+    check("worker exposes /economy (GET public, POST admin-gated)", durakSrc.includes('url.pathname === "/economy"') && durakSrc.includes("x-economy") && durakSrc.includes("Неверный админ-ключ"));
+    check("worker stores economy in DO", durakSrc.includes("handleEconomyFetch") && durakSrc.includes('storage.put("economy"') && durakSrc.includes('storage.get("economy"'));
+    check("index pulls + posts global settings", idxHtml.includes("syncEconomyFromServer") && idxHtml.includes('postEconomyToServer') && idxHtml.includes('"x-admin-key": key') && idxHtml.includes('/economy'));
+    check("premium pulls global settings + rerenders gift", premHtml.includes("syncEconomyFromServer") && premHtml.includes('base + "/economy"') && premHtml.includes("window._renderGift = renderGift"));
     // Живая проверка: подписываем тестовые файлы, канон пересобираем в JS, проверяем openssl'ом
     try {
       const os = require("os");
