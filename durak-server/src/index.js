@@ -91,6 +91,31 @@ export default {
       return Response.json({ ok: true }, { status: 200, headers: cors });
     }
 
+    // 🌍 Глобальные настройки заработка (змейка/подарок): GET — публичный,
+    // POST — только с верным x-admin-key. Хранятся в singleton-DO.
+    if (url.pathname === "/economy") {
+      const cors = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      if (request.method === "POST") {
+        const adminKey = String(env.ADMIN_KEY || "").trim();
+        if (!adminKey) {
+          return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере" }, { status: 503, headers: cors });
+        }
+        const provided = String(request.headers.get("x-admin-key") || "").trim();
+        if (!provided || provided !== adminKey) {
+          return Response.json({ ok: false, error: "Неверный админ-ключ" }, { status: 403, headers: cors });
+        }
+      }
+      const id = env.DURAK_ROOMS.idFromName("GLOBAL:ECONOMY");
+      const headers = new Headers(request.headers);
+      headers.set("x-economy", "1");
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers });
+    }
+
     if (url.pathname === "/chat-config") {
       const cors = {
         "Access-Control-Allow-Origin": "*",
@@ -384,6 +409,10 @@ export class DurakRoom extends DurableObject {
 
     if (request.headers.get("x-chat-config") === "1") {
       return this.handleChatConfigFetch(request);
+    }
+
+    if (request.headers.get("x-economy") === "1") {
+      return this.handleEconomyFetch(request);
     }
 
     if (request.headers.get("x-chat-media-id")) {
@@ -1186,6 +1215,35 @@ export class DurakRoom extends DurableObject {
       return Response.json({ ok: true, config: this.chatConfig }, { status: 200, headers: cors });
     }
     return Response.json({ ok: true, config: this.chatConfig }, { status: 200, headers: cors });
+  }
+
+  // 🌍 Глобальные настройки заработка: GET отдаёт сохранённые суммы,
+  // POST (уже проверен на admin-key в основном fetch) — сохраняет для всех.
+  async handleEconomyFetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+    };
+    if (request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const prev = (await this.ctx.storage.get("economy")) || {};
+      const n = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.min(1000000, Math.round(Number(v))) : d);
+      const next = {
+        snakeApple: n(body.snakeApple, Number.isFinite(Number(prev.snakeApple)) ? prev.snakeApple : 1),
+        snakeGolden: n(body.snakeGolden, Number.isFinite(Number(prev.snakeGolden)) ? prev.snakeGolden : 5),
+        giftBase: n(body.giftBase, Number.isFinite(Number(prev.giftBase)) ? prev.giftBase : 250),
+        updatedAt: new Date().toISOString()
+      };
+      await this.ctx.storage.put("economy", next);
+      return Response.json({ ok: true, configured: true, settings: next }, { status: 200, headers: cors });
+    }
+    const saved = await this.ctx.storage.get("economy");
+    if (!saved) {
+      return Response.json({ ok: true, configured: false }, { status: 200, headers: cors });
+    }
+    return Response.json({ ok: true, configured: true, settings: saved }, { status: 200, headers: cors });
   }
 
   async handleChatFetch(request) {

@@ -2756,6 +2756,53 @@ function saveAdmEconomy(c) {
   try { localStorage.setItem("is2125-admin-economy-v1", JSON.stringify(c)); } catch (e) {}
 }
 
+/* 🌍 Глобальные настройки заработка: сервер дурака (/economy) — источник
+   истины «для всех». GET зеркалим в localStorage (все читают как раньше),
+   POST из админ-панели сохраняет суммы глобально. */
+function economyUrl() {
+  return durakBase() + "/economy";
+}
+
+function syncEconomyFromServer() {
+  try {
+    fetch(economyUrl(), { method: "GET" })
+      .then(r => r.json())
+      .then(data => {
+        if (!data || !data.ok || !data.configured || !data.settings) return;
+        const s = data.settings;
+        const cur = admEconomy();
+        const pick = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.round(Number(v)) : d);
+        saveAdmEconomy({
+          snakeApple: pick(s.snakeApple, cur.snakeApple),
+          snakeGolden: pick(s.snakeGolden, cur.snakeGolden),
+          giftBase: pick(s.giftBase, cur.giftBase)
+        });
+        admRefreshPayText();
+        renderGift();
+        if (typeof admVerified !== "undefined" && admVerified) admSyncUI();
+      })
+      .catch(() => {});
+  } catch (e) {}
+}
+
+function postEconomyToServer(settings) {
+  try {
+    const key = admActiveKey || "";
+    if (!key) return;
+    fetch(economyUrl(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-admin-key": key },
+      body: JSON.stringify(settings)
+    })
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok) notice("Сохранено для ВСЕХ пользователей ✓");
+        else if (d && d.error) notice("Сервер: " + d.error, true);
+      })
+      .catch(() => {});
+  } catch (e) {}
+}
+
 const ADM_KEY_STORAGE = "is2125-admin-key-v1";
 let admVerified = false;
 let admActiveKey = "";
@@ -2764,11 +2811,15 @@ try {
   admActiveKey = localStorage.getItem(ADM_KEY_STORAGE) || sessionStorage.getItem(ADM_KEY_STORAGE) || "";
 } catch (e) {}
 
-function admVerifyUrl() {
+function durakBase() {
   return (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
     .replace(/^wss:/i, "https:")
     .replace(/^ws:/i, "http:")
-    .replace(/\/ws(\?.*)?$/, "/admin-verify");
+    .replace(/\/ws(\?.*)?$/, "");
+}
+
+function admVerifyUrl() {
+  return durakBase() + "/admin-verify";
 }
 
 async function admVerify(key, silent) {
@@ -2970,6 +3021,7 @@ $("admEcoSaveBtn").onclick = () => {
   admRefreshPayText();
   renderGift();
   notice("Заработок сохранён: змейка +" + apple + "/+" + gold + " ₽, подарок от " + base + " ₽");
+  postEconomyToServer({ snakeApple: apple, snakeGolden: gold, giftBase: base });
 };
 
 /* --- 🎁 Подарок --- */
@@ -3150,6 +3202,7 @@ applyFavicon();
 admFaviconSync();
 admRefreshPayText();
 if (admActiveKey) admVerify(admActiveKey, true);
+syncEconomyFromServer();
 
 /* ===== 💸 Ссылка-подарок от администратора: ?give=… =====
    Начисление мгновенное; nonce пишется в локальный кэш и в
