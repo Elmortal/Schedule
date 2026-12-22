@@ -360,8 +360,9 @@ function boot(seed, url) {
     check("desktop checks payload sha256 before install", deskMain.includes("fn check_hash") && deskMain.includes("хеш файла не совпал"));
     console.log("\n— 📦 Портативная версия Windows —");
     check("workflow builds portable zip (exe+dll)", deskWf.includes("Schedule_1.0.0_x64-portable.zip") && deskWf.includes("Compress-Archive") && deskWf.includes("*.dll"));
-    check("portable zip requires dll inside (guard)", deskWf.includes("в портативном zip нет DLL"));
+    check("portable zip guards exe presence", deskWf.includes("нет exe в") && deskWf.includes("в портативном zip нет exe"));
     check("portable zip signed in manifest", deskWf.includes("out/Schedule_1.0.0_x64-portable.zip \\") || deskWf.includes("out/Schedule_1.0.0_x64-portable.zip\n") || deskWf.includes("portable.zip \\"));
+    check("mainBinaryName = Schedule (relaunch OTA + имя в portable zip)", JSON.parse(fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "tauri.conf.json"), "utf-8")).mainBinaryName === "Schedule");
     // Живая проверка: подписываем тестовые файлы, канон пересобираем в JS, проверяем openssl'ом
     try {
       const os = require("os");
