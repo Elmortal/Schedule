@@ -391,6 +391,12 @@ function boot(seed, url) {
     check("worker stores economy in DO", durakSrc.includes("handleEconomyFetch") && durakSrc.includes('storage.put("economy"') && durakSrc.includes('storage.get("economy"'));
     check("index pulls + posts global settings", idxHtml.includes("syncEconomyFromServer") && idxHtml.includes('postEconomyToServer') && idxHtml.includes('"x-admin-key": key') && idxHtml.includes('/economy'));
     check("premium pulls global settings + rerenders gift", premHtml.includes("syncEconomyFromServer") && premHtml.includes('base + "/economy"') && premHtml.includes("window._renderGift = renderGift"));
+    check("worker logs visits with CF geo (POST /visit public)", durakSrc.includes('url.pathname === "/visit"') && durakSrc.includes("x-visit-country") && durakSrc.includes("request.cf"));
+    check("worker serves visits to admin only (GET /visits)", durakSrc.includes('url.pathname === "/visits"') && durakSrc.includes("handleVisitsFetch") && durakSrc.includes("Неверный админ-ключ"));
+    check("visits stored in DO ring buffer with dedupe", durakSrc.includes("handleVisitFetch") && durakSrc.includes('storage.put("visits"') && durakSrc.includes("list.shift()"));
+    check("index beacons visit + device info", idxHtml.includes("function sendVisit") && idxHtml.includes('"/visit"') && idxHtml.includes("keepalive"));
+    check("index admin panel shows visits", idxHtml.includes("admVisitsBtn") && idxHtml.includes("function admLoadVisits") && idxHtml.includes('"/visits"') && idxHtml.includes('"x-admin-key": key'));
+    check("premium beacons visit too", premHtml.includes("function sendVisit") && premHtml.includes('"/visit"'));
     // Живая проверка: подписываем тестовые файлы, канон пересобираем в JS, проверяем openssl'ом
     try {
       const os = require("os");
