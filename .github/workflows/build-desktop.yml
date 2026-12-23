@@ -50,6 +50,9 @@ jobs:
             if [ -f "$c" ]; then cp "$c" android/rust/assets/preview.jpg; break; fi
           done
           [ -f android/rust/assets/preview.jpg ] || : > android/rust/assets/preview.jpg
+          gzip -9 -c index.html > android/rust/assets/index.html.gz
+          gzip -9 -c premium.html > android/rust/assets/premium.html.gz
+          ls -la android/rust/assets/
 
       - uses: actions/setup-node@v4
         with:

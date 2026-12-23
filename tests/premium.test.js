@@ -369,6 +369,16 @@ function boot(seed, url) {
     check("portable exe included in signed manifest", deskWf.includes("out/Schedule_1.0.0_x64-portable.exe \\"));
     check("main.rs self-updates portable (detect + move/replace + relaunch)", deskMain.includes("portable_win") && deskMain.includes("Schedule.new.exe") && deskMain.includes("move /Y") && deskMain.includes("Schedule_1.0.0_x64-portable.exe"));
 
+    console.log("\n— 🪶 Оптимизация размера и памяти —");
+    const coreToml = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "Cargo.toml"), "utf-8");
+    const deskCargo = fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "Cargo.toml"), "utf-8");
+    const coreLib = fs.readFileSync(path.join(__dirname, "..", "android", "rust", "src", "lib.rs"), "utf-8");
+    const apkSh = fs.readFileSync(path.join(__dirname, "..", "android", "build_apk.sh"), "utf-8");
+    check("size profiles: opt-z + codegen-units 1 + panic abort (оба)", deskCargo.includes('opt-level = "z"') && deskCargo.includes("codegen-units = 1") && deskCargo.includes('panic = "abort"') && coreToml.includes('opt-level = "z"') && coreToml.includes("codegen-units = 1"));
+    check("jni только для Android (нет в десктоп-бинарнике)", coreToml.includes("cfg(target_os = \"android\")") && coreLib.includes("#[cfg(target_os = \"android\")]") && coreLib.includes("Java_is2125_schedule_Native_startServer"));
+    check("html вшивается gzip + отдаётся с Content-Encoding", coreLib.includes("index.html.gz") && coreLib.includes("Content-Encoding: gzip") && coreLib.includes("GzDecoder") && coreToml.includes("flate2"));
+    check("gzip генерируется в обеих сборках", apkSh.includes("index.html.gz") && apkSh.includes("premium.html.gz") && deskWf.includes("gzip -9 -c index.html"));
+
     console.log("\n— ⚙️ Настройки заработка действуют везде —");
     check("premium reads shared economy settings", premHtml.includes("function admEconomy") && premHtml.includes("is2125-admin-economy-v1"));
     check("premium gift pays configured base", premHtml.includes("admEconomy().giftBase") && !premHtml.includes("money: Math.min(250 + (s - 1) * 150, 1650)"));

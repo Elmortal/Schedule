@@ -25,6 +25,12 @@ else
   : > rust/assets/preview.jpg
   echo "    preview отсутствует — пустой placeholder для include_bytes"
 fi
+# HTML вшивается в бинарник сжатым (см. rust/src/lib.rs): меньше APK и память
+echo "==> HTML gzip (вшивается в .so сжатым)"
+gzip -9 -c rust/assets/index.html > rust/assets/index.html.gz
+gzip -9 -c rust/assets/premium.html > rust/assets/premium.html.gz
+echo "    index.html.gz — $(wc -c < rust/assets/index.html.gz) байт (было $(wc -c < rust/assets/index.html))"
+echo "    premium.html.gz — $(wc -c < rust/assets/premium.html.gz) байт (было $(wc -c < rust/assets/premium.html))"
 
 export PATH="$HOME/.cargo/bin:$PATH"
 BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
