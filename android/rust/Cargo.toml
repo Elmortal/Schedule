@@ -9,11 +9,17 @@ name = "schedule_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+# Распаковка gzip-страниц на лету (клиенты без Accept-Encoding: gzip)
+flate2 = "1"
+
+# jni — только под Android: десктоп-сборка (Windows/Linux) его не вызывает,
+# поэтому вне Android он не компилируется и не попадает в бинарник.
+[target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 
 [profile.release]
 lto = true
 codegen-units = 1
-opt-level = "s"
+opt-level = "z"
 strip = true
 panic = "abort"
