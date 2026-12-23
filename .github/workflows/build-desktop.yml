@@ -84,6 +84,12 @@ jobs:
           mkdir -p out
           find desktop/src-tauri/target/release/bundle -type f \( -name "*.exe" -o -name "*.msi" -o -name "*.deb" -o -name "*.AppImage" \) -not -name "linuxdeploy*" -exec cp {} out/ \;
           if [ "$RUNNER_OS" = "Windows" ]; then
+            RAW_EXE="$(ls desktop/src-tauri/target/release/*.exe 2>/dev/null | head -n 1)"
+            if [ -z "$RAW_EXE" ]; then
+              echo "::error::нет exe для самообновления портативной версии"
+              exit 1
+            fi
+            cp "$RAW_EXE" out/Schedule_1.0.0_x64-portable.exe
             powershell.exe -NoProfile -Command '
               $rel = "desktop/src-tauri/target/release"
               $exes = @(Get-ChildItem -Path "$rel/*.exe")
@@ -149,6 +155,7 @@ jobs:
             out/Schedule_1.0.0_x64-setup.exe \
             out/Schedule_1.0.0_x64_en-US.msi \
             out/Schedule_1.0.0_x64-portable.zip \
+            out/Schedule_1.0.0_x64-portable.exe \
             out/Schedule_1.0.0_amd64.deb \
             out/Schedule_1.0.0_amd64.AppImage
           cat out/version.json

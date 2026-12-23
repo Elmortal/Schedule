@@ -192,8 +192,18 @@ fn do_update(app: tauri::AppHandle) {
             return;
         }
     };
+    // Портативная версия (запущена не из %LOCALAPPDATA%\Programs\Schedule)
+    // обновляет сама себя; установленная — ставит setup поверх.
+    let portable_win = cfg!(windows)
+        && std::env::current_exe()
+            .map(|p| !p.to_string_lossy().to_lowercase().contains("\\programs\\schedule\\"))
+            .unwrap_or(false);
     let asset = if cfg!(windows) {
-        "Schedule_1.0.0_x64-setup.exe"
+        if portable_win {
+            "Schedule_1.0.0_x64-portable.exe"
+        } else {
+            "Schedule_1.0.0_x64-setup.exe"
+        }
     } else if std::env::var("APPIMAGE").is_ok() {
         "Schedule_1.0.0_amd64.AppImage"
     } else {
@@ -213,6 +223,38 @@ fn do_update(app: tauri::AppHandle) {
 
     #[cfg(windows)]
     {
+        if portable_win {
+            // Портативка: качаем свежий exe рядом со старым, после выхода
+            // move /Y подменяет файл и запускает обновлённую копию.
+            // Профиль данных (LOCALAPPDATA) не затирается — обновляется только exe.
+            let exe = match std::env::current_exe() {
+                Ok(p) => p,
+                Err(e) => {
+                    report(&app, &format!("не удалось определить путь exe: {e}"));
+                    return;
+                }
+            };
+            let dir = exe
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(std::env::temp_dir);
+            let tmp = dir.join("Schedule.new.exe");
+            if let Err(e) = download(asset, &tmp).and_then(|()| check_hash(&tmp, &expect)) {
+                report(&app, &e);
+                return;
+            }
+            let cmd = format!(
+                "ping -n 4 127.0.0.1 >nul & move /Y \"{}\" \"{}\" & start \"\" \"{}\"",
+                tmp.display(),
+                exe.display(),
+                exe.display()
+            );
+            match std::process::Command::new("cmd").arg("/C").arg(&cmd).spawn() {
+                Ok(_) => std::process::exit(0),
+                Err(e) => report(&app, &format!("не удалось перезапустить обновление: {e}")),
+            }
+            return;
+        }
         let dest = std::env::temp_dir().join("schedule-setup.exe");
         if let Err(e) = download(asset, &dest).and_then(|()| check_hash(&dest, &expect)) {
             report(&app, &e);
