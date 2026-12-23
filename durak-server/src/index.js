@@ -224,6 +224,45 @@ export default {
       return new Response("WebSocket upgrade required", { status: 426 });
     }
 
+    // 📈 Посещения: публичный beacon с гео из request.cf, чтение — только админ-ключом
+    if (url.pathname === "/visit" || url.pathname === "/visits") {
+      const cors = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, x-admin-key"
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+
+      const id = env.DURAK_ROOMS.idFromName("GLOBAL:VISITS");
+      const fwd = new Headers(request.headers);
+
+      if (url.pathname === "/visit") {
+        if (request.method !== "POST") {
+          return Response.json({ ok: false, error: "Только POST" }, { status: 405, headers: cors });
+        }
+        const cf = request.cf || {};
+        fwd.set("x-visit", "1");
+        fwd.set("x-visit-country", String(cf.country || "").slice(0, 2));
+        fwd.set("x-visit-region", String(cf.region || "").slice(0, 64));
+        fwd.set("x-visit-city", String(cf.city || "").slice(0, 64));
+        return env.DURAK_ROOMS.get(id).fetch(request, { headers: fwd });
+      }
+
+      if (request.method !== "GET") {
+        return Response.json({ ok: false, error: "Только GET" }, { status: 405, headers: cors });
+      }
+      const adminKey = String(env.ADMIN_KEY || "").trim();
+      if (!adminKey) {
+        return Response.json({ ok: false, error: "ADMIN_KEY не задан на сервере" }, { status: 503, headers: cors });
+      }
+      const provided = String(request.headers.get("x-admin-key") || "").trim();
+      if (!provided || provided !== adminKey) {
+        return Response.json({ ok: false, error: "Неверный админ-ключ" }, { status: 403, headers: cors });
+      }
+      fwd.set("x-visits", "1");
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers: fwd });
+    }
+
     const room = (url.searchParams.get("room") || "").trim().toUpperCase();
     const rawWsName = (url.searchParams.get("name") || "Игрок").trim().slice(0, 20) || "Игрок";
     if (isForbiddenNick(rawWsName)) {
@@ -413,6 +452,14 @@ export class DurakRoom extends DurableObject {
 
     if (request.headers.get("x-economy") === "1") {
       return this.handleEconomyFetch(request);
+    }
+
+    if (request.headers.get("x-visit") === "1") {
+      return this.handleVisitFetch(request);
+    }
+
+    if (request.headers.get("x-visits") === "1") {
+      return this.handleVisitsFetch(request);
     }
 
     if (request.headers.get("x-chat-media-id")) {
@@ -1244,6 +1291,57 @@ export class DurakRoom extends DurableObject {
       return Response.json({ ok: true, configured: false }, { status: 200, headers: cors });
     }
     return Response.json({ ok: true, configured: true, settings: saved }, { status: 200, headers: cors });
+  }
+
+  // 📈 Посещения: кольцевой буфер последних300 записей, дедупликация120с
+  async handleVisitFetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    };
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (request.method !== "POST") {
+      return Response.json({ ok: false }, { status: 405, headers: cors });
+    }
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+    const rec = {
+      ts: Date.now(),
+      path: str(body.p, 80) || "/",
+      os: str(body.os, 40),
+      br: str(body.br, 40),
+      dt: str(body.dt, 40),
+      scr: str(body.scr, 24),
+      lang: str(body.lang, 16),
+      country: str(request.headers.get("x-visit-country"), 2).toUpperCase(),
+      region: str(request.headers.get("x-visit-region"), 64),
+      city: str(request.headers.get("x-visit-city"), 64)
+    };
+    const list = (await this.ctx.storage.get("visits")) || [];
+    const last = list.length ? list[list.length - 1] : null;
+    const duplicate = !!last &&
+      rec.ts - (Number(last.ts) || 0) < 120000 &&
+      last.os === rec.os && last.br === rec.br && last.dt === rec.dt &&
+      last.city === rec.city && last.country === rec.country && last.path === rec.path;
+    if (!duplicate) {
+      list.push(rec);
+      while (list.length > 300) list.shift();
+      await this.ctx.storage.put("visits", list);
+    }
+    return Response.json({ ok: true }, { status: 200, headers: cors });
+  }
+
+  async handleVisitsFetch(request) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "x-admin-key"
+    };
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    const list = (await this.ctx.storage.get("visits")) || [];
+    return Response.json({ ok: true, visits: list }, { status: 200, headers: cors });
   }
 
   async handleChatFetch(request) {

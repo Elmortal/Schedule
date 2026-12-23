@@ -12159,6 +12159,25 @@ img,video,canvas{max-width:100%}
   setTimeout(function () {
     try { if (window.AppUpdate && window.AppUpdate.check) window.AppUpdate.check(); } catch (e) {}
   }, 4000);
+
+  /* 📈 Beacon посещения: устройство из UA, гео добавляет сервер по IP */
+  function sendVisit() {
+    try {
+      var base = (localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws")
+        .replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/ws(\?.*)?$/, "");
+      var ua = navigator.userAgent || "";
+      var os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "Другое";
+      var br = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Другое";
+      var dt = /iPad|Tablet|PlayBook/.test(ua) ? "Планшет" : /Mobi|Android|iPhone|iPod/.test(ua) ? "Телефон" : "Компьютер";
+      fetch(base + "/visit", {
+        method: "POST", mode: "cors", keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ p: location.pathname, os: os, br: br, dt: dt,
+          scr: (screen.width || 0) + "×" + (screen.height || 0), lang: navigator.language || "" })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  try { sendVisit(); } catch (e) {}
 </script>
 </body>
 </html>

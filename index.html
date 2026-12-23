@@ -1132,6 +1132,16 @@ a.icon-btn.premium-icon {
       </div>
 
       <div class="adm-section">
+        <h4>📈 Посещения</h4>
+        <p class="adm-note">С каких устройств и городов заходят. Гео определяется по IP на сервере, сам IP не сохраняется.</p>
+        <div class="adm-row">
+          <button type="button" class="btn" id="admVisitsBtn">Показать</button>
+          <span class="adm-note" id="admVisitsSummary"></span>
+        </div>
+        <div class="adm-note" id="admVisitsList" style="max-height:180px;overflow:auto;"></div>
+      </div>
+
+      <div class="adm-section">
         <h4>🎁 Подарок</h4>
         <div class="adm-row">
           <button type="button" class="btn" id="admGiftResetBtn">Сбросить кулдаун</button>
@@ -2803,6 +2813,73 @@ function postEconomyToServer(settings) {
   } catch (e) {}
 }
 
+/* 📈 Посещения: beacon при каждом открытии + чтение из админ-панели.
+   Гео (страна/регион/город) добавляет сервер по IP (request.cf), IP не сохраняем. */
+function sendVisit() {
+  try {
+    const ua = navigator.userAgent || "";
+    const os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "Другое";
+    const br = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Другое";
+    const dt = /iPad|Tablet|PlayBook/.test(ua) ? "Планшет" : /Mobi|Android|iPhone|iPod/.test(ua) ? "Телефон" : "Компьютер";
+    fetch(durakBase() + "/visit", {
+      method: "POST", mode: "cors", keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p: location.pathname, os: os, br: br, dt: dt,
+        scr: (screen.width || 0) + "×" + (screen.height || 0), lang: navigator.language || "" })
+    }).catch(() => {});
+  } catch (e) {}
+}
+setTimeout(() => { try { sendVisit(); } catch (e) {} }, 1);
+
+function admLoadVisits() {
+  const key = admActiveKey || "";
+  const sum = $("admVisitsSummary");
+  if (!key) { notice("Сначала войди как админ", true); return; }
+  if (sum) sum.textContent = "Загрузка…";
+  fetch(durakBase() + "/visits", { headers: { "x-admin-key": key } })
+    .then(r => r.json())
+    .then(d => {
+      if (!d || !d.ok) {
+        if (sum) sum.textContent = "";
+        notice("Сервер: " + ((d && d.error) || "нет доступа"), true);
+        return;
+      }
+      renderVisits(d.visits || []);
+    })
+    .catch(() => { if (sum) sum.textContent = ""; notice("Сервер недоступен", true); });
+}
+
+function renderVisits(list) {
+  const sum = $("admVisitsSummary");
+  const listEl = $("admVisitsList");
+  const now = Date.now();
+  const week = list.filter(v => now - (Number(v.ts) || 0) < 7 * 86400000);
+  const byC = {}, byD = {};
+  week.forEach(v => {
+    const c = [v.city, v.country].filter(Boolean).join(", ") || "—";
+    byC[c] = (byC[c] || 0) + 1;
+    const d = [v.dt, v.os].filter(Boolean).join(" ") || "—";
+    byD[d] = (byD[d] || 0) + 1;
+  });
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4)
+    .map(e => e[0] + " ×" + e[1]).join(" · ");
+  if (sum) {
+    sum.textContent = week.length
+      ? "7 дней: " + week.length + " · " + top(byC) + " · " + top(byD)
+      : "за 7 дней пусто";
+  }
+  const fmt = ts => new Date(ts).toLocaleString("ru-RU",
+    { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  if (listEl) {
+    listEl.innerHTML = list.slice(-15).reverse().map(v =>
+      "<div>" + fmt(v.ts) + " — " + [v.dt, v.os, v.br].filter(Boolean).join(" / ") +
+      " — " + ([v.city, v.country].filter(Boolean).join(", ") || "гео не определено") +
+      " — " + (v.p || "/") + (v.scr ? " — " + v.scr : "") + "</div>"
+    ).join("") || "<div>Пока пусто — данные появятся после первых заходов.</div>";
+  }
+}
+$("admVisitsBtn").onclick = admLoadVisits;
+
 const ADM_KEY_STORAGE = "is2125-admin-key-v1";
 let admVerified = false;
 let admActiveKey = "";
@@ -2896,6 +2973,7 @@ function openAdminSheet() {
   const err = $("adminAuthErr");
   if (err) err.textContent = "";
   admSyncUI();
+  if (admVerified) setTimeout(admLoadVisits, 250);
   const sheet = $("adminSheet");
   if (sheet) sheet.hidden = false;
   if (!admVerified) setTimeout(() => { const k = $("adminKeyInput"); if (k) k.focus(); }, 40);
