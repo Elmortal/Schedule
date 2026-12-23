@@ -364,6 +364,11 @@ function boot(seed, url) {
     check("portable zip signed in manifest", deskWf.includes("out/Schedule_1.0.0_x64-portable.zip \\") || deskWf.includes("out/Schedule_1.0.0_x64-portable.zip\n") || deskWf.includes("portable.zip \\"));
     check("mainBinaryName = Schedule (relaunch OTA + имя в portable zip)", JSON.parse(fs.readFileSync(path.join(__dirname, "..", "desktop", "src-tauri", "tauri.conf.json"), "utf-8")).mainBinaryName === "Schedule");
 
+    console.log("\n— 📦 Самообновление портативной версии —");
+    check("workflow publishes raw exe for portable self-update", deskWf.includes("RAW_EXE") && deskWf.includes("out/Schedule_1.0.0_x64-portable.exe"));
+    check("portable exe included in signed manifest", deskWf.includes("out/Schedule_1.0.0_x64-portable.exe \\"));
+    check("main.rs self-updates portable (detect + move/replace + relaunch)", deskMain.includes("portable_win") && deskMain.includes("Schedule.new.exe") && deskMain.includes("move /Y") && deskMain.includes("Schedule_1.0.0_x64-portable.exe"));
+
     console.log("\n— ⚙️ Настройки заработка действуют везде —");
     check("premium reads shared economy settings", premHtml.includes("function admEconomy") && premHtml.includes("is2125-admin-economy-v1"));
     check("premium gift pays configured base", premHtml.includes("admEconomy().giftBase") && !premHtml.includes("money: Math.min(250 + (s - 1) * 150, 1650)"));
