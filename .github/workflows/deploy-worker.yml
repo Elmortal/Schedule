@@ -38,9 +38,34 @@ jobs:
           echo "Оба секрета Cloudflare заданы, деплоим."
 
       - name: Деплой воркера schedule-durak
+        id: deploy
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: durak-server
           wranglerVersion: "4"
+
+      - name: Куда задеплоилось
+        run: |
+          echo "::notice::deployment-url: ${{ steps.deploy.outputs.deployment-url }}"
+
+      - name: Проверка прода /visits
+        run: |
+          url="https://schedule-durak.volshebnikeldar3.workers.dev/visits?cb=${{ github.run_id }}"
+          code="000"
+          for i in 1 2 3 4 5; do
+            code=$(curl -sS -o /tmp/visits-body.txt -w "%{http_code}" --max-time 30 "$url" || echo "000")
+            if [ "$code" = "403" ]; then
+              break
+            fi
+            echo "Попытка $i: HTTP $code, ждём ещё 15 секунд..."
+            sleep 15
+          done
+          body=$(head -c 300 /tmp/visits-body.txt 2>/dev/null)
+          if [ "$code" = "403" ]; then
+            echo "::notice::Прод отдаёт новый код (HTTP 403): $body"
+          else
+            echo "::error::Прод всё ещё отдаёт старый ответ (HTTP $code): $body"
+            exit 1
+          fi
