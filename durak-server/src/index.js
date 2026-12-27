@@ -214,16 +214,6 @@ export default {
       return env.DURAK_ROOMS.get(id).fetch(request, { headers });
     }
 
-    if (url.pathname !== "/ws") {
-      return new Response("Durak & Chat server is running. Connect using /ws?room=CODE&name=NAME or /chat?channel=GENERAL&name=NAME", {
-        headers: { "content-type": "text/plain; charset=utf-8" }
-      });
-    }
-
-    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-      return new Response("WebSocket upgrade required", { status: 426 });
-    }
-
     // 📈 Посещения: публичный beacon с гео из request.cf, чтение — только админ-ключом
     if (url.pathname === "/visit" || url.pathname === "/visits") {
       const cors = {
@@ -261,6 +251,16 @@ export default {
       }
       fwd.set("x-visits", "1");
       return env.DURAK_ROOMS.get(id).fetch(request, { headers: fwd });
+    }
+
+    if (url.pathname !== "/ws") {
+      return new Response("Durak & Chat server is running. Connect using /ws?room=CODE&name=NAME or /chat?channel=GENERAL&name=NAME", {
+        headers: { "content-type": "text/plain; charset=utf-8" }
+      });
+    }
+
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+      return new Response("WebSocket upgrade required", { status: 426 });
     }
 
     const room = (url.searchParams.get("room") || "").trim().toUpperCase();
