@@ -12282,7 +12282,7 @@ img,video,canvas{max-width:100%}
   var trayEl = document.getElementById("fcTray");
   if (!boardEl || !trayEl) return;
   var board = new Array(64).fill("");
-  var sel = -1, tool = "", flip = false, hist = [], fcTurn = "w", fcDrop = -1, fcDrag = null, fcSuppressClick = false, fcCellEls = [], fcMode = "sandbox", fcWs = null, fcRole = "", fcOpp = "", fcRoom = "", fcPlayers = [], fcBotTimer = null, fcBotActing = false, fcReceiving = false;
+  var sel = -1, tool = "", flip = false, hist = [], fcTurn = "w", fcDrop = -1, fcDrag = null, fcSuppressUntil = 0, fcCellEls = [], fcMode = "sandbox", fcWs = null, fcRole = "", fcOpp = "", fcRoom = "", fcPlayers = [], fcBotTimer = null, fcBotActing = false, fcReceiving = false;
 
   function fcStartPos() {
     var b = new Array(64).fill("");
@@ -12304,7 +12304,24 @@ img,video,canvas{max-width:100%}
     } catch (e) {}
     board = fcStartPos();
   }
-  function fcSnap() { hist.push(board.join(",")); if (hist.length > 200) hist.shift(); }
+  function fcSnap() { hist.push(board.join(",") + "|" + fcTurn); if (hist.length > 200) hist.shift(); }
+  /* Suppress после drag-and-drop: реальный click приходит сразу после pointerup,
+     но при броске на другую клетку/из лотка он уходит на общего предка и до
+     обработчиков не доходит — поэтому окно короткое (300 мс) и само истекает,
+     чтобы следующий настоящий тап не «съедался». */
+  function fcConsumeSuppress() {
+    if (Date.now() < fcSuppressUntil) { fcSuppressUntil = 0; return true; }
+    fcSuppressUntil = 0;
+    return false;
+  }
+  function fcMarkSuppress() { fcSuppressUntil = Date.now() + 300; }
+  /* В сетевом режиме наблюдатель (и клиент до welcome) доску двигать не может:
+     сервер всё равно отклонит его state, а локальная правка молча расходится с комнатой. */
+  function fcNetBlocked() {
+    if (fcMode !== "net" || fcRole === "w" || fcRole === "b") return false;
+    fcNetInfo(fcRole ? "Вы наблюдатель — двигать фигуры могут только игроки комнаты." : "Соединение с комнатой ещё не установлено — подождите ответа сервера.");
+    return true;
+  }
   function fcCoord(i) { return "abcdefgh"[i % 8] + (8 - (i / 8 | 0)); }
   function fcRender() {
     boardEl.innerHTML = "";
@@ -12315,6 +12332,7 @@ img,video,canvas{max-width:100%}
       cell.type = "button";
       cell.className = "fc-cell " + (((r + c) % 2 === 0) ? "l" : "d") + (i === sel ? " sel" : "");
       cell.setAttribute("aria-label", fcCoord(i));
+      cell.dataset.i = i;
       var code = board[i];
       if (code) {
         var sp = document.createElement("span");
@@ -12338,7 +12356,8 @@ img,video,canvas{max-width:100%}
     }
   }
   function fcTap(i) {
-    if (fcSuppressClick) { fcSuppressClick = false; return; }
+    if (fcConsumeSuppress()) return;
+    if (fcNetBlocked()) return;
     if (tool === "erase") {
       if (board[i]) { fcSnap(); board[i] = ""; fcSave(); }
       fcRender();
@@ -12377,7 +12396,7 @@ img,video,canvas{max-width:100%}
         sp.className = "fc-piece " + col;
         sp.textContent = GLYPH[t];
         b.appendChild(sp);
-        b.onclick = function () { if (fcSuppressClick) { fcSuppressClick = false; return; } tool = (tool === code ? "" : code); sel = -1; fcRender(); };
+        b.onclick = function () { if (fcConsumeSuppress()) return; if (fcNetBlocked()) return; tool = (tool === code ? "" : code); sel = -1; fcRender(); };
         trayEl.appendChild(b);
       });
     });
@@ -12388,17 +12407,20 @@ img,video,canvas{max-width:100%}
     er.title = "Ластик: убрать фигуру с клетки";
     er.setAttribute("aria-label", er.title);
     er.textContent = "🧽";
-    er.onclick = function () { if (fcSuppressClick) { fcSuppressClick = false; return; } tool = (tool === "erase" ? "" : "erase"); sel = -1; fcRender(); };
+    er.onclick = function () { if (fcConsumeSuppress()) return; if (fcNetBlocked()) return; tool = (tool === "erase" ? "" : "erase"); sel = -1; fcRender(); };
     trayEl.appendChild(er);
   }
   document.getElementById("fcUndoBtn").onclick = function () {
+    if (fcNetBlocked()) return;
     if (!hist.length) return;
-    board = hist.pop().split(",");
+    var snap = hist.pop().split("|");
+    board = snap[0].split(",");
+    if (snap[1] === "w" || snap[1] === "b") fcTurn = snap[1];
     sel = -1; fcSave(); fcRender();
   };
   document.getElementById("fcFlipBtn").onclick = function () { flip = !flip; fcRender(); };
-  document.getElementById("fcStartBtn").onclick = function () { fcSnap(); board = fcStartPos(); sel = -1; tool = ""; fcSave(); fcRender(); };
-  document.getElementById("fcClearBtn").onclick = function () { fcSnap(); board = new Array(64).fill(""); sel = -1; fcSave(); fcRender(); };
+  document.getElementById("fcStartBtn").onclick = function () { if (fcNetBlocked()) return; fcSnap(); board = fcStartPos(); sel = -1; tool = ""; fcSave(); fcRender(); };
+  document.getElementById("fcClearBtn").onclick = function () { if (fcNetBlocked()) return; fcSnap(); board = new Array(64).fill(""); sel = -1; fcSave(); fcRender(); };
 /* 🖐 Перетаскивание пальцем/мышью: фигуру можно тянуть с доски и из лотка.
    Бросок на занятую клетку съедает стоящую там фигуру (хоть свою),
    бросок мимо доски или на исходную клетку — отмена. Тап-тап продолжает работать. */
@@ -12430,17 +12452,20 @@ function fcSetDrop(idx) {
 }
 function fcDragMove(ev) {
   if (!fcDrag) return;
+  if (ev.pointerId !== undefined && fcDrag.pointerId !== undefined && ev.pointerId !== fcDrag.pointerId) return;
   fcMoveGhost(fcDrag.ghost, ev.clientX, ev.clientY);
   fcSetDrop(fcCellAt(ev.clientX, ev.clientY));
 }
 function fcDragEnd(ev) {
   if (!fcDrag) return;
+  if (ev.pointerId !== undefined && fcDrag.pointerId !== undefined && ev.pointerId !== fcDrag.pointerId) return;
   var d = fcDrag;
   fcDrag = null;
   document.removeEventListener("pointermove", fcDragMove);
   document.removeEventListener("pointerup", fcDragEnd);
   document.removeEventListener("pointercancel", fcDragEnd);
   if (d.ghost) d.ghost.remove();
+  if (ev.type === "pointercancel") { fcMarkSuppress(); fcSetDrop(-1); return; }
   var target = fcCellAt(ev.clientX, ev.clientY);
   fcSetDrop(-1);
   if (d.from >= 0) {
@@ -12450,7 +12475,7 @@ function fcDragEnd(ev) {
       board[d.from] = "";
       sel = -1;
       fcSave();
-      fcSuppressClick = true;
+      fcMarkSuppress();
       fcRender();
     }
   } else if (target >= 0) {
@@ -12458,13 +12483,15 @@ function fcDragEnd(ev) {
     board[target] = d.code;
     sel = -1;
     fcSave();
-    fcSuppressClick = true;
+    fcMarkSuppress();
     fcRender();
   }
 }
 function fcDragStart(ev, fromIdx, code) {
+  if (fcDrag) return;
+  if (fcNetBlocked()) return;
   if (ev.button !== undefined && ev.button !== 0) return;
-  fcDrag = { from: fromIdx, code: code, ghost: fcMakeGhost(code, ev.clientX, ev.clientY) };
+  fcDrag = { from: fromIdx, code: code, pointerId: ev.pointerId, ghost: fcMakeGhost(code, ev.clientX, ev.clientY) };
   document.addEventListener("pointermove", fcDragMove);
   document.addEventListener("pointerup", fcDragEnd);
   document.addEventListener("pointercancel", fcDragEnd);
@@ -12484,7 +12511,7 @@ trayEl.addEventListener("pointerdown", function (ev) {
   if (t && t !== "erase") fcDragStart(ev, -1, t);
 });
 var fcEndTurnEl = document.getElementById("fcEndTurnBtn");
-if (fcEndTurnEl) fcEndTurnEl.onclick = function () { fcTurn = (fcTurn === "w" ? "b" : "w"); fcRender(); fcAfterAction(); };
+if (fcEndTurnEl) fcEndTurnEl.onclick = function () { if (fcNetBlocked()) return; fcTurn = (fcTurn === "w" ? "b" : "w"); fcRender(); fcAfterAction(); };
 /* 🤖🌐 Режимы свободных шахмат: против бота и по сети (+ локальная песочница).
    После каждого действия игрока fcSave() зовёт fcAfterAction(): боту — запланировать
    ответ, сети — разослать полное состояние доски. Чужие состояния применяются
@@ -12589,12 +12616,11 @@ function fcNetUI() {
     else { codeEl.hidden = true; codeEl.textContent = ""; }
   }
 }
-function fcApplyRemote(bd, turn) {
+function fcApplyRemote(bd, turn, skipHist) {
   if (!Array.isArray(bd) || bd.length !== 64) return;
   var clean = bd.map(function (c) { return (typeof c === "string" && /^([wb][KQRBNP])?$/.test(c)) ? c : ""; });
   fcReceiving = true;
-  hist.push(board.join(","));
-  if (hist.length > 200) hist.shift();
+  if (!skipHist) { hist.push(board.join(",") + "|" + fcTurn); if (hist.length > 200) hist.shift(); }
   board = clean;
   if (turn === "w" || turn === "b") fcTurn = turn;
   sel = -1;
@@ -12609,7 +12635,7 @@ function fcOnNetMsg(m) {
     fcPlayers = Array.isArray(m.players) ? m.players : [];
     fcOpp = "";
     fcPlayers.forEach(function (p) { if (p.role !== "spec" && p.role !== fcRole) fcOpp = p.name; });
-    if (m.state) fcApplyRemote(m.state.board, m.state.turn);
+    if (m.state) fcApplyRemote(m.state.board, m.state.turn, true);
     fcNetUI();
     fcNetStatus();
   } else if (m.t === "players") {
@@ -12656,6 +12682,7 @@ function fcNetConnect(code) {
 }
 function fcSetMode(m) {
   fcMode = m;
+  hist = []; sel = -1; tool = "";
   if (fcBotTimer) { clearTimeout(fcBotTimer); fcBotTimer = null; }
   if (m !== "net") fcNetDisconnect(true);
   var map = { sandbox: "fcModeSandbox", bot: "fcModeBot", net: "fcModeNet" };
@@ -12668,6 +12695,7 @@ function fcSetMode(m) {
   var nr = document.getElementById("fcNetRow");
   if (nr) nr.hidden = (m !== "net");
   if (m === "net") fcNetInfo("По сети: создайте комнату и дайте код другу — или введите его код.");
+  fcRender();
 }
 ["Sandbox", "Bot", "Net"].forEach(function (s) {
   var b = document.getElementById("fcMode" + s);

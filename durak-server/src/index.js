@@ -1443,7 +1443,7 @@ export class DurakRoom extends DurableObject {
       if (!msg || typeof msg !== "object") return;
       if (msg.t === "hello") {
         const nm = String(msg.name || "").trim().slice(0, 20);
-        if (nm) user.name = nm;
+        if (nm && !isForbiddenNick(nm)) user.name = nm;
         broadcast({ t: "players", players: playersList() }, null);
         return;
       }
@@ -1464,8 +1464,17 @@ export class DurakRoom extends DurableObject {
     server.addEventListener("close", onLeave);
     server.addEventListener("error", onLeave);
 
-    const saved = await this.ctx.storage.get("chess-state").catch(() => null);
-    sendTo(user, { t: "welcome", role: role, room: room, state: saved || null, players: playersList() });
+    let saved = await this.ctx.storage.get("chess-state").catch(() => null);
+    if (!saved || !Array.isArray(saved.board) || saved.board.length !== 64) {
+      // Свежая комната: сразу стандартная позиция у всех, иначе каждый клиент
+      // останется со своей локальной доской до первого хода и они разойдутся.
+      const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+      const bd = new Array(64).fill("");
+      for (let c = 0; c < 8; c++) { bd[c] = "b" + back[c]; bd[8 + c] = "bP"; bd[48 + c] = "wP"; bd[56 + c] = "w" + back[c]; }
+      saved = { board: bd, turn: "w" };
+      await this.ctx.storage.put("chess-state", saved).catch(() => {});
+    }
+    sendTo(user, { t: "welcome", role: role, room: room, state: saved, players: playersList() });
     broadcast({ t: "players", players: playersList() }, clientId);
 
     return new Response(null, { status: 101, webSocket: client });

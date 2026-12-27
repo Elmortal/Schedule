@@ -462,6 +462,83 @@ function boot(seed, url) {
     check("free chess bot mode with styles", premHtml.includes("function fcBotMove") && premHtml.includes('id="fcBotStyle"') && premHtml.includes('"greedy"') && premHtml.includes('"chaos"'));
     check("free chess network mode create/join over WS /chess", premHtml.includes('id="fcCreateBtn"') && premHtml.includes('id="fcJoinBtn"') && premHtml.includes("function fcNetConnect") && premHtml.includes('"/chess"') && premHtml.includes("fcApplyRemote"));
     check("free chess mode switcher sandbox/bot/net", premHtml.includes('id="fcModeBot"') && premHtml.includes('id="fcModeNet"') && premHtml.includes("function fcSetMode") && premHtml.includes("fcAfterAction"));
+    check("worker chess: fresh room seeded + hello nick validated", durakSrc.includes('saved = { board: bd, turn: "w" }') && durakSrc.includes("!isForbiddenNick(nm)"));
+
+    // Поведенческие проверки шахмат на живом DOM (регрессии аудита 2026-12)
+    w.HTMLElement.prototype.getBoundingClientRect = function () {
+      return this.id === "fcBoard"
+        ? { left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800, x: 0, y: 0 }
+        : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 };
+    };
+    const fcEv = (t, x, y, pid) => { const e = new w.Event(t, { bubbles: true, cancelable: true }); e.clientX = x; e.clientY = y; e.button = 0; if (pid !== undefined) e.pointerId = pid; return e; };
+    const fcCells = () => [...w.document.querySelectorAll(".fc-cell")];
+    const fcByAria = a => fcCells().find(c => c.getAttribute("aria-label") === a);
+    const fcArr = () => (w.localStorage.getItem("is2125-freechess-v1") || "").split(",");
+    const fcTray = code => [...w.document.querySelectorAll(".fc-tray-btn")].find(b => b.dataset && b.dataset.tool === code);
+    check("fc: every cell carries dataset.i index", fcCells().length === 64 && fcCells().every((c, idx) => c.dataset.i === String(idx)));
+    // drag с доски: раньше dataset.i не выставлялся — ghost вообще не появлялся
+    fcCells()[0].dispatchEvent(fcEv("pointerdown", 50, 50, 1));
+    const ghostOnDown = !!w.document.querySelector(".fc-ghost");
+    w.document.dispatchEvent(fcEv("pointermove", 450, 450, 1));
+    w.document.dispatchEvent(fcEv("pointerup", 450, 450, 1));
+    check("fc: board drag moves piece and cleans ghost", ghostOnDown && fcArr()[36] === "bR" && fcArr()[0] === "" && !w.document.querySelector(".fc-ghost"));
+    // pointercancel — отмена, а не бросок в клетку под пальцем
+    fcTray("wN").dispatchEvent(fcEv("pointerdown", 10, 10, 2));
+    w.document.dispatchEvent(fcEv("pointercancel", 450, 350, 2));
+    check("fc: pointercancel aborts drag without placing", fcArr()[28] === "" && !w.document.querySelector(".fc-ghost"));
+    // второй палец во время драга не должен перехватывать/плодить призраков
+    fcTray("wN").dispatchEvent(fcEv("pointerdown", 10, 10, 10));
+    fcTray("bN").dispatchEvent(fcEv("pointerdown", 20, 20, 11));
+    const oneGhost = w.document.querySelectorAll(".fc-ghost").length === 1;
+    w.document.dispatchEvent(fcEv("pointerup", 450, 350, 11));
+    const stillGhost = !!w.document.querySelector(".fc-ghost");
+    w.document.dispatchEvent(fcEv("pointerup", 450, 350, 10));
+    check("fc: second pointer ignored during drag", oneGhost && stillGhost && fcArr()[28] === "wN" && !w.document.querySelector(".fc-ghost"));
+    // suppress-окно после драга обязано истекать, иначе следующий тап съедается
+    await sleep(400);
+    const bpBtn = fcTray("bP");
+    bpBtn.click();
+    const bpSel = bpBtn.classList.contains("sel");
+    bpBtn.click();
+    check("fc: tap after drag works once suppress window expires", bpSel && !bpBtn.classList.contains("sel"));
+    // тап-тап по-прежнему работает
+    fcByAria("e5").click(); fcByAria("a4").click();
+    check("fc: tap-tap move still works after drags", fcArr()[32] === "wN" && fcArr()[28] === "");
+    // undo возвращает не только доску, но и счётчик хода на момент хода
+    fcTray("wQ").click(); fcByAria("e6").click();
+    w.document.getElementById("fcEndTurnBtn").click();
+    w.document.getElementById("fcUndoBtn").click();
+    check("fc: undo restores board and turn", fcArr()[20] === "" && (w.document.getElementById("fcSideLabel").textContent || "").includes("ход белых"));
+    // сеть: наблюдатель не двигает доску (ни тапом, ни лотком, ни драгом), игрок — двигает
+    class FakeWS {
+      constructor(url) { this.url = url; this.readyState = 1; this.sent = []; FakeWS.last = this; setTimeout(() => this.onopen && this.onopen(), 0); }
+      send(s) { this.sent.push(JSON.parse(s)); }
+      close() { this.readyState = 3; }
+    }
+    w.WebSocket = FakeWS;
+    const startArr = new Array(64).fill("");
+    ["R", "N", "B", "Q", "K", "B", "N", "R"].forEach((t, c) => { startArr[c] = "b" + t; startArr[8 + c] = "bP"; startArr[48 + c] = "wP"; startArr[56 + c] = "w" + t; });
+    w.document.getElementById("fcModeNet").click();
+    w.document.getElementById("fcRoomInput").value = "TEST1";
+    w.document.getElementById("fcJoinBtn").click();
+    await sleep(30);
+    FakeWS.last.onmessage({ data: JSON.stringify({ t: "welcome", role: "spec", players: [{ role: "w", name: "A" }, { role: "b", name: "B" }], state: { board: startArr, turn: "w" } }) });
+    const specBefore = w.localStorage.getItem("is2125-freechess-v1");
+    fcByAria("e2").click(); fcByAria("e4").click();
+    fcTray("wQ").click();
+    fcByAria("e2").dispatchEvent(fcEv("pointerdown", 450, 650, 5));
+    check("fc net: spectator cannot move by tap/tray/drag (no local divergence)", w.localStorage.getItem("is2125-freechess-v1") === specBefore && !fcTray("wQ").classList.contains("sel") && !w.document.querySelector(".fc-ghost") && !FakeWS.last.sent.some(s => s.t === "state"));
+    w.document.getElementById("fcLeaveBtn").click();
+    w.document.getElementById("fcJoinBtn").click();
+    await sleep(30);
+    const wsW = FakeWS.last;
+    wsW.onmessage({ data: JSON.stringify({ t: "welcome", role: "w", players: [{ role: "w", name: "Me" }], state: { board: startArr, turn: "w" } }) });
+    w.document.getElementById("fcUndoBtn").click();
+    const undoAfterWelcomeNoop = fcArr().join(",") === startArr.join(",");
+    fcByAria("e2").click(); fcByAria("e4").click();
+    check("fc net: undo right after welcome is a no-op (history not seeded with local board)", undoAfterWelcomeNoop);
+    check("fc net: player move broadcasts state", fcArr()[36] === "wP" && wsW.sent.some(s => s.t === "state" && s.board[36] === "wP"));
+    w.document.getElementById("fcModeSandbox").click();
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
