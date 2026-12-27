@@ -448,6 +448,8 @@ function boot(seed, url) {
     check("free chess reachable via minigame switcher lists", premHtml.includes('"casino","freechess"') && premHtml.includes('"casino", "freechess"'));
     check("free chess board, tray and tools exist", premHtml.includes('id="fcBoard"') && premHtml.includes('id="fcTray"') && premHtml.includes('id="fcUndoBtn"') && premHtml.includes('id="fcFlipBtn"') && premHtml.includes('id="fcClearBtn"'));
     check("free chess stores position + free tap logic", premHtml.includes("is2125-freechess-v1") && premHtml.includes("function fcTap") && premHtml.includes('tool === "erase"'));
+    check("free chess drag & drop from board and tray", premHtml.includes("function fcDragStart") && premHtml.includes("fc-ghost") && premHtml.includes("pointerdown") && premHtml.includes(".fc-cell,.fc-tray-btn{touch-action:none}"));
+    check("free chess manual end-turn toggle (moves unrestricted)", premHtml.includes('id="fcEndTurnBtn"') && premHtml.includes("Завершить ход") && premHtml.includes("fcTurn"));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

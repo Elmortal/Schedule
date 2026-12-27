@@ -3570,10 +3570,14 @@ img,video,canvas{max-width:100%}
           .fc-coord.fl{left:3px;top:2px}
           .fc-coord.rk{right:3px;bottom:2px}
           .fc-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+          .fc-cell,.fc-tray-btn{touch-action:none}
+          .fc-cell.drop{box-shadow:inset 0 0 0 3px #69db7c}
+          .fc-ghost{position:fixed;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;font-size:44px;pointer-events:none;z-index:9999}
         </style>
         <div class="fc-tray" id="fcTray"></div>
         <div class="fc-board-wrap"><div class="fc-board" id="fcBoard"></div></div>
         <div class="fc-tools">
+          <button type="button" class="btn sm primary" id="fcEndTurnBtn" title="Переключить, чей ход по очереди. Двигать можно всё и когда угодно — кнопка только ведёт счёт, ход не блокирует.">⏭ Завершить ход</button>
           <button type="button" class="btn sm" id="fcUndoBtn">↩ Отменить ход</button>
           <button type="button" class="btn sm" id="fcFlipBtn">⇅ Перевернуть доску</button>
           <button type="button" class="btn sm" id="fcStartBtn">♜ Стандартная позиция</button>
@@ -12234,7 +12238,7 @@ img,video,canvas{max-width:100%}
   var trayEl = document.getElementById("fcTray");
   if (!boardEl || !trayEl) return;
   var board = new Array(64).fill("");
-  var sel = -1, tool = "", flip = false, hist = [];
+  var sel = -1, tool = "", flip = false, hist = [], fcTurn = "w", fcDrop = -1, fcDrag = null, fcSuppressClick = false, fcCellEls = [];
 
   function fcStartPos() {
     var b = new Array(64).fill("");
@@ -12257,6 +12261,7 @@ img,video,canvas{max-width:100%}
   function fcCoord(i) { return "abcdefgh"[i % 8] + (8 - (i / 8 | 0)); }
   function fcRender() {
     boardEl.innerHTML = "";
+    fcCellEls = [];
     for (var dr = 0; dr < 8; dr++) for (var dc = 0; dc < 8; dc++) {
       var r = flip ? 7 - dr : dr, c = flip ? 7 - dc : dc, i = r * 8 + c;
       var cell = document.createElement("button");
@@ -12273,6 +12278,7 @@ img,video,canvas{max-width:100%}
       if (dc === 0) { var f = document.createElement("span"); f.className = "fc-coord fl"; f.textContent = 8 - r; cell.appendChild(f); }
       if (dr === 7) { var rk = document.createElement("span"); rk.className = "fc-coord rk"; rk.textContent = "abcdefgh"[c]; cell.appendChild(rk); }
       cell.onclick = (function (idx) { return function () { fcTap(idx); }; })(i);
+      fcCellEls[i] = cell;
       boardEl.appendChild(cell);
     }
     var btns = trayEl.querySelectorAll(".fc-tray-btn");
@@ -12281,10 +12287,11 @@ img,video,canvas{max-width:100%}
     if (label) {
       var n = 0;
       for (var j = 0; j < 64; j++) if (board[j]) n++;
-      label.textContent = "♟ Свободная игра · фигур на доске: " + n;
+      label.textContent = "♟ Свободная игра · ход " + (fcTurn === "w" ? "белых" : "чёрных") + " · фигур на доске: " + n;
     }
   }
   function fcTap(i) {
+    if (fcSuppressClick) { fcSuppressClick = false; return; }
     if (tool === "erase") {
       if (board[i]) { fcSnap(); board[i] = ""; fcSave(); }
       fcRender();
@@ -12323,7 +12330,7 @@ img,video,canvas{max-width:100%}
         sp.className = "fc-piece " + col;
         sp.textContent = GLYPH[t];
         b.appendChild(sp);
-        b.onclick = function () { tool = (tool === code ? "" : code); sel = -1; fcRender(); };
+        b.onclick = function () { if (fcSuppressClick) { fcSuppressClick = false; return; } tool = (tool === code ? "" : code); sel = -1; fcRender(); };
         trayEl.appendChild(b);
       });
     });
@@ -12334,7 +12341,7 @@ img,video,canvas{max-width:100%}
     er.title = "Ластик: убрать фигуру с клетки";
     er.setAttribute("aria-label", er.title);
     er.textContent = "🧽";
-    er.onclick = function () { tool = (tool === "erase" ? "" : "erase"); sel = -1; fcRender(); };
+    er.onclick = function () { if (fcSuppressClick) { fcSuppressClick = false; return; } tool = (tool === "erase" ? "" : "erase"); sel = -1; fcRender(); };
     trayEl.appendChild(er);
   }
   document.getElementById("fcUndoBtn").onclick = function () {
@@ -12345,6 +12352,92 @@ img,video,canvas{max-width:100%}
   document.getElementById("fcFlipBtn").onclick = function () { flip = !flip; fcRender(); };
   document.getElementById("fcStartBtn").onclick = function () { fcSnap(); board = fcStartPos(); sel = -1; tool = ""; fcSave(); fcRender(); };
   document.getElementById("fcClearBtn").onclick = function () { fcSnap(); board = new Array(64).fill(""); sel = -1; fcSave(); fcRender(); };
+/* 🖐 Перетаскивание пальцем/мышью: фигуру можно тянуть с доски и из лотка.
+   Бросок на занятую клетку съедает стоящую там фигуру (хоть свою),
+   бросок мимо доски или на исходную клетку — отмена. Тап-тап продолжает работать. */
+function fcMakeGhost(code, x, y) {
+  var g = document.createElement("div");
+  g.className = "fc-ghost";
+  var sp = document.createElement("span");
+  sp.className = "fc-piece " + code[0];
+  sp.textContent = GLYPH[code[1]];
+  g.appendChild(sp);
+  document.body.appendChild(g);
+  fcMoveGhost(g, x, y);
+  return g;
+}
+function fcMoveGhost(g, x, y) {
+  g.style.transform = "translate(" + (x - 24) + "px," + (y - 24) + "px)";
+}
+function fcCellAt(x, y) {
+  var r = boardEl.getBoundingClientRect();
+  if (!r.width || x < r.left || x >= r.right || y < r.top || y >= r.bottom) return -1;
+  var dc = Math.floor((x - r.left) / r.width * 8);
+  var dr = Math.floor((y - r.top) / r.height * 8);
+  return (flip ? 7 - dr : dr) * 8 + (flip ? 7 - dc : dc);
+}
+function fcSetDrop(idx) {
+  if (fcDrop >= 0 && fcCellEls[fcDrop]) fcCellEls[fcDrop].classList.remove("drop");
+  fcDrop = idx;
+  if (idx >= 0 && fcCellEls[idx]) fcCellEls[idx].classList.add("drop");
+}
+function fcDragMove(ev) {
+  if (!fcDrag) return;
+  fcMoveGhost(fcDrag.ghost, ev.clientX, ev.clientY);
+  fcSetDrop(fcCellAt(ev.clientX, ev.clientY));
+}
+function fcDragEnd(ev) {
+  if (!fcDrag) return;
+  var d = fcDrag;
+  fcDrag = null;
+  document.removeEventListener("pointermove", fcDragMove);
+  document.removeEventListener("pointerup", fcDragEnd);
+  document.removeEventListener("pointercancel", fcDragEnd);
+  if (d.ghost) d.ghost.remove();
+  var target = fcCellAt(ev.clientX, ev.clientY);
+  fcSetDrop(-1);
+  if (d.from >= 0) {
+    if (target >= 0 && target !== d.from && board[d.from]) {
+      fcSnap();
+      board[target] = board[d.from];
+      board[d.from] = "";
+      sel = -1;
+      fcSave();
+      fcSuppressClick = true;
+      fcRender();
+    }
+  } else if (target >= 0) {
+    fcSnap();
+    board[target] = d.code;
+    sel = -1;
+    fcSave();
+    fcSuppressClick = true;
+    fcRender();
+  }
+}
+function fcDragStart(ev, fromIdx, code) {
+  if (ev.button !== undefined && ev.button !== 0) return;
+  fcDrag = { from: fromIdx, code: code, ghost: fcMakeGhost(code, ev.clientX, ev.clientY) };
+  document.addEventListener("pointermove", fcDragMove);
+  document.addEventListener("pointerup", fcDragEnd);
+  document.addEventListener("pointercancel", fcDragEnd);
+}
+boardEl.addEventListener("pointerdown", function (ev) {
+  if (tool || !ev.target.closest) return;
+  var cell = ev.target.closest(".fc-cell");
+  if (!cell) return;
+  var i = Number(cell.dataset.i);
+  if (board[i]) fcDragStart(ev, i, board[i]);
+});
+trayEl.addEventListener("pointerdown", function (ev) {
+  if (!ev.target.closest) return;
+  var b = ev.target.closest(".fc-tray-btn");
+  if (!b) return;
+  var t = b.dataset.tool;
+  if (t && t !== "erase") fcDragStart(ev, -1, t);
+});
+var fcEndTurnEl = document.getElementById("fcEndTurnBtn");
+if (fcEndTurnEl) fcEndTurnEl.onclick = function () { fcTurn = (fcTurn === "w" ? "b" : "w"); fcRender(); };
   fcLoad();
   fcBuildTray();
   fcRender();
