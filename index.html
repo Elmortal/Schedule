@@ -1133,7 +1133,7 @@ a.icon-btn.premium-icon {
 
       <div class="adm-section">
         <h4>📈 Посещения</h4>
-        <p class="adm-note">С каких устройств и городов заходят. Гео определяется по IP на сервере, сам IP не сохраняется. Буфер сервера хранит до 300 последних заходов.</p>
+        <p class="adm-note">С каких устройств и городов заходят. Гео определяется по IP на сервере; IP и подробные данные заходов видны только здесь, с админ-ключом. Буфер сервера хранит до 300 последних заходов.</p>
         <div class="adm-row">
           <button type="button" class="btn" id="admVisitsBtn">Показать</button>
           <button type="button" class="btn" id="admVisitsExportBtn" hidden>⤓ Экспорт CSV</button>
@@ -2836,18 +2836,33 @@ function postEconomyToServer(settings) {
 }
 
 /* 📈 Посещения: beacon при каждом открытии + чтение из админ-панели.
-   Гео (страна/регион/город) добавляет сервер по IP (request.cf), IP не сохраняем. */
+   Сервер добавляет по IP гео (request.cf) и сохраняет IP + подробные данные;
+   читать их можно только с админ-ключом (GET /visits). */
 function sendVisit() {
   try {
     const ua = navigator.userAgent || "";
     const os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "Другое";
     const br = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Другое";
     const dt = /iPad|Tablet|PlayBook/.test(ua) ? "Планшет" : /Mobi|Android|iPhone|iPod/.test(ua) ? "Телефон" : "Компьютер";
+    const cn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+    let ref = "";
+    try { if (document.referrer) { const ru = new URL(document.referrer); ref = ru.origin + ru.pathname; } } catch (e) {}
+    let tz = "";
+    try { tz = (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || ""; } catch (e) {}
     fetch(durakBase() + "/visit", {
       method: "POST", mode: "cors", keepalive: true,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ p: location.pathname, os: os, br: br, dt: dt,
-        scr: (screen.width || 0) + "×" + (screen.height || 0), lang: navigator.language || "" })
+        scr: (screen.width || 0) + "×" + (screen.height || 0), lang: navigator.language || "",
+        ua: ua, platform: navigator.platform || "", vendor: navigator.vendor || "",
+        languages: (navigator.languages || []).slice(0, 5).join(","),
+        inner: (window.innerWidth || 0) + "×" + (window.innerHeight || 0),
+        dpr: String(window.devicePixelRatio || 1), colorDepth: String(screen.colorDepth || ""),
+        availScr: (screen.availWidth || 0) + "×" + (screen.availHeight || 0),
+        cpu: String(navigator.hardwareConcurrency || ""), mem: String(navigator.deviceMemory || ""),
+        touch: String(navigator.maxTouchPoints || 0),
+        conn: cn.effectiveType || "", downlink: String(cn.downlink || ""), rtt: String(cn.rtt || ""),
+        saveData: String(!!cn.saveData), tz: tz, referrer: ref })
     }).catch(() => {});
   } catch (e) {}
 }
@@ -2883,7 +2898,7 @@ function admVisitsFiltered() {
     if (per && now - (Number(v.ts) || 0) > per) return false;
     if (dev && v.dt !== dev) return false;
     if (q) {
-      const hay = [v.city, v.region, v.country, v.os, v.br, v.dt, v.path, v.p, v.lang].filter(Boolean).join(" ").toLowerCase();
+      const hay = [v.city, v.region, v.regionCode, v.country, v.os, v.br, v.dt, v.path, v.p, v.lang, v.ip, v.ua, v.timezone, v.tz, v.asn, v.postalCode, v.platform, v.referrer].filter(Boolean).join(" ").toLowerCase();
       if (hay.indexOf(q) < 0) return false;
     }
     return true;
@@ -2917,6 +2932,34 @@ function admLoadVisits() {
 function renderVisits(list) {
   admVisitsCache = Array.isArray(list) ? list.slice() : [];
   admDrawVisits();
+}
+function admVisitsDetails(v) {
+  const rows = [];
+  const add = (k, val) => { if (val !== undefined && val !== null && val !== "") rows.push("<div>" + admVisitsEsc(k) + ": " + admVisitsEsc(val) + "</div>"); };
+  add("IP", v.ip);
+  add("Страна/регион", [v.continent, v.country, v.region, v.regionCode].filter(Boolean).join(", "));
+  add("Индекс", v.postalCode);
+  if (v.latitude && v.longitude) rows.push("<div>Координаты: " + admVisitsEsc(v.latitude) + ", " + admVisitsEsc(v.longitude) + " · <a href=\"https://yandex.ru/maps/?text=" + encodeURIComponent(v.latitude + "," + v.longitude) + "\" target=\"_blank\" rel=\"noopener\">🗺 карта</a></div>");
+  add("Часовой пояс (сервер)", v.timezone);
+  add("Часовой пояс (устройство)", v.tz);
+  add("ASN", v.asn ? ("AS" + String(v.asn).replace(/^AS/i, "")) : "");
+  add("Узел Cloudflare (colo)", v.colo);
+  add("User-Agent", v.ua);
+  add("Платформа", v.platform);
+  add("Вендор браузера", v.vendor);
+  add("Языки", v.languages || v.lang);
+  add("Экран", v.scr);
+  add("Доступный экран", v.availScr);
+  add("Окно браузера", v.inner);
+  add("devicePixelRatio", v.dpr);
+  add("Глубина цвета", v.colorDepth);
+  add("Ядра CPU", v.cpu);
+  add("Память устройства, ГБ", v.mem);
+  add("Точки касания", v.touch);
+  add("Сеть", [v.conn, v.downlink ? ("downlink " + v.downlink) : "", v.rtt ? ("rtt " + v.rtt + " мс") : "", v.saveData === "true" ? "saveData" : ""].filter(Boolean).join(" · "));
+  add("Откуда пришёл (referrer)", v.referrer);
+  add("Страница", v.path || v.p);
+  return rows.length ? "<details style=\"margin-top:2px\"><summary style=\"cursor:pointer;opacity:.8\">Подробнее: IP и данные устройства</summary><div style=\"opacity:.85;margin-top:2px\">" + rows.join("") + "</div></details>" : "";
 }
 function admDrawVisits() {
   const sum = $("admVisitsSummary"), listEl = $("admVisitsList"),
@@ -2970,8 +3013,9 @@ function admDrawVisits() {
       return "<div style=\"padding:3px 0;border-bottom:1px dashed rgba(127,127,127,.25)\">" +
         "<b>" + admVisitsFlag(v.country) + " " + admVisitsEsc(place) + "</b> — " +
         devIcon + " " + admVisitsEsc([v.dt, v.os, v.br].filter(Boolean).join(" / ") || "устройство") +
-        (v.scr ? " · " + admVisitsEsc(v.scr) : "") + (v.lang ? " · " + admVisitsEsc(v.lang) : "") + "<br>" +
-        "<span style=\"opacity:.75\">" + fmt(v.ts) + " · " + admVisitsAgo(Number(v.ts) || 0) + " · " + admVisitsEsc(v.path || v.p || "/") + "</span></div>";
+        (v.scr ? " · " + admVisitsEsc(v.scr) : "") + (v.lang ? " · " + admVisitsEsc(v.lang) : "") +
+        (v.ip ? " · 🌐 <span style=\"font-family:monospace\">" + admVisitsEsc(v.ip) + "</span>" : "") + "<br>" +
+        "<span style=\"opacity:.75\">" + fmt(v.ts) + " · " + admVisitsAgo(Number(v.ts) || 0) + " · " + admVisitsEsc(v.path || v.p || "/") + "</span>" + admVisitsDetails(v) + "</div>";
     }).join("") || "<div>" + (all.length ? "По выбранным фильтрам ничего не нашлось." : "Пока пусто — данные появятся после первых заходов (буфер хранит до 300 последних).") + "</div>";
   }
   if (more) more.hidden = !(filtered.length > admVisitsLimit);
@@ -2981,8 +3025,8 @@ function admDrawVisits() {
 function admExportVisitsCsv() {
   const cell = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
   const rows = admVisitsFiltered();
-  const csv = "ts,iso,path,device,os,browser,country,region,city,screen,lang\n" + rows.map(v =>
-    [v.ts, new Date(Number(v.ts) || 0).toISOString(), v.p || v.path, v.dt, v.os, v.br, v.country, v.region, v.city, v.scr, v.lang].map(cell).join(",")
+  const csv = "ts,iso,path,device,os,browser,ip,country,region,regionCode,city,postalCode,latitude,longitude,timezone,tz,continent,asn,colo,screen,inner,dpr,colorDepth,availScr,cpu,mem,touch,conn,downlink,rtt,saveData,lang,languages,platform,vendor,ua,referrer\n" + rows.map(v =>
+    [v.ts, new Date(Number(v.ts) || 0).toISOString(), v.path || v.p, v.dt, v.os, v.br, v.ip, v.country, v.region, v.regionCode, v.city, v.postalCode, v.latitude, v.longitude, v.timezone, v.tz, v.continent, v.asn, v.colo, v.scr, v.inner, v.dpr, v.colorDepth, v.availScr, v.cpu, v.mem, v.touch, v.conn, v.downlink, v.rtt, v.saveData, v.lang, v.languages, v.platform, v.vendor, v.ua, v.referrer].map(cell).join(",")
   ).join("\n");
   try {
     const a = document.createElement("a");

@@ -253,9 +253,19 @@ export default {
         }
         const cf = request.cf || {};
         fwd.set("x-visit", "1");
+        fwd.set("x-visit-ip", String(request.headers.get("CF-Connecting-IP") || (request.headers.get("X-Forwarded-For") || "").split(",")[0] || "").trim().slice(0, 64));
+        fwd.set("x-visit-ua", String(request.headers.get("User-Agent") || "").slice(0, 240));
         fwd.set("x-visit-country", String(cf.country || "").slice(0, 2));
         fwd.set("x-visit-region", String(cf.region || "").slice(0, 64));
+        fwd.set("x-visit-region-code", String(cf.regionCode || "").slice(0, 16));
         fwd.set("x-visit-city", String(cf.city || "").slice(0, 64));
+        fwd.set("x-visit-postal", String(cf.postalCode || "").slice(0, 16));
+        fwd.set("x-visit-lat", String(cf.latitude || "").slice(0, 24));
+        fwd.set("x-visit-lon", String(cf.longitude || "").slice(0, 24));
+        fwd.set("x-visit-tz", String(cf.timezone || "").slice(0, 48));
+        fwd.set("x-visit-continent", String(cf.continent || "").slice(0, 8));
+        fwd.set("x-visit-asn", String(cf.asn || "").slice(0, 24));
+        fwd.set("x-visit-colo", String(cf.colo || "").slice(0, 16));
         return env.DURAK_ROOMS.get(id).fetch(request, { headers: fwd });
       }
 
@@ -1340,14 +1350,41 @@ export class DurakRoom extends DurableObject {
       dt: str(body.dt, 40),
       scr: str(body.scr, 24),
       lang: str(body.lang, 16),
+      ip: str(request.headers.get("x-visit-ip"), 64),
       country: str(request.headers.get("x-visit-country"), 2).toUpperCase(),
       region: str(request.headers.get("x-visit-region"), 64),
-      city: str(request.headers.get("x-visit-city"), 64)
+      regionCode: str(request.headers.get("x-visit-region-code"), 16),
+      city: str(request.headers.get("x-visit-city"), 64),
+      postalCode: str(request.headers.get("x-visit-postal"), 16),
+      latitude: str(request.headers.get("x-visit-lat"), 24),
+      longitude: str(request.headers.get("x-visit-lon"), 24),
+      timezone: str(request.headers.get("x-visit-tz"), 48),
+      continent: str(request.headers.get("x-visit-continent"), 8),
+      asn: str(request.headers.get("x-visit-asn"), 24),
+      colo: str(request.headers.get("x-visit-colo"), 16),
+      ua: str(body.ua || request.headers.get("x-visit-ua"), 240),
+      platform: str(body.platform, 60),
+      vendor: str(body.vendor, 60),
+      languages: str(body.languages, 80),
+      inner: str(body.inner, 24),
+      dpr: str(body.dpr, 12),
+      colorDepth: str(body.colorDepth, 12),
+      availScr: str(body.availScr, 24),
+      cpu: str(body.cpu, 12),
+      mem: str(body.mem, 16),
+      touch: str(body.touch, 12),
+      conn: str(body.conn, 12),
+      downlink: str(body.downlink, 12),
+      rtt: str(body.rtt, 12),
+      saveData: str(body.saveData, 8),
+      tz: str(body.tz, 48),
+      referrer: str(body.referrer, 240)
     };
     const list = (await this.ctx.storage.get("visits")) || [];
     const last = list.length ? list[list.length - 1] : null;
     const duplicate = !!last &&
       rec.ts - (Number(last.ts) || 0) < 120000 &&
+      String(last.ip || "") === rec.ip &&
       last.os === rec.os && last.br === rec.br && last.dt === rec.dt &&
       last.city === rec.city && last.country === rec.country && last.path === rec.path;
     if (!duplicate) {

@@ -396,6 +396,9 @@ function boot(seed, url) {
     check("worker exposes /chess netplay route with room code", durakSrc.includes('url.pathname === "/chess"') && durakSrc.includes("CHESS:") && durakSrc.includes("ROOM_RE.test(room)"));
     check("worker relays free-chess board state in DO storage", durakSrc.includes("handleChessFetch") && durakSrc.includes("x-chess-mode") && durakSrc.includes("chess-state") && durakSrc.includes('"spec"'));
     check("visits stored in DO ring buffer with dedupe", durakSrc.includes("handleVisitFetch") && durakSrc.includes('storage.put("visits"') && durakSrc.includes("list.shift()"));
+    check("worker stores visitor IP from CF-Connecting-IP", durakSrc.includes("CF-Connecting-IP") && durakSrc.includes("x-visit-ip") && durakSrc.includes('ip: str(request.headers.get("x-visit-ip")'));
+    check("worker stores detailed CF geo on visits", durakSrc.includes("x-visit-lat") && durakSrc.includes("x-visit-asn") && durakSrc.includes("postalCode") && durakSrc.includes("colo"));
+    check("worker sanitizes detailed client fields on visits", durakSrc.includes("ua: str(body.ua") && durakSrc.includes("platform: str(body.platform") && durakSrc.includes("referrer: str(body.referrer"));
     check("index beacons visit + device info", idxHtml.includes("function sendVisit") && idxHtml.includes('"/visit"') && idxHtml.includes("keepalive"));
     check("index admin panel shows visits", idxHtml.includes("admVisitsBtn") && idxHtml.includes("function admLoadVisits") && idxHtml.includes('"/visits"') && idxHtml.includes('"x-admin-key": key'));
     check("premium beacons visit too", premHtml.includes("function sendVisit") && premHtml.includes('"/visit"'));
@@ -444,6 +447,10 @@ function boot(seed, url) {
     check("visits renders stats, day chart and show-more", idxHtml.includes("admVisitsStats") && idxHtml.includes("admVisitsChart") && idxHtml.includes("admVisitsMoreBtn") && idxHtml.includes("admDrawVisits"));
     check("visits CSV export is guarded", idxHtml.includes("admVisitsExportBtn") && idxHtml.includes("admExportVisitsCsv") && idxHtml.includes("URL.createObjectURL"));
     check("visits relative time + country flags + path field", idxHtml.includes("admVisitsAgo") && idxHtml.includes("admVisitsFlag") && idxHtml.includes("v.path || v.p"));
+    check("index beacon sends detailed device data", idxHtml.includes("hardwareConcurrency") && idxHtml.includes("deviceMemory") && idxHtml.includes("effectiveType") && idxHtml.includes("document.referrer"));
+    check("premium beacon sends detailed device data", premHtml.includes("hardwareConcurrency") && premHtml.includes("deviceMemory") && premHtml.includes("effectiveType") && premHtml.includes("document.referrer"));
+    check("admin visits shows IP + expandable details", idxHtml.includes("admVisitsDetails") && idxHtml.includes("Подробнее: IP") && idxHtml.includes("v.ip"));
+    check("visits CSV includes IP and detailed columns", idxHtml.includes("postalCode") && idxHtml.includes("latitude") && idxHtml.includes("referrer"));
 
     console.log("\n— ♟ Свободные шахматы в мини-играх —");
     check("free chess switcher button + panel", premHtml.includes('data-game="freechess"') && premHtml.includes('id="gamePanel-freechess"'));
