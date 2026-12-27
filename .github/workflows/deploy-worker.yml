@@ -69,7 +69,7 @@ jobs:
             echo "::error::Прод всё ещё отдаёт старый ответ (HTTP $code): $body"
             exit 1
           fi
-          wshead=$(curl -sS -i --max-time 8 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Sec-WebSocket-Version: 13" "https://schedule-durak.volshebnikeldar3.workers.dev/chess?room=SMOKE1&name=Smoke" 2>/dev/null | head -1 || true)
+          wshead=$(curl -sS -i --http1.1 --max-time 8 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Sec-WebSocket-Version: 13" "https://schedule-durak.volshebnikeldar3.workers.dev/chess?room=SMOKE1&name=Smoke" 2>/dev/null | head -1 || true)
           case "$wshead" in
             *"101"*) echo "::notice::WS /chess поднялся (101): $wshead" ;;
             *) echo "::error::WS /chess не поднялся: $wshead"; exit 1 ;;
