@@ -1133,12 +1133,34 @@ a.icon-btn.premium-icon {
 
       <div class="adm-section">
         <h4>📈 Посещения</h4>
-        <p class="adm-note">С каких устройств и городов заходят. Гео определяется по IP на сервере, сам IP не сохраняется.</p>
+        <p class="adm-note">С каких устройств и городов заходят. Гео определяется по IP на сервере, сам IP не сохраняется. Буфер сервера хранит до 300 последних заходов.</p>
         <div class="adm-row">
           <button type="button" class="btn" id="admVisitsBtn">Показать</button>
+          <button type="button" class="btn" id="admVisitsExportBtn" hidden>⤓ Экспорт CSV</button>
           <span class="adm-note" id="admVisitsSummary"></span>
         </div>
-        <div class="adm-note" id="admVisitsList" style="max-height:180px;overflow:auto;"></div>
+        <div class="adm-row">
+          <select class="search" id="admVisitsPeriod" style="flex:none" title="Период">
+            <option value="0">Весь буфер</option>
+            <option value="86400000">24 часа</option>
+            <option value="604800000" selected>7 дней</option>
+            <option value="2592000000">30 дней</option>
+          </select>
+          <select class="search" id="admVisitsDevice" style="flex:none" title="Тип устройства">
+            <option value="">Все устройства</option>
+            <option>Телефон</option>
+            <option>Планшет</option>
+            <option>Компьютер</option>
+          </select>
+          <input class="search" id="admVisitsSearch" type="search" placeholder="Город, страна, ОС, браузер…">
+        </div>
+        <div class="adm-note" id="admVisitsStats"></div>
+        <div id="admVisitsChart" style="display:none;align-items:flex-end;gap:4px;margin:4px 0 8px"></div>
+        <div class="adm-note" id="admVisitsList" style="max-height:280px;overflow:auto;"></div>
+        <div class="adm-row">
+          <button type="button" class="btn" id="admVisitsMoreBtn" hidden>Показать ещё</button>
+          <span class="adm-note" id="admVisitsUpdated"></span>
+        </div>
       </div>
 
       <div class="adm-section">
@@ -2831,6 +2853,47 @@ function sendVisit() {
 }
 setTimeout(() => { try { sendVisit(); } catch (e) {} }, 1);
 
+let admVisitsCache = [];
+let admVisitsLimit = 25;
+
+function admVisitsEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function admVisitsFlag(cc) {
+  cc = String(cc || "").toUpperCase();
+  return /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(127397 + cc.charCodeAt(0), 127397 + cc.charCodeAt(1)) : "🌍";
+}
+function admVisitsAgo(ts) {
+  const s = Math.max(0, (Date.now() - ts) / 1000 | 0);
+  if (s < 60) return "только что";
+  const m = s / 60 | 0;
+  if (m < 60) return m + " мин назад";
+  const h = m / 60 | 0;
+  if (h < 24) return h + " ч назад";
+  const d = h / 24 | 0;
+  if (d < 30) return d + " дн. назад";
+  return new Date(ts).toLocaleDateString("ru-RU");
+}
+function admVisitsFiltered() {
+  const now = Date.now();
+  const per = Number(($("admVisitsPeriod") || {}).value || 0);
+  const dev = (($("admVisitsDevice") || {}).value || "");
+  const q = ((($("admVisitsSearch") || {}).value) || "").trim().toLowerCase();
+  return admVisitsCache.filter(v => {
+    if (per && now - (Number(v.ts) || 0) > per) return false;
+    if (dev && v.dt !== dev) return false;
+    if (q) {
+      const hay = [v.city, v.region, v.country, v.os, v.br, v.dt, v.path, v.p, v.lang].filter(Boolean).join(" ").toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+function admVisitsTop(list, keyFn, n) {
+  const m = {};
+  list.forEach(v => { const k = keyFn(v); if (k) m[k] = (m[k] || 0) + 1; });
+  return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n || 4);
+}
 function admLoadVisits() {
   const key = admActiveKey || "";
   const sum = $("admVisitsSummary");
@@ -2844,41 +2907,100 @@ function admLoadVisits() {
         notice("Сервер: " + ((d && d.error) || "нет доступа"), true);
         return;
       }
+      admVisitsLimit = 25;
+      const btn = $("admVisitsBtn");
+      if (btn) btn.textContent = "⟳ Обновить";
       renderVisits(d.visits || []);
     })
     .catch(() => { if (sum) sum.textContent = ""; notice("Сервер недоступен", true); });
 }
-
 function renderVisits(list) {
-  const sum = $("admVisitsSummary");
-  const listEl = $("admVisitsList");
-  const now = Date.now();
-  const week = list.filter(v => now - (Number(v.ts) || 0) < 7 * 86400000);
-  const byC = {}, byD = {};
-  week.forEach(v => {
-    const c = [v.city, v.country].filter(Boolean).join(", ") || "—";
-    byC[c] = (byC[c] || 0) + 1;
-    const d = [v.dt, v.os].filter(Boolean).join(" ") || "—";
-    byD[d] = (byD[d] || 0) + 1;
-  });
-  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4)
-    .map(e => e[0] + " ×" + e[1]).join(" · ");
-  if (sum) {
-    sum.textContent = week.length
-      ? "7 дней: " + week.length + " · " + top(byC) + " · " + top(byD)
-      : "за 7 дней пусто";
+  admVisitsCache = Array.isArray(list) ? list.slice() : [];
+  admDrawVisits();
+}
+function admDrawVisits() {
+  const sum = $("admVisitsSummary"), listEl = $("admVisitsList"),
+    stats = $("admVisitsStats"), chart = $("admVisitsChart"),
+    more = $("admVisitsMoreBtn"), upd = $("admVisitsUpdated"), exp = $("admVisitsExportBtn");
+  const all = admVisitsCache, now = Date.now(), day = 86400000;
+  const filtered = admVisitsFiltered();
+  const todayN = all.filter(v => now - (Number(v.ts) || 0) < day).length;
+  const weekN = all.filter(v => now - (Number(v.ts) || 0) < 7 * day).length;
+  const uniq = new Set(all.map(v => [v.os, v.br, v.dt, v.scr].filter(Boolean).join("|"))).size;
+  const byType = {};
+  all.forEach(v => { const t = v.dt || "—"; byType[t] = (byType[t] || 0) + 1; });
+  const topC = admVisitsTop(filtered, v => {
+    const c = [v.city, v.country].filter(Boolean).join(", ");
+    return c ? admVisitsFlag(v.country) + " " + c : "";
+  }, 4);
+  const topD = admVisitsTop(filtered, v => [v.dt, v.os, v.br].filter(Boolean).join(" / "), 4);
+  if (sum) sum.textContent = all.length ? ("Показано " + filtered.length + " из " + all.length) : "";
+  if (stats) {
+    stats.innerHTML = all.length
+      ? "Всего в буфере: <b>" + all.length + "</b> · 24 ч: <b>" + todayN + "</b> · 7 дней: <b>" + weekN +
+        "</b> · уникальных устройств: <b>" + uniq + "</b><br>" +
+        "📱 Телефоны: <b>" + (byType["Телефон"] || 0) + "</b> · 📟 Планшеты: <b>" + (byType["Планшет"] || 0) +
+        "</b> · 💻 Компьютеры: <b>" + (byType["Компьютер"] || 0) + "</b>" +
+        (topC.length ? "<br>🏙 " + topC.map(e => admVisitsEsc(e[0]) + " ×" + e[1]).join(" · ") : "") +
+        (topD.length ? "<br>🖥 " + topD.map(e => admVisitsEsc(e[0]) + " ×" + e[1]).join(" · ") : "")
+      : "";
   }
-  const fmt = ts => new Date(ts).toLocaleString("ru-RU",
-    { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  if (chart) {
+    if (all.length) {
+      const days = [];
+      for (let i = 6; i >= 0; i--) { const d0 = new Date(now - i * day); d0.setHours(0, 0, 0, 0); days.push(d0.getTime()); }
+      const counts = days.map(t => all.filter(v => { const ts = Number(v.ts) || 0; return ts >= t && ts < t + day; }).length);
+      const mx = Math.max.apply(null, counts.concat([1]));
+      chart.style.display = "flex";
+      chart.innerHTML = days.map((t, i) => {
+        const h = Math.max(8, Math.round(counts[i] / mx * 46));
+        const label = i === 6 ? "сегодня" : new Date(t).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
+        return '<div style="flex:1;text-align:center" title="' + admVisitsEsc(label) + ": " + counts[i] + '">' +
+          '<div style="height:' + h + 'px;background:var(--accent,#4da3ff);border-radius:4px 4px 0 0;opacity:' + (i === 6 ? "1" : "0.55") + '"></div>' +
+          '<div style="font-size:9px;color:var(--muted)">' + counts[i] + " · " + admVisitsEsc(label) + "</div></div>";
+      }).join("");
+    } else { chart.style.display = "none"; chart.innerHTML = ""; }
+  }
+  const fmt = ts => new Date(ts).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   if (listEl) {
-    listEl.innerHTML = list.slice(-15).reverse().map(v =>
-      "<div>" + fmt(v.ts) + " — " + [v.dt, v.os, v.br].filter(Boolean).join(" / ") +
-      " — " + ([v.city, v.country].filter(Boolean).join(", ") || "гео не определено") +
-      " — " + (v.p || "/") + (v.scr ? " — " + v.scr : "") + "</div>"
-    ).join("") || "<div>Пока пусто — данные появятся после первых заходов.</div>";
+    const shown = filtered.slice().reverse().slice(0, admVisitsLimit);
+    listEl.innerHTML = shown.map(v => {
+      const place = [v.city, v.region, v.country].filter(Boolean).join(", ") || "гео не определено";
+      const devIcon = v.dt === "Телефон" ? "📱" : v.dt === "Планшет" ? "📟" : "💻";
+      return "<div style=\"padding:3px 0;border-bottom:1px dashed rgba(127,127,127,.25)\">" +
+        "<b>" + admVisitsFlag(v.country) + " " + admVisitsEsc(place) + "</b> — " +
+        devIcon + " " + admVisitsEsc([v.dt, v.os, v.br].filter(Boolean).join(" / ") || "устройство") +
+        (v.scr ? " · " + admVisitsEsc(v.scr) : "") + (v.lang ? " · " + admVisitsEsc(v.lang) : "") + "<br>" +
+        "<span style=\"opacity:.75\">" + fmt(v.ts) + " · " + admVisitsAgo(Number(v.ts) || 0) + " · " + admVisitsEsc(v.path || v.p || "/") + "</span></div>";
+    }).join("") || "<div>" + (all.length ? "По выбранным фильтрам ничего не нашлось." : "Пока пусто — данные появятся после первых заходов (буфер хранит до 300 последних).") + "</div>";
   }
+  if (more) more.hidden = !(filtered.length > admVisitsLimit);
+  if (exp) exp.hidden = !filtered.length;
+  if (upd) upd.textContent = all.length ? ("Обновлено " + new Date().toLocaleTimeString("ru-RU")) : "";
+}
+function admExportVisitsCsv() {
+  const cell = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
+  const rows = admVisitsFiltered();
+  const csv = "ts,iso,path,device,os,browser,country,region,city,screen,lang\n" + rows.map(v =>
+    [v.ts, new Date(Number(v.ts) || 0).toISOString(), v.p || v.path, v.dt, v.os, v.br, v.country, v.region, v.city, v.scr, v.lang].map(cell).join(",")
+  ).join("\n");
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "visits.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) { notice("Не удалось сформировать файл", true); }
 }
 $("admVisitsBtn").onclick = admLoadVisits;
+$("admVisitsMoreBtn").onclick = () => { admVisitsLimit += 25; admDrawVisits(); };
+$("admVisitsExportBtn").onclick = admExportVisitsCsv;
+["admVisitsPeriod", "admVisitsDevice"].forEach(id => {
+  const el = $(id);
+  if (el) el.onchange = () => { admVisitsLimit = 25; admDrawVisits(); };
+});
+const admVisitsSearchEl = $("admVisitsSearch");
+if (admVisitsSearchEl) admVisitsSearchEl.oninput = () => { admVisitsLimit = 25; admDrawVisits(); };
 
 const ADM_KEY_STORAGE = "is2125-admin-key-v1";
 let admVerified = false;

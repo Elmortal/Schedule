@@ -436,6 +436,18 @@ function boot(seed, url) {
     check("stable port replaces :0 random", libRs.includes("fn bind_stable") && libRs.includes("47821") && libRs.includes('bind_stable().expect'));
     check("random bind only as last resort", !libRs.includes('TcpListener::bind("127.0.0.1:0").expect'));
     check("port/origin rationale documented", libRs.includes("localStorage"));
+
+    console.log("\n— 📈 Посещения: фильтры, график, экспорт —");
+    check("visits panel has period/device/search filters", idxHtml.includes("admVisitsPeriod") && idxHtml.includes("admVisitsDevice") && idxHtml.includes("admVisitsSearch"));
+    check("visits renders stats, day chart and show-more", idxHtml.includes("admVisitsStats") && idxHtml.includes("admVisitsChart") && idxHtml.includes("admVisitsMoreBtn") && idxHtml.includes("admDrawVisits"));
+    check("visits CSV export is guarded", idxHtml.includes("admVisitsExportBtn") && idxHtml.includes("admExportVisitsCsv") && idxHtml.includes("URL.createObjectURL"));
+    check("visits relative time + country flags + path field", idxHtml.includes("admVisitsAgo") && idxHtml.includes("admVisitsFlag") && idxHtml.includes("v.path || v.p"));
+
+    console.log("\n— ♟ Свободные шахматы в мини-играх —");
+    check("free chess switcher button + panel", premHtml.includes('data-game="freechess"') && premHtml.includes('id="gamePanel-freechess"'));
+    check("free chess reachable via minigame switcher lists", premHtml.includes('"casino","freechess"') && premHtml.includes('"casino", "freechess"'));
+    check("free chess board, tray and tools exist", premHtml.includes('id="fcBoard"') && premHtml.includes('id="fcTray"') && premHtml.includes('id="fcUndoBtn"') && premHtml.includes('id="fcFlipBtn"') && premHtml.includes('id="fcClearBtn"'));
+    check("free chess stores position + free tap logic", premHtml.includes("is2125-freechess-v1") && premHtml.includes("function fcTap") && premHtml.includes('tool === "erase"'));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
