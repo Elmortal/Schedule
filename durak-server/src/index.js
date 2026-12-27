@@ -214,6 +214,27 @@ export default {
       return env.DURAK_ROOMS.get(id).fetch(request, { headers });
     }
 
+    // ♟ Свободные шахматы по сети: WS-комната по коду, DO ретранслирует состояние доски
+    if (url.pathname === "/chess") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("WebSocket upgrade required", { status: 426 });
+      }
+      const room = (url.searchParams.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 8);
+      if (!ROOM_RE.test(room)) {
+        return new Response("Invalid room code", { status: 400 });
+      }
+      const rawChessName = (url.searchParams.get("name") || "Игрок").trim().slice(0, 20) || "Игрок";
+      if (isForbiddenNick(rawChessName)) {
+        return new Response("Forbidden nickname", { status: 403 });
+      }
+      const id = env.DURAK_ROOMS.idFromName("CHESS:" + room);
+      const headers = new Headers(request.headers);
+      headers.set("x-chess-mode", "1");
+      headers.set("x-room-name", room);
+      headers.set("x-player-name", rawChessName);
+      return env.DURAK_ROOMS.get(id).fetch(request, { headers });
+    }
+
     // 📈 Посещения: публичный beacon с гео из request.cf, чтение — только админ-ключом
     if (url.pathname === "/visit" || url.pathname === "/visits") {
       const cors = {
@@ -460,6 +481,10 @@ export class DurakRoom extends DurableObject {
 
     if (request.headers.get("x-visits") === "1") {
       return this.handleVisitsFetch(request);
+    }
+
+    if (request.headers.get("x-chess-mode") === "1") {
+      return this.handleChessFetch(request);
     }
 
     if (request.headers.get("x-chat-media-id")) {
@@ -1342,6 +1367,71 @@ export class DurakRoom extends DurableObject {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const list = (await this.ctx.storage.get("visits")) || [];
     return Response.json({ ok: true, visits: list }, { status: 200, headers: cors });
+  }
+
+  // ♟ Свободные шахматы по сети: роли white/black/spectator, ретрансляция
+  // полного состояния доски (64 клетки) между игроками; последнее состояние
+  // хранится в storage комнаты и отдаётся поздним подключившимся.
+  async handleChessFetch(request) {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    const room = request.headers.get("x-room-name") || "";
+    const name = (request.headers.get("x-player-name") || "Игрок").trim().slice(0, 20) || "Игрок";
+    if (!this.chessClients) this.chessClients = new Map();
+
+    server.accept();
+
+    const taken = new Set([...this.chessClients.values()].map(u => u.role));
+    const role = !taken.has("w") ? "w" : !taken.has("b") ? "b" : "spec";
+    const clientId = crypto.randomUUID();
+    const user = { id: clientId, name: name, socket: server, role: role };
+    this.chessClients.set(clientId, user);
+
+    const sendTo = (u, payload) => {
+      if (u.socket && u.socket.readyState === WebSocket.OPEN) {
+        try { u.socket.send(JSON.stringify(payload)); } catch {}
+      }
+    };
+    const playersList = () => [...this.chessClients.values()].map(u => ({ role: u.role, name: u.name }));
+    const broadcast = (payload, exceptId) => {
+      for (const u of this.chessClients.values()) {
+        if (exceptId && u.id === exceptId) continue;
+        sendTo(u, payload);
+      }
+    };
+
+    server.addEventListener("message", async event => {
+      let msg;
+      try { msg = JSON.parse(typeof event.data === "string" ? event.data : new TextDecoder().decode(event.data)); } catch { return; }
+      if (!msg || typeof msg !== "object") return;
+      if (msg.t === "hello") {
+        const nm = String(msg.name || "").trim().slice(0, 20);
+        if (nm) user.name = nm;
+        broadcast({ t: "players", players: playersList() }, null);
+        return;
+      }
+      if (msg.t === "state" && user.role !== "spec") {
+        if (!Array.isArray(msg.board) || msg.board.length !== 64) return;
+        const clean = msg.board.map(c => (typeof c === "string" && /^([wb][KQRBNP])?$/.test(c)) ? c : "");
+        const st = { board: clean, turn: msg.turn === "b" ? "b" : "w" };
+        await this.ctx.storage.put("chess-state", st).catch(() => {});
+        broadcast({ t: "state", board: st.board, turn: st.turn, by: user.name }, clientId);
+      }
+    });
+
+    const onLeave = () => {
+      if (this.chessClients.delete(clientId)) {
+        broadcast({ t: "players", players: playersList() }, null);
+      }
+    };
+    server.addEventListener("close", onLeave);
+    server.addEventListener("error", onLeave);
+
+    const saved = await this.ctx.storage.get("chess-state").catch(() => null);
+    sendTo(user, { t: "welcome", role: role, room: room, state: saved || null, players: playersList() });
+    broadcast({ t: "players", players: playersList() }, clientId);
+
+    return new Response(null, { status: 101, webSocket: client });
   }
 
   async handleChatFetch(request) {

@@ -3570,10 +3570,40 @@ img,video,canvas{max-width:100%}
           .fc-coord.fl{left:3px;top:2px}
           .fc-coord.rk{right:3px;bottom:2px}
           .fc-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+          .fc-modes{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+          .fc-botrow,.fc-netrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+          .fc-netrow .input{flex:0 1 160px;min-width:0}
+          .fc-netrow .fc-code{flex:0 1 110px;text-transform:uppercase;letter-spacing:2px;font-weight:800}
+          .fc-select{padding:8px 10px;border-radius:12px;border:1px solid var(--border,#888);background:rgba(127,127,127,.12);color:inherit;font-family:inherit}
+          .fc-roomcode{flex-basis:100%;font-size:22px;font-weight:800;letter-spacing:4px}
+          .fc-netinfo{flex-basis:100%}
           .fc-cell,.fc-tray-btn{touch-action:none}
           .fc-cell.drop{box-shadow:inset 0 0 0 3px #69db7c}
           .fc-ghost{position:fixed;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;font-size:44px;pointer-events:none;z-index:9999}
         </style>
+        <div class="fc-modes" role="group" aria-label="Режим свободных шахмат">
+          <button type="button" class="btn sm primary" id="fcModeSandbox">🎨 Песочница</button>
+          <button type="button" class="btn sm" id="fcModeBot">🤖 Против бота</button>
+          <button type="button" class="btn sm" id="fcModeNet">🌐 По сети</button>
+        </div>
+        <div class="fc-botrow" id="fcBotRow" hidden>
+          <span class="date-small">Бот:</span>
+          <select id="fcBotStyle" class="fc-select" title="Стиль бота">
+            <option value="greedy" selected>🍴 Жадный до взятий</option>
+            <option value="random">🎲 Случайный</option>
+            <option value="chaos">🤪 Полный хаос</option>
+          </select>
+          <span class="date-small">Сделайте любой ход — бот ответит своими безумными ходами.</span>
+        </div>
+        <div class="fc-netrow" id="fcNetRow" hidden>
+          <input id="fcNameInput" class="input" placeholder="Ваше имя" maxlength="20">
+          <button type="button" class="btn sm" id="fcCreateBtn">➕ Создать комнату</button>
+          <input id="fcRoomInput" class="input fc-code" placeholder="Код" maxlength="8">
+          <button type="button" class="btn sm" id="fcJoinBtn">Войти</button>
+          <button type="button" class="btn sm danger" id="fcLeaveBtn" hidden>Выйти</button>
+          <div class="fc-roomcode" id="fcRoomCode" hidden></div>
+          <div class="date-small fc-netinfo" id="fcNetInfo">По сети: создайте комнату и дайте код другу — или введите его код.</div>
+        </div>
         <div class="fc-tray" id="fcTray"></div>
         <div class="fc-board-wrap"><div class="fc-board" id="fcBoard"></div></div>
         <div class="fc-tools">
@@ -12238,7 +12268,7 @@ img,video,canvas{max-width:100%}
   var trayEl = document.getElementById("fcTray");
   if (!boardEl || !trayEl) return;
   var board = new Array(64).fill("");
-  var sel = -1, tool = "", flip = false, hist = [], fcTurn = "w", fcDrop = -1, fcDrag = null, fcSuppressClick = false, fcCellEls = [];
+  var sel = -1, tool = "", flip = false, hist = [], fcTurn = "w", fcDrop = -1, fcDrag = null, fcSuppressClick = false, fcCellEls = [], fcMode = "sandbox", fcWs = null, fcRole = "", fcOpp = "", fcRoom = "", fcPlayers = [], fcBotTimer = null, fcBotActing = false, fcReceiving = false;
 
   function fcStartPos() {
     var b = new Array(64).fill("");
@@ -12246,7 +12276,10 @@ img,video,canvas{max-width:100%}
     for (var c = 0; c < 8; c++) { b[c] = "b" + back[c]; b[8 + c] = "bP"; b[48 + c] = "wP"; b[56 + c] = "w" + back[c]; }
     return b;
   }
-  function fcSave() { try { localStorage.setItem(KEY, board.join(",")); } catch (e) {} }
+  function fcSave() {
+    try { localStorage.setItem(KEY, board.join(",")); } catch (e) {}
+    fcAfterAction();
+  }
   function fcLoad() {
     try {
       var s = localStorage.getItem(KEY);
@@ -12437,7 +12470,217 @@ trayEl.addEventListener("pointerdown", function (ev) {
   if (t && t !== "erase") fcDragStart(ev, -1, t);
 });
 var fcEndTurnEl = document.getElementById("fcEndTurnBtn");
-if (fcEndTurnEl) fcEndTurnEl.onclick = function () { fcTurn = (fcTurn === "w" ? "b" : "w"); fcRender(); };
+if (fcEndTurnEl) fcEndTurnEl.onclick = function () { fcTurn = (fcTurn === "w" ? "b" : "w"); fcRender(); fcAfterAction(); };
+/* 🤖🌐 Режимы свободных шахмат: против бота и по сети (+ локальная песочница).
+   После каждого действия игрока fcSave() зовёт fcAfterAction(): боту — запланировать
+   ответ, сети — разослать полное состояние доски. Чужие состояния применяются
+   с флагом fcReceiving, чтобы не было эхо-циклов. */
+function fcAfterAction() {
+  if (fcBotActing || fcReceiving) return;
+  if (fcMode === "net") {
+    if (fcWs && fcWs.readyState === 1 && (fcRole === "w" || fcRole === "b")) {
+      fcWsSend({ t: "state", board: board, turn: fcTurn });
+    }
+  } else if (fcMode === "bot") {
+    fcScheduleBot();
+  }
+}
+function fcScheduleBot() {
+  if (fcMode !== "bot") return;
+  if (fcBotTimer) clearTimeout(fcBotTimer);
+  fcBotTimer = setTimeout(fcBotMove, 650);
+}
+function fcBotMove() {
+  fcBotTimer = null;
+  if (fcMode !== "bot") return;
+  var styleEl = document.getElementById("fcBotStyle");
+  var style = (styleEl && styleEl.value) || "greedy";
+  var acts = style === "chaos" ? 2 + (Math.random() < 0.5 ? 1 : 0) : style === "random" ? 1 : (Math.random() < 0.6 ? 1 : 2);
+  fcBotActing = true;
+  for (var a = 0; a < acts; a++) fcBotAction(style);
+  sel = -1;
+  fcSave();
+  fcBotActing = false;
+  fcRender();
+}
+function fcBotAction(style) {
+  var pieces = [], empties = [];
+  for (var i = 0; i < 64; i++) { if (board[i]) pieces.push(i); else empties.push(i); }
+  var roll = Math.random();
+  if (style === "chaos" && roll < 0.08 && pieces.length) { board[pieces[Math.random() * pieces.length | 0]] = ""; return; }
+  if (style !== "greedy" && roll < 0.30) {
+    var code = (Math.random() < 0.5 ? "w" : "b") + ["K", "Q", "R", "B", "N", "P"][Math.random() * 6 | 0];
+    board[Math.random() * 64 | 0] = code;
+    return;
+  }
+  if (!pieces.length) { if (empties.length) board[empties[0]] = "bQ"; return; }
+  var from = pieces[Math.random() * pieces.length | 0];
+  var to;
+  if (style === "chaos") {
+    to = Math.random() * 64 | 0;
+  } else {
+    var prey = [];
+    for (var j = 0; j < 64; j++) {
+      if (board[j] && j !== from && (style === "greedy" ? board[j][0] !== board[from][0] : true)) prey.push(j);
+    }
+    if (prey.length && Math.random() < (style === "greedy" ? 0.75 : 0.45)) to = prey[Math.random() * prey.length | 0];
+    else to = Math.random() * 64 | 0;
+  }
+  board[to] = board[from];
+  if (to !== from) board[from] = "";
+}
+function fcNetName() {
+  var inp = document.getElementById("fcNameInput");
+  var v = ((inp && inp.value) || "").trim().slice(0, 20);
+  if (!v) { try { v = localStorage.getItem("is2125-freechess-name-v1") || ""; } catch (e) {} }
+  return v || "Игрок";
+}
+function fcChessWsUrl(code, name) {
+  var ep = localStorage.getItem("is2125-durak-endpoint-v2") || "wss://schedule-durak.volshebnikeldar3.workers.dev/ws";
+  var base = ep.replace(/\/ws(\?.*)?$/, "/chess");
+  if (!/\/chess(\?.*)?$/.test(base)) base = base.replace(/\/+$/, "") + "/chess";
+  base = base.replace(/^https:/i, "wss:").replace(/^http:/i, "ws:");
+  return base + "?room=" + encodeURIComponent(code) + "&name=" + encodeURIComponent(name);
+}
+function fcWsSend(obj) {
+  if (fcWs && fcWs.readyState === 1) { try { fcWs.send(JSON.stringify(obj)); } catch (e) {} }
+}
+function fcNetInfo(txt) {
+  var el = document.getElementById("fcNetInfo");
+  if (el) el.textContent = txt;
+}
+function fcNetStatus() {
+  if (!fcWs) return;
+  var roleTxt = fcRole === "w" ? "Вы — белые" : fcRole === "b" ? "Вы — чёрные" : "Вы наблюдатель";
+  var oppTxt;
+  if (fcRole === "spec") {
+    var names = fcPlayers.filter(function (p) { return p.role !== "spec"; }).map(function (p) { return p.name; });
+    oppTxt = names.length ? " · играют: " + names.join(", ") : " · ждём игроков…";
+  } else {
+    oppTxt = fcOpp ? " · соперник: " + fcOpp : " · ждём соперника…";
+  }
+  fcNetInfo("Комната " + fcRoom + " · " + roleTxt + oppTxt + ". Доска общая — можно двигать всё и всегда.");
+}
+function fcNetUI() {
+  var connected = !!fcWs;
+  var leave = document.getElementById("fcLeaveBtn");
+  if (leave) leave.hidden = !connected;
+  ["fcCreateBtn", "fcJoinBtn", "fcNameInput", "fcRoomInput"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.disabled = connected;
+  });
+  var codeEl = document.getElementById("fcRoomCode");
+  if (codeEl) {
+    if (connected && fcRoom) { codeEl.hidden = false; codeEl.textContent = "Код комнаты: " + fcRoom; }
+    else { codeEl.hidden = true; codeEl.textContent = ""; }
+  }
+}
+function fcApplyRemote(bd, turn) {
+  if (!Array.isArray(bd) || bd.length !== 64) return;
+  var clean = bd.map(function (c) { return (typeof c === "string" && /^([wb][KQRBNP])?$/.test(c)) ? c : ""; });
+  fcReceiving = true;
+  hist.push(board.join(","));
+  if (hist.length > 200) hist.shift();
+  board = clean;
+  if (turn === "w" || turn === "b") fcTurn = turn;
+  sel = -1;
+  fcSave();
+  fcReceiving = false;
+  fcRender();
+}
+function fcOnNetMsg(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "welcome") {
+    fcRole = m.role || "spec";
+    fcPlayers = Array.isArray(m.players) ? m.players : [];
+    fcOpp = "";
+    fcPlayers.forEach(function (p) { if (p.role !== "spec" && p.role !== fcRole) fcOpp = p.name; });
+    if (m.state) fcApplyRemote(m.state.board, m.state.turn);
+    fcNetUI();
+    fcNetStatus();
+  } else if (m.t === "players") {
+    fcPlayers = Array.isArray(m.players) ? m.players : [];
+    fcOpp = "";
+    fcPlayers.forEach(function (p) { if (p.role !== "spec" && p.role !== fcRole) fcOpp = p.name; });
+    fcNetStatus();
+  } else if (m.t === "state") {
+    if (m.by && !fcOpp) fcOpp = m.by;
+    fcApplyRemote(m.board, m.turn);
+  }
+}
+function fcNetDisconnect(silent) {
+  var ws = fcWs;
+  fcWs = null;
+  fcRole = "";
+  fcOpp = "";
+  fcPlayers = [];
+  if (ws) { try { ws.close(); } catch (e) {} }
+  fcNetUI();
+  if (!silent) fcNetInfo("Вы вышли из комнаты. Создайте новую или введите код друга.");
+}
+function fcNetConnect(code) {
+  fcNetDisconnect(true);
+  var name = fcNetName();
+  try { localStorage.setItem("is2125-freechess-name-v1", name); } catch (e) {}
+  var ws = new WebSocket(fcChessWsUrl(code, name));
+  fcWs = ws;
+  fcRoom = code;
+  fcNetInfo("Подключение к комнате " + code + "…");
+  ws.onopen = function () { fcWsSend({ t: "hello", name: name }); fcNetInfo("Комната " + code + ": соединение есть, ждём соперника…"); fcNetUI(); };
+  ws.onmessage = function (ev) {
+    var m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    fcOnNetMsg(m);
+  };
+  ws.onclose = function () {
+    if (fcWs !== ws) return;
+    fcWs = null; fcRole = ""; fcOpp = ""; fcPlayers = [];
+    fcNetUI();
+    fcNetInfo("Соединение закрыто. Создайте комнату или войдите по коду.");
+  };
+  ws.onerror = function () { fcNetInfo("Ошибка сети. Проверьте код комнаты и интернет."); };
+}
+function fcSetMode(m) {
+  fcMode = m;
+  if (fcBotTimer) { clearTimeout(fcBotTimer); fcBotTimer = null; }
+  if (m !== "net") fcNetDisconnect(true);
+  var map = { sandbox: "fcModeSandbox", bot: "fcModeBot", net: "fcModeNet" };
+  Object.keys(map).forEach(function (k) {
+    var b = document.getElementById(map[k]);
+    if (b) b.classList.toggle("primary", k === m);
+  });
+  var br = document.getElementById("fcBotRow");
+  if (br) br.hidden = (m !== "bot");
+  var nr = document.getElementById("fcNetRow");
+  if (nr) nr.hidden = (m !== "net");
+  if (m === "net") fcNetInfo("По сети: создайте комнату и дайте код другу — или введите его код.");
+}
+["Sandbox", "Bot", "Net"].forEach(function (s) {
+  var b = document.getElementById("fcMode" + s);
+  if (b) b.onclick = function () { fcSetMode(s.toLowerCase()); };
+});
+var fcNameEl = document.getElementById("fcNameInput");
+if (fcNameEl) {
+  try { fcNameEl.value = localStorage.getItem("is2125-freechess-name-v1") || ""; } catch (e) {}
+  fcNameEl.onchange = function () { try { localStorage.setItem("is2125-freechess-name-v1", fcNameEl.value.trim().slice(0, 20)); } catch (e) {} };
+}
+var fcCreateEl = document.getElementById("fcCreateBtn");
+if (fcCreateEl) fcCreateEl.onclick = function () {
+  var alpha = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = "";
+  for (var i = 0; i < 5; i++) code += alpha[Math.random() * alpha.length | 0];
+  var inp = document.getElementById("fcRoomInput");
+  if (inp) inp.value = code;
+  fcNetConnect(code);
+};
+var fcJoinEl = document.getElementById("fcJoinBtn");
+if (fcJoinEl) fcJoinEl.onclick = function () {
+  var inp = document.getElementById("fcRoomInput");
+  var code = ((inp && inp.value) || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 8);
+  if (!code) { fcNetInfo("Введите код комнаты (буквы и цифры, до 8 символов)."); return; }
+  fcNetConnect(code);
+};
+var fcLeaveEl = document.getElementById("fcLeaveBtn");
+if (fcLeaveEl) fcLeaveEl.onclick = function () { fcNetDisconnect(false); };
   fcLoad();
   fcBuildTray();
   fcRender();

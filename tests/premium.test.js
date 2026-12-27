@@ -393,6 +393,8 @@ function boot(seed, url) {
     check("premium pulls global settings + rerenders gift", premHtml.includes("syncEconomyFromServer") && premHtml.includes('base + "/economy"') && premHtml.includes("window._renderGift = renderGift"));
     check("worker logs visits with CF geo (POST /visit public)", durakSrc.includes('url.pathname === "/visit"') && durakSrc.includes("x-visit-country") && durakSrc.includes("request.cf"));
     check("worker serves visits to admin only (GET /visits)", durakSrc.includes('url.pathname === "/visits"') && durakSrc.includes("handleVisitsFetch") && durakSrc.includes("Неверный админ-ключ"));
+    check("worker exposes /chess netplay route with room code", durakSrc.includes('url.pathname === "/chess"') && durakSrc.includes("CHESS:") && durakSrc.includes("ROOM_RE.test(room)"));
+    check("worker relays free-chess board state in DO storage", durakSrc.includes("handleChessFetch") && durakSrc.includes("x-chess-mode") && durakSrc.includes("chess-state") && durakSrc.includes('"spec"'));
     check("visits stored in DO ring buffer with dedupe", durakSrc.includes("handleVisitFetch") && durakSrc.includes('storage.put("visits"') && durakSrc.includes("list.shift()"));
     check("index beacons visit + device info", idxHtml.includes("function sendVisit") && idxHtml.includes('"/visit"') && idxHtml.includes("keepalive"));
     check("index admin panel shows visits", idxHtml.includes("admVisitsBtn") && idxHtml.includes("function admLoadVisits") && idxHtml.includes('"/visits"') && idxHtml.includes('"x-admin-key": key'));
@@ -450,6 +452,9 @@ function boot(seed, url) {
     check("free chess stores position + free tap logic", premHtml.includes("is2125-freechess-v1") && premHtml.includes("function fcTap") && premHtml.includes('tool === "erase"'));
     check("free chess drag & drop from board and tray", premHtml.includes("function fcDragStart") && premHtml.includes("fc-ghost") && premHtml.includes("pointerdown") && premHtml.includes(".fc-cell,.fc-tray-btn{touch-action:none}"));
     check("free chess manual end-turn toggle (moves unrestricted)", premHtml.includes('id="fcEndTurnBtn"') && premHtml.includes("Завершить ход") && premHtml.includes("fcTurn"));
+    check("free chess bot mode with styles", premHtml.includes("function fcBotMove") && premHtml.includes('id="fcBotStyle"') && premHtml.includes('"greedy"') && premHtml.includes('"chaos"'));
+    check("free chess network mode create/join over WS /chess", premHtml.includes('id="fcCreateBtn"') && premHtml.includes('id="fcJoinBtn"') && premHtml.includes("function fcNetConnect") && premHtml.includes('"/chess"') && premHtml.includes("fcApplyRemote"));
+    check("free chess mode switcher sandbox/bot/net", premHtml.includes('id="fcModeBot"') && premHtml.includes('id="fcModeNet"') && premHtml.includes("function fcSetMode") && premHtml.includes("fcAfterAction"));
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);
