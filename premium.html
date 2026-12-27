@@ -2986,6 +2986,10 @@ img,video,canvas{max-width:100%}
         <div class="game-pick-ico">🎰</div>
         <div><b>Казино</b><small>Слоты, кости, рулетка</small></div>
       </button>
+      <button type="button" class="game-pick" data-game="freechess">
+        <div class="game-pick-ico">♟️</div>
+        <div><b>Свободные шахматы</b><small>Без правил: любые фигуры и ходы</small></div>
+      </button>
     </div>
 
     <div class="games-meta">
@@ -3537,6 +3541,45 @@ img,video,canvas{max-width:100%}
         <div class="casino-stats" id="casinoStats">Ставок: 0 · Побед: 0 · Профит: 0 ₽</div>
 
         <div class="lb-box"><h4><span>🌍 Общая таблица лидеров (для всех)</span><span class="date-small">Топ-5</span></h4><div class="lb-list" data-lb-game="casino"></div></div>
+      </div>
+    </div>
+
+    <div id="gamePanel-freechess" class="hidden">
+      <div class="card day-card" id="freeChessCard">
+        <div class="day-head">
+          <div>
+            <h3>♟️ Свободные шахматы</h3>
+            <p>Песочница без правил: добавляйте сколько угодно фигур, ешьте кого угодно — хоть своих, и ходите любой стороной в любой момент. Очереди ходов нет: партия заканчивается, когда вы сами этого захотите.</p>
+          </div>
+          <span class="count" id="fcSideLabel">♟ Свободная игра</span>
+        </div>
+        <style>
+          .fc-tray{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 10px}
+          .fc-tray-btn{width:44px;height:44px;font-size:29px;line-height:1;border-radius:12px;border:1px solid var(--border,#888);background:rgba(127,127,127,.12);cursor:pointer;display:grid;place-items:center;padding:0;font-family:inherit}
+          .fc-tray-btn.sel{outline:3px solid #ffd54a;outline-offset:-3px}
+          .fc-board-wrap{max-width:520px;margin:0 auto}
+          .fc-board{display:grid;grid-template-columns:repeat(8,1fr);border:2px solid #8a6d4b;border-radius:10px;overflow:hidden;background:#b58863}
+          .fc-cell{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(24px,6.5vw,42px);cursor:pointer;position:relative;user-select:none;-webkit-tap-highlight-color:transparent;border:0;padding:0;border-radius:0;font-family:inherit}
+          .fc-cell.l{background:#f0d9b5}
+          .fc-cell.d{background:#b58863}
+          .fc-cell.sel{box-shadow:inset 0 0 0 3px #ffd54a}
+          .fc-piece{pointer-events:none;line-height:1}
+          .fc-piece.w{color:#fff;text-shadow:0 0 2px #000,0 2px 3px rgba(0,0,0,.55)}
+          .fc-piece.b{color:#141414;text-shadow:0 1px 2px rgba(255,255,255,.45)}
+          .fc-coord{position:absolute;font-size:9px;font-weight:700;opacity:.8;pointer-events:none;color:#6b4f2a}
+          .fc-coord.fl{left:3px;top:2px}
+          .fc-coord.rk{right:3px;bottom:2px}
+          .fc-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+        </style>
+        <div class="fc-tray" id="fcTray"></div>
+        <div class="fc-board-wrap"><div class="fc-board" id="fcBoard"></div></div>
+        <div class="fc-tools">
+          <button type="button" class="btn sm" id="fcUndoBtn">↩ Отменить ход</button>
+          <button type="button" class="btn sm" id="fcFlipBtn">⇅ Перевернуть доску</button>
+          <button type="button" class="btn sm" id="fcStartBtn">♜ Стандартная позиция</button>
+          <button type="button" class="btn sm danger" id="fcClearBtn">🧹 Очистить доску</button>
+        </div>
+        <div class="date-small">Как играть: выберите фигуру в лотке сверху и нажмите на клетку — фигура встанет туда, съев того, кто там был (хоть свою). Или нажмите на фигуру на доске, а потом на клетку — она туда переедет. 🧽 — ластик. Ходить можно любой стороной сколько угодно раз подряд. Позиция сохраняется автоматически.</div>
       </div>
     </div>
   </section>
@@ -5491,14 +5534,14 @@ img,video,canvas{max-width:100%}
   /* View & Mini-game Switching */
   let activeMiniGame = store.get("is2125-minigame", "potato");
   if (activeMiniGame === "soda") activeMiniGame = "potato"; /* старый сейв: газировка слита в ресторан */
-  if (!["potato","durak","snake","casino"].includes(activeMiniGame)) activeMiniGame = "potato";
+  if (!["potato","durak","snake","casino","freechess"].includes(activeMiniGame)) activeMiniGame = "potato";
 
   function switchMiniGame(game) {
     if (game === "soda") game = "potato"; /* газировка слита в ресторан SFC */
-    if (!["potato","durak","snake","casino"].includes(game)) game = "potato";
+    if (!["potato","durak","snake","casino","freechess"].includes(game)) game = "potato";
     activeMiniGame = game;
     store.set("is2125-minigame", game);
-    ["potato","durak","snake","casino"].forEach(g => {
+    ["potato","durak","snake","casino","freechess"].forEach(g => {
       $("gamePanel-" + g)?.classList.toggle("hidden", g !== game);
     });
     document.querySelectorAll("#gamesSwitcher [data-game]").forEach(b => {
@@ -9399,7 +9442,7 @@ img,video,canvas{max-width:100%}
     const ACHV_KEY = "is2125-achievements-v1";
     const GIFT_KEY = "is2125-daily-gift-v1";
     const VISITS_KEY = "is2125-games-visited-v1";
-    const ALL_GAMES = ["potato", "durak", "snake", "casino"];
+    const ALL_GAMES = ["potato", "durak", "snake", "casino", "freechess"];
 
     const sfcSnap = () => (typeof window._sfcSnapshot === "function" ? window._sfcSnapshot() : null);
     const snakeSnap = () => (typeof window._snakeSnapshot === "function" ? window._snakeSnapshot() : null);
@@ -9454,7 +9497,7 @@ img,video,canvas{max-width:100%}
         prog: () => { const s = casinoSnap(); return s ? [Math.min(Math.max(num(s.profit), 0), 1000), 1000] : [0, 1000]; } },
       /* 🎁 Мета */
       { id: "games_all", ico: "🎮", name: "Полный обзор", desc: "Открыть все 4 мини-игры",
-        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, 4] },
+        prog: () => [visits.filter(v => ALL_GAMES.includes(v)).length, ALL_GAMES.length] },
       { id: "daily_3", ico: "🔥", name: "Три дня подряд", desc: "Забирать подарок 3 дня подряд",
         prog: () => [Math.min(num(gift.streak), 3), 3] }
     ];
@@ -12178,6 +12221,135 @@ img,video,canvas{max-width:100%}
     } catch (e) {}
   }
   try { sendVisit(); } catch (e) {}
+
+/* ♟ Свободные шахматы (мини-игра «freechess»): песочница без правил —
+   фигуры ставятся и двигаются куда угодно, съедается кто угодно (хоть свои),
+   очередь ходов не ведётся: ходить можно любой стороной когда угодно.
+   Позиция хранится в localStorage. */
+(function () {
+  var GLYPH = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" };
+  var NAMES = { K: "король", Q: "ферзь", R: "ладья", B: "слон", N: "конь", P: "пешка" };
+  var KEY = "is2125-freechess-v1";
+  var boardEl = document.getElementById("fcBoard");
+  var trayEl = document.getElementById("fcTray");
+  if (!boardEl || !trayEl) return;
+  var board = new Array(64).fill("");
+  var sel = -1, tool = "", flip = false, hist = [];
+
+  function fcStartPos() {
+    var b = new Array(64).fill("");
+    var back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+    for (var c = 0; c < 8; c++) { b[c] = "b" + back[c]; b[8 + c] = "bP"; b[48 + c] = "wP"; b[56 + c] = "w" + back[c]; }
+    return b;
+  }
+  function fcSave() { try { localStorage.setItem(KEY, board.join(",")); } catch (e) {} }
+  function fcLoad() {
+    try {
+      var s = localStorage.getItem(KEY);
+      if (s) {
+        var p = s.split(",");
+        if (p.length === 64 && p.every(function (x) { return x === "" || /^[wb][KQRBNP]$/.test(x); })) { board = p; return; }
+      }
+    } catch (e) {}
+    board = fcStartPos();
+  }
+  function fcSnap() { hist.push(board.join(",")); if (hist.length > 200) hist.shift(); }
+  function fcCoord(i) { return "abcdefgh"[i % 8] + (8 - (i / 8 | 0)); }
+  function fcRender() {
+    boardEl.innerHTML = "";
+    for (var dr = 0; dr < 8; dr++) for (var dc = 0; dc < 8; dc++) {
+      var r = flip ? 7 - dr : dr, c = flip ? 7 - dc : dc, i = r * 8 + c;
+      var cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "fc-cell " + (((r + c) % 2 === 0) ? "l" : "d") + (i === sel ? " sel" : "");
+      cell.setAttribute("aria-label", fcCoord(i));
+      var code = board[i];
+      if (code) {
+        var sp = document.createElement("span");
+        sp.className = "fc-piece " + code[0];
+        sp.textContent = GLYPH[code[1]];
+        cell.appendChild(sp);
+      }
+      if (dc === 0) { var f = document.createElement("span"); f.className = "fc-coord fl"; f.textContent = 8 - r; cell.appendChild(f); }
+      if (dr === 7) { var rk = document.createElement("span"); rk.className = "fc-coord rk"; rk.textContent = "abcdefgh"[c]; cell.appendChild(rk); }
+      cell.onclick = (function (idx) { return function () { fcTap(idx); }; })(i);
+      boardEl.appendChild(cell);
+    }
+    var btns = trayEl.querySelectorAll(".fc-tray-btn");
+    for (var k = 0; k < btns.length; k++) btns[k].classList.toggle("sel", btns[k].dataset.tool === tool);
+    var label = document.getElementById("fcSideLabel");
+    if (label) {
+      var n = 0;
+      for (var j = 0; j < 64; j++) if (board[j]) n++;
+      label.textContent = "♟ Свободная игра · фигур на доске: " + n;
+    }
+  }
+  function fcTap(i) {
+    if (tool === "erase") {
+      if (board[i]) { fcSnap(); board[i] = ""; fcSave(); }
+      fcRender();
+      return;
+    }
+    if (tool) {
+      if (board[i] !== tool) { fcSnap(); board[i] = tool; fcSave(); }
+      sel = -1;
+      fcRender();
+      return;
+    }
+    if (sel >= 0) {
+      if (i === sel) { sel = -1; fcRender(); return; }
+      fcSnap();
+      board[i] = board[sel];
+      board[sel] = "";
+      sel = -1;
+      fcSave();
+      fcRender();
+      return;
+    }
+    if (board[i]) { sel = i; fcRender(); }
+  }
+  function fcBuildTray() {
+    trayEl.innerHTML = "";
+    ["w", "b"].forEach(function (col) {
+      ["K", "Q", "R", "B", "N", "P"].forEach(function (t) {
+        var code = col + t;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "fc-tray-btn";
+        b.dataset.tool = code;
+        b.title = (col === "w" ? "Белая фигура: " : "Чёрная фигура: ") + NAMES[t];
+        b.setAttribute("aria-label", b.title);
+        var sp = document.createElement("span");
+        sp.className = "fc-piece " + col;
+        sp.textContent = GLYPH[t];
+        b.appendChild(sp);
+        b.onclick = function () { tool = (tool === code ? "" : code); sel = -1; fcRender(); };
+        trayEl.appendChild(b);
+      });
+    });
+    var er = document.createElement("button");
+    er.type = "button";
+    er.className = "fc-tray-btn";
+    er.dataset.tool = "erase";
+    er.title = "Ластик: убрать фигуру с клетки";
+    er.setAttribute("aria-label", er.title);
+    er.textContent = "🧽";
+    er.onclick = function () { tool = (tool === "erase" ? "" : "erase"); sel = -1; fcRender(); };
+    trayEl.appendChild(er);
+  }
+  document.getElementById("fcUndoBtn").onclick = function () {
+    if (!hist.length) return;
+    board = hist.pop().split(",");
+    sel = -1; fcSave(); fcRender();
+  };
+  document.getElementById("fcFlipBtn").onclick = function () { flip = !flip; fcRender(); };
+  document.getElementById("fcStartBtn").onclick = function () { fcSnap(); board = fcStartPos(); sel = -1; tool = ""; fcSave(); fcRender(); };
+  document.getElementById("fcClearBtn").onclick = function () { fcSnap(); board = new Array(64).fill(""); sel = -1; fcSave(); fcRender(); };
+  fcLoad();
+  fcBuildTray();
+  fcRender();
+})();
 </script>
+
 </body>
 </html>
